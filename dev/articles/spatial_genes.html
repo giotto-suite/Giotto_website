@@ -263,48 +263,65 @@
 
     
     
+<div class="section level2" number="1">
+<h2 id="overview">
+<span class="header-section-number">1</span> Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
+</h2>
 <p>A gene is <em>spatially variable</em> when where it is expressed in
 the tissue is not random: neighbouring cells look more alike than cells
-picked at random. This tutorial finds such genes with
-<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>, a single command for three classic
-statistics. Everything runs on <strong>disk-backed</strong> objects
-(GiottoDisk), so the same code scales from these small crops to whole
-slides.</p>
+picked at random. This tutorial compares the ways the Giotto Suite finds
+such genes, and shows which of them scale to whole slides:</p>
 <table class="table">
 <colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
 </colgroup>
 <thead><tr class="header">
-<th>method</th>
-<th>asks</th>
-<th>good at</th>
+<th>approach</th>
+<th>question</th>
+<th>functions</th>
+<th>scale</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td>global autocorrelation</td>
+<td>is this gene spatial anywhere in the tissue?</td>
 <td>
-<code>"moran"</code> (Moran’s I)</td>
-<td>do neighbours have correlated expression levels?</td>
-<td>broad gradients and domains</td>
+<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>: Moran’s I, Geary’s C, binSpect</td>
+<td>disk-backed, any size</td>
 </tr>
 <tr class="even">
+<td>local autocorrelation</td>
 <td>
-<code>"geary"</code> (Geary’s C)</td>
-<td>how different are neighbours, on average?</td>
-<td>sharp local differences</td>
+<em>where</em> does it cluster?</td>
+<td>
+<code><a href="../reference/runLocalAutoCor.html">runLocalAutoCor()</a></code>: local Moran’s I, Getis-Ord Gi /
+Gi*</td>
+<td>disk-backed, any size</td>
 </tr>
 <tr class="odd">
-<td>
-<code>"binspect"</code> (binSpect, also
-<code>"joincount"</code>)</td>
-<td>after calling each cell <em>on</em> or <em>off</em>, do <em>on</em>
-cells touch each other more than chance?</td>
-<td>sparse or patchy genes, rare cell types</td>
+<td>model-based tests</td>
+<td>an independent check from another method</td>
+<td>GiottoConnect’s <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runSparkX.html" class="external-link">runSparkX()</a></code>,
+<code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runNnSVG.html" class="external-link">runNnSVG()</a></code>
+</td>
+<td>in memory</td>
+</tr>
+<tr class="even">
+<td>co-expression</td>
+<td>which spatial genes share a pattern?</td>
+<td><code><a href="../reference/spatialCoexpression.html">spatialCoexpression()</a></code></td>
+<td>disk-backed</td>
 </tr>
 </tbody>
 </table>
-<p>Two things make this fast and well calibrated:</p>
+<p>The global and local statistics share the same building blocks (a
+spatial network, per-gene sums and each cell’s neighbour mean) and
+stream through GiottoDisk, so the same code runs on a crop and on a
+whole slide. Two things make the global tests fast and well
+calibrated:</p>
 <ul>
 <li>
 <strong>Analytic significance.</strong> P-values come from the
@@ -316,25 +333,139 @@ tests each gene against cells with similar sequencing depth (or the same
 cell type), so genes that only follow depth or cell composition stop
 looking spatial.</li>
 </ul>
-<p>The tutorial uses two public datasets: a <strong>Xenium</strong> lung
-cancer crop (single cells, section 3–4) and a <strong>Visium HD</strong>
-colorectal cancer crop (8 µm bins, section 5).</p>
-<div class="section level2" number="1">
-<h2 id="setup">
-<span class="header-section-number">1</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+<p>The tutorial uses three public datasets: a crop of the 10x
+<strong>Xenium</strong> human lung cancer FFPE sample to compare the
+methods, a <strong>Visium HD</strong> colorectal cancer crop to show the
+covariate null on sequencing-based data, and the <strong>whole Xenium
+lung section</strong> (162,254 cells) to run the scalable methods on a
+full slide. The whole tutorial takes about 5.5 minutes on 4 parallel
+workers and at most 5.7 GB of memory (see <a href="#run-time-and-memory">Run time and memory</a>).</p>
+</div>
+<div class="section level2" number="2">
+<h2 id="install-packages">
+<span class="header-section-number">2</span> Install packages<a class="anchor" aria-label="anchor" href="#install-packages"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Install Giotto Suite once (see the Installation page)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"GiottoUtils"</span>,</span>
 <span>    repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://giotto-suite.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">GiottoUtils</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/suite_install.html" class="external-link">suite_install</a></span><span class="op">(</span>ref <span class="op">=</span> <span class="st">"disk_full"</span>, install_arrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The model-based tests in <a href="#other-methods">Other methods</a>
+run through GiottoConnect and need the tools themselves. They are
+optional: skip that section if you do not install them.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"giotto-suite/GiottoConnect@dev"</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"nnSVG"</span><span class="op">)</span>                  <span class="co"># Bioconductor</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"xzhoulab/SPARK"</span><span class="op">)</span>      <span class="co"># SPARK-X; needs a C++ compiler</span></span></code></pre></div>
+</div>
+<div class="section level2" number="3">
+<h2 id="dataset-explanation">
+<span class="header-section-number">3</span> Dataset
+explanation<a class="anchor" aria-label="anchor" href="#dataset-explanation"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>dataset</th>
+<th>technology</th>
+<th>used for</th>
+<th>size</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>xenium_mini_lung_ffpe</code></td>
+<td>Xenium, 377 genes</td>
+<td>comparing the methods</td>
+<td>425 × 425 µm crop</td>
+</tr>
+<tr class="even">
+<td><code>visiumhd_mini_crc</code></td>
+<td>Visium HD, whole transcriptome</td>
+<td>the covariate null</td>
+<td>400 × 400 µm crop</td>
+</tr>
+<tr class="odd">
+<td>Xenium Human Lung Cancer FFPE</td>
+<td>Xenium, 377 genes</td>
+<td>a whole slide</td>
+<td>162,254 cells</td>
+</tr>
+</tbody>
+</table>
+<p>The two crops download with
+<code><a href="https://giotto-suite.github.io/GiottoData/reference/getSpatialDataset.html" class="external-link">GiottoData::getSpatialDataset()</a></code>. The whole section is the
+10x dataset <a href="https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard" class="external-link">Preview
+Data: FFPE Human Lung Cancer with Xenium Multimodal Cell
+Segmentation</a>: adult human lung adenocarcinoma, the Human
+Multi-Tissue and Cancer panel (377 genes), cells segmented with the
+multimodal staining and processed by Xenium Onboard Analysis 2.0.
+Download the <em>Xenium Output Bundle</em> from that page
+(<strong>Output and supplemental files</strong>) and unpack it; the
+whole-slide section reads these files of it:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>file</th>
+<th>size</th>
+<th>holds</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>experiment.xenium</code></td>
+<td>1.6 KB</td>
+<td>run settings, including the pixel size</td>
+</tr>
+<tr class="even">
+<td><code>gene_panel.json</code></td>
+<td>209 KB</td>
+<td>the panel</td>
+</tr>
+<tr class="odd">
+<td><code>cell_feature_matrix.h5</code></td>
+<td>6.7 MB</td>
+<td>counts per cell and gene</td>
+</tr>
+<tr class="even">
+<td><code>cells.parquet</code></td>
+<td>2.9 MB</td>
+<td>cell centroids and areas</td>
+</tr>
+<tr class="odd">
+<td><code>cell_boundaries.parquet</code></td>
+<td>14.4 MB</td>
+<td>cell polygons</td>
+</tr>
+<tr class="even">
+<td><code>nucleus_boundaries.parquet</code></td>
+<td>13.5 MB</td>
+<td>nucleus polygons</td>
+</tr>
+</tbody>
+</table>
+<p>The transcripts (<code>transcripts.parquet</code>, 228 MB) are not
+needed here.</p>
+</div>
+<div class="section level2" number="4">
+<h2 id="setup">
+<span class="header-section-number">4</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+</h2>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/apache/arrow/" class="external-link">arrow</a></span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span>; <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoClass/" class="external-link">GiottoClass</a></span><span class="op">)</span>; <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">GiottoDisk</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span>; <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># run GiottoDisk's tiled steps on 4 parallel workers and hide progress bars</span></span>
+<span><span class="co"># run GiottoDisk's tiled steps on 4 parallel workers and hide progress bars;</span></span>
+<span><span class="co"># set the number of workers for your computer (each one costs memory)</span></span>
 <span><span class="fu">future</span><span class="fu">::</span><span class="fu">plan</span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>progressr.enable <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co"># GiottoDisk sizes its memory use from one setting: the fraction of free RAM</span></span>
@@ -342,6 +473,7 @@ colorectal cancer crop (8 µm bins, section 5).</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>giotto.memory_frac <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">data_dir</span>       <span class="op">&lt;-</span> <span class="st">"data"</span>      <span class="co"># downloads go here</span></span>
+<span><span class="va">lung_dir</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_dir</span>, <span class="st">"Xenium_V1_humanLung_Cancer_FFPE_outs"</span><span class="op">)</span></span>
 <span><span class="va">project_dir</span>    <span class="op">&lt;-</span> <span class="st">"projects"</span>  <span class="co"># GiottoDisk projects (one per dataset)</span></span>
 <span><span class="va">results_folder</span> <span class="op">&lt;-</span> <span class="st">"results"</span>   <span class="co"># every figure is saved here as a PNG</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">project_dir</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -352,20 +484,20 @@ colorectal cancer crop (8 µm bins, section 5).</p>
 <span>  show_plot <span class="op">=</span> <span class="cn">TRUE</span>, return_plot <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2" number="2">
+<div class="section level2" number="5">
 <h2 id="quick-start-a-xenium-lung-cancer-crop">
-<span class="header-section-number">2</span> Quick start: a Xenium
+<span class="header-section-number">5</span> Quick start: a Xenium
 lung cancer crop<a class="anchor" aria-label="anchor" href="#quick-start-a-xenium-lung-cancer-crop"></a>
 </h2>
-<div class="section level3" number="2.1">
-<h3 id="create-a-disk-backed-object">
-<span class="header-section-number">2.1</span> Create a disk-backed
-object<a class="anchor" aria-label="anchor" href="#create-a-disk-backed-object"></a>
-</h3>
 <p>The crop is a 425 × 425 µm window of the 10x Xenium human lung cancer
 FFPE sample (Human Multi-Tissue and Cancer panel, 377 genes), with its
 transcripts, cell and nucleus boundaries and morphology images.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="section level3" number="5.1">
+<h3 id="create-a-disk-backed-object">
+<span class="header-section-number">5.1</span> Create a disk-backed
+object<a class="anchor" aria-label="anchor" href="#create-a-disk-backed-object"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">xen_dir</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/getSpatialDataset.html" class="external-link">getSpatialDataset</a></span><span class="op">(</span><span class="st">"xenium_mini_lung_ffpe"</span>,</span>
 <span>                                         directory <span class="op">=</span> <span class="va">data_dir</span><span class="op">)</span></span>
 <span></span>
@@ -385,18 +517,18 @@ transcripts, cell and nucleus boundaries and morphology images.</p>
 <p>The expression matrix and, below, the spatial network are stores on
 disk. The statistics read them in chunks, so memory stays bounded
 however large the dataset is.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getExpression.html" class="external-link">getExpression</a></span><span class="op">(</span><span class="va">g_xen</span>, values <span class="op">=</span> <span class="st">"raw"</span>, output <span class="op">=</span> <span class="st">"matrix"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "parquetExprStore"</span></span>
-<span><span class="co">## attr(,"package")</span></span>
-<span><span class="co">## [1] "GiottoDisk"</span></span></code></pre>
+<pre><code>[1] "parquetExprStore"
+attr(,"package")
+[1] "GiottoDisk"</code></pre>
 </div>
-<div class="section level3" number="2.2">
+<div class="section level3" number="5.2">
 <h3 id="filter-normalize-and-build-a-spatial-network">
-<span class="header-section-number">2.2</span> Filter, normalize and
+<span class="header-section-number">5.2</span> Filter, normalize and
 build a spatial network<a class="anchor" aria-label="anchor" href="#filter-normalize-and-build-a-spatial-network"></a>
 </h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addStatistics.html">addStatistics</a></span><span class="op">(</span><span class="va">g_xen</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
 <span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterGiotto.html">filterGiotto</a></span><span class="op">(</span><span class="va">g_xen</span>,</span>
 <span>  expression_threshold   <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -407,7 +539,11 @@ build a spatial network<a class="anchor" aria-label="anchor" href="#filter-norma
 <span></span>
 <span><span class="co"># the Delaunay network joins each cell to its natural neighbours</span></span>
 <span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"Delaunay"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<pre><code>
+Feature type:  rna 
+Number of cells removed:  57  out of  1531 
+Number of feats removed:  50  out of  376</code></pre>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_zoom</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/crop.html" class="external-link">crop</a></span><span class="op">(</span><span class="va">g_xen</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">250</span>, <span class="op">-</span><span class="fl">300</span>, <span class="op">-</span><span class="fl">200</span><span class="op">)</span>, view <span class="op">=</span> <span class="st">"roi"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g_zoom</span>,</span>
 <span>  show_network <span class="op">=</span> <span class="cn">TRUE</span>, network_color <span class="op">=</span> <span class="st">"#4FC3F7"</span>,</span>
@@ -416,26 +552,26 @@ build a spatial network<a class="anchor" aria-label="anchor" href="#filter-norma
 <span>  view <span class="op">=</span> <span class="st">"roi"</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"01-delaunay-network"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/01-delaunay-network.png" alt="" width="60%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/01_xen-network-plot.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="2.3">
+<div class="section level3" number="5.3">
 <h3 id="find-spatial-genes">
-<span class="header-section-number">2.3</span> Find spatial
+<span class="header-section-number">5.3</span> Find spatial
 genes<a class="anchor" aria-label="anchor" href="#find-spatial-genes"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bs_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"binspect"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">bs_xen</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, <span class="va">statistic</span>, <span class="va">expected</span>, <span class="va">z</span>, <span class="va">adj.p.value</span>, <span class="va">n_on</span>, <span class="va">odds_ratio</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##     feats statistic   expected        z   adj.p.value  n_on odds_ratio</span></span>
-<span><span class="co">##    &lt;char&gt;     &lt;num&gt;      &lt;num&gt;    &lt;num&gt;         &lt;num&gt; &lt;num&gt;      &lt;num&gt;</span></span>
-<span><span class="co">## 1:  MARCO       268   68.58911 26.75583 1.721670e-155   188  12.552041</span></span>
-<span><span class="co">## 2: MCEMP1       251   64.97977 25.56765 2.848251e-142   183  11.136574</span></span>
-<span><span class="co">## 3:   MALL      1870 1407.93413 22.91926 1.622512e-114   850   7.020221</span></span>
-<span><span class="co">## 4:  EPCAM      1683 1234.62742 22.45591 4.565162e-110   796   6.735536</span></span>
-<span><span class="co">## 5: GPRC5A      1262  871.88318 20.65363  2.952181e-93   669   5.053945</span></span>
-<span><span class="co">## 6: CYP2B6      1094  729.53873 20.10209  1.922036e-88   612   4.942007</span></span>
-<span><span class="co">## 7: CYP4B1       956  615.11299 19.67081  8.932170e-85   562   4.677609</span></span>
-<span><span class="co">## 8: STEAP4       894  567.85604 19.25584  2.569590e-81   540   4.409562</span></span></code></pre>
+<pre><code>    feats statistic   expected        z   adj.p.value  n_on odds_ratio
+   &lt;char&gt;     &lt;num&gt;      &lt;num&gt;    &lt;num&gt;         &lt;num&gt; &lt;num&gt;      &lt;num&gt;
+1:  MARCO       268   68.58911 26.75583 1.721670e-155   188  12.552041
+2: MCEMP1       251   64.97977 25.56765 2.848251e-142   183  11.136574
+3:   MALL      1870 1407.93413 22.91926 1.622512e-114   850   7.020221
+4:  EPCAM      1683 1234.62742 22.45591 4.565162e-110   796   6.735536
+5: GPRC5A      1262  871.88318 20.65363  2.952181e-93   669   5.053945
+6: CYP2B6      1094  729.53873 20.10209  1.922036e-88   612   4.942007
+7: CYP4B1       956  615.11299 19.67081  8.932170e-85   562   4.677609
+8: STEAP4       894  567.85604 19.25584  2.569590e-81   540   4.409562</code></pre>
 <p>Each row is a gene. For binSpect, <code>statistic</code> counts
 network edges whose two cells are both <em>on</em>,
 <code>expected</code> is that count under the randomisation null, and
@@ -449,21 +585,21 @@ are written to the feature metadata instead, as <code>binspect.z</code>,
 <code>binspect.p</code> and <code>binspect.padj</code> (and
 <code>binSpect.pval</code>, the adjusted p-value under its earlier
 name):</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"binspect"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/fDataDT.html" class="external-link">fDataDT</a></span><span class="op">(</span><span class="va">g_xen</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">binspect.z</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feat_ID</span>, <span class="va">binspect.z</span>, <span class="va">binspect.padj</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##    feat_ID binspect.z binspect.padj</span></span>
-<span><span class="co">##     &lt;char&gt;      &lt;num&gt;         &lt;num&gt;</span></span>
-<span><span class="co">## 1:   MARCO   26.75583 1.721670e-155</span></span>
-<span><span class="co">## 2:  MCEMP1   25.56765 2.848251e-142</span></span>
-<span><span class="co">## 3:    MALL   22.91926 1.622512e-114</span></span>
-<span><span class="co">## 4:   EPCAM   22.45591 4.565162e-110</span></span></code></pre>
+<pre><code>   feat_ID binspect.z binspect.padj
+    &lt;char&gt;      &lt;num&gt;         &lt;num&gt;
+1:   MARCO   26.75583 1.721670e-155
+2:  MCEMP1   25.56765 2.848251e-142
+3:    MALL   22.91926 1.622512e-114
+4:   EPCAM   22.45591 4.565162e-110</code></pre>
 <p>The top genes, plotted as their transcripts over the cell
 boundaries:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">top4</span> <span class="op">&lt;-</span> <span class="va">bs_xen</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g_xen</span>,</span>
-<span>  show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"bound1"</span>,  <span class="co"># morphology_focus_0000: DAPI</span></span>
+<span>  show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"dapi"</span>,  <span class="co"># the morphology focus DAPI stain</span></span>
 <span>  feats <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>rna <span class="op">=</span> <span class="va">top4</span><span class="op">)</span>, feat_type <span class="op">=</span> <span class="st">"rna"</span>, use_overlap <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  feats_color_code <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#FFD54F"</span>, <span class="st">"#FF7043"</span>, <span class="st">"#4FC3F7"</span>, <span class="st">"#AED581"</span><span class="op">)</span>,</span>
 <span>  point_size <span class="op">=</span> <span class="fl">0.4</span>, plot_last <span class="op">=</span> <span class="st">"points"</span>,</span>
@@ -472,11 +608,11 @@ boundaries:</p>
 <span>  background_color <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"02-binspect-top-insitu"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/02-binspect-top-insitu.png" alt="" width="90%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/02_xen-top-insitu.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="2.4">
+<div class="section level3" number="5.4">
 <h3 id="what-binspect-counts">
-<span class="header-section-number">2.4</span> What binSpect
+<span class="header-section-number">5.4</span> What binSpect
 counts<a class="anchor" aria-label="anchor" href="#what-binspect-counts"></a>
 </h3>
 <p>binSpect first calls every cell <em>on</em> or <em>off</em> for a
@@ -485,7 +621,7 @@ gene’s values into two groups with an exact one-dimensional 2-means
 (Otsu’s threshold). <code><a href="../reference/histThreshold.html">histThreshold()</a></code> exposes that rule, so
 we can redraw what the test sees for the top gene and for a gene with no
 pattern:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">bs_xen</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">"ACTG2"</span><span class="op">)</span></span>
 <span><span class="va">vals</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/spatValues.html" class="external-link">spatValues</a></span><span class="op">(</span><span class="va">g_xen</span>, feats <span class="op">=</span> <span class="va">genes</span>, expression_values <span class="op">=</span> <span class="st">"normalized"</span><span class="op">)</span></span>
 <span><span class="va">locs</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getSpatialLocations.html" class="external-link">getSpatialLocations</a></span><span class="op">(</span><span class="va">g_xen</span>, output <span class="op">=</span> <span class="st">"data.table"</span><span class="op">)</span></span>
@@ -521,8 +657,9 @@ pattern:</p>
 <span><span class="op">}</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">cowplot</span><span class="fu">::</span><span class="fu"><a href="https://wilkelab.org/cowplot/reference/plot_grid.html" class="external-link">plot_grid</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/panel.html" class="external-link">panel</a></span><span class="op">(</span><span class="va">genes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rspatial.github.io/terra/reference/panel.html" class="external-link">panel</a></span><span class="op">(</span><span class="va">genes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"03-binspect-explained.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">11</span>, height <span class="op">=</span> <span class="fl">5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/03-binspect-explained.png" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span>       width <span class="op">=</span> <span class="fl">11</span>, height <span class="op">=</span> <span class="fl">5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/03_xen-binspect-explained.png" alt="" width="100%"></p>
 <p>Yellow edges join two <em>on</em> cells. MARCO, a marker of alveolar
 macrophages, is <em>on</em> in only 188 cells, but they sit together:
 268 edges join two <em>on</em> cells where about 69 are expected if the
@@ -530,14 +667,14 @@ same cells were scattered at random. ACTG2 is <em>on</em> in more cells,
 but its <em>on</em>-<em>on</em> edges (466) are close to what chance
 gives (430).</p>
 </div>
-<div class="section level3" number="2.5">
+<div class="section level3" number="5.5">
 <h3 id="compare-the-three-statistics">
-<span class="header-section-number">2.5</span> Compare the three
+<span class="header-section-number">5.5</span> Compare the three
 statistics<a class="anchor" aria-label="anchor" href="#compare-the-three-statistics"></a>
 </h3>
 <p>All three methods take the same arguments. Running them side by
 side:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>moran <span class="op">=</span> <span class="st">"moran"</span>, geary <span class="op">=</span> <span class="st">"geary"</span>, binspect <span class="op">=</span> <span class="st">"binspect"</span><span class="op">)</span>,</span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="va">m</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -545,11 +682,11 @@ side:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">res</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, <span class="va">z</span><span class="op">)</span><span class="op">]</span>, <span class="st">"z"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"z_"</span>, <span class="va">m</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##              z_moran   z_geary z_binspect</span></span>
-<span><span class="co">## z_moran    1.0000000 0.9198885  0.9924898</span></span>
-<span><span class="co">## z_geary    0.9198885 1.0000000  0.9055192</span></span>
-<span><span class="co">## z_binspect 0.9924898 0.9055192  1.0000000</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<pre><code>             z_moran   z_geary z_binspect
+z_moran    1.0000000 0.9198885  0.9924898
+z_geary    0.9198885 1.0000000  0.9055192
+z_binspect 0.9924898 0.9055192  1.0000000</code></pre>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TFPI"</span>, <span class="st">"TCIM"</span>, <span class="st">"CD163"</span>, <span class="st">"MRC1"</span>, <span class="st">"CPA3"</span>, <span class="st">"AQP9"</span>, <span class="st">"ACTG2"</span>,</span>
 <span>           <span class="va">bs_xen</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, <span class="va">z</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">z_moran</span><span class="op">)</span>, <span class="va">feats</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">z</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">z_moran</span>, <span class="va">z_binspect</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -561,12 +698,13 @@ side:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Moran's I z-score"</span>, y <span class="op">=</span> <span class="st">"binSpect z-score"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"04-moran-vs-binspect.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/04-moran-vs-binspect.png" alt="" width="70%" style="display: block; margin: auto;"></p>
+<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/04_xen-compare-plot.png" alt="" width="100%"></p>
 <p>The methods agree on most genes; where they differ, it is
 informative. Genes above the diagonal are favoured by binSpect, below it
 by Moran’s I:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># fill each cell by a value (here a gene's normalized expression); the</span></span>
 <span><span class="co"># colour scale is capped at the 95th percentile of the cells above 0, so a</span></span>
 <span><span class="co"># few very high cells do not wash out the pattern</span></span>
@@ -591,8 +729,9 @@ by Moran’s I:</p>
 <span>                                          expression_values <span class="op">=</span> <span class="st">"normalized"</span><span class="op">)</span>,</span>
 <span>                        nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"05-method-maps.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">13</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/05-method-maps.png" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span>       width <span class="op">=</span> <span class="fl">13</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/05_xen-compare-maps.png" alt="" width="100%"></p>
 <p>TFPI is expressed throughout the epithelium at levels that fade
 towards the stroma: a broad gradient, which Moran’s I, working on the
 expression level, scores higher than binSpect. CD163, a macrophage
@@ -600,9 +739,192 @@ marker, is high in few cells that cluster together, which binSpect ranks
 higher. ACTG2 shows no pattern under any of the three.</p>
 </div>
 </div>
-<div class="section level2" number="3">
+<div class="section level2" number="6">
+<h2 id="local-patterns">
+<span class="header-section-number">6</span> Local patterns<a class="anchor" aria-label="anchor" href="#local-patterns"></a>
+</h2>
+<p>A global test gives one score per gene for the whole tissue. A local
+statistic gives one value per cell: how a cell’s value relates to its
+neighbours’. <code><a href="../reference/runLocalAutoCor.html">runLocalAutoCor()</a></code> computes it for chosen
+genes, with a z-score per cell, and stores both as expression
+values.</p>
+<ul>
+<li>
+<strong>Local Moran’s I</strong> (<code>method = "moran"</code>,
+Anselin 1995) is high where a cell resembles its neighbours, either both
+high or both low, and negative where a cell is unlike them.</li>
+<li>
+<strong>Getis-Ord Gi*</strong> (<code>method = "gi*"</code>) asks
+only whether the cell and its neighbours together hold more (a <em>hot
+spot</em>) or less (a <em>cold spot</em>) of the gene than
+expected.</li>
+</ul>
+<p>Both use the same spatial network as the global tests, and both run
+on disk-backed objects.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">local_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TFPI"</span>, <span class="st">"CD163"</span>, <span class="st">"MARCO"</span><span class="op">)</span></span>
+<span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runLocalAutoCor.html">runLocalAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"moran"</span>, feats <span class="op">=</span> <span class="va">local_genes</span>,</span>
+<span>                         spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span><span class="op">)</span></span>
+<span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runLocalAutoCor.html">runLocalAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"gi*"</span>, feats <span class="op">=</span> <span class="va">local_genes</span>,</span>
+<span>                         spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/list_expression.html" class="external-link">list_expression</a></span><span class="op">(</span><span class="va">g_xen</span><span class="op">)</span><span class="op">[</span><span class="va">feat_type</span> <span class="op">==</span> <span class="st">"rna"</span>, <span class="va">name</span><span class="op">]</span></span></code></pre></div>
+<pre><code>[1] "raw"            "normalized"     "local_moran"    "local_moran_z"  "local_gistar"   "local_gistar_z"</code></pre>
+<p><code><a href="../reference/localAutoCorClusters.html">localAutoCorClusters()</a></code> turns a local result into a label
+per cell, for a cluster map. For local Moran’s I these are the four LISA
+quadrants: high-high and low-low (a cell like its neighbours), high-low
+and low-high (a cell unlike them), and <em>not significant</em>:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localAutoCorClusters.html">localAutoCorClusters</a></span><span class="op">(</span><span class="va">g_xen</span>, feats <span class="op">=</span> <span class="va">local_genes</span>, method <span class="op">=</span> <span class="st">"moran"</span><span class="op">)</span></span>
+<span><span class="va">lisa_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"high-high"</span> <span class="op">=</span> <span class="st">"#d7301f"</span>, <span class="st">"low-low"</span> <span class="op">=</span> <span class="st">"#2171b5"</span>,</span>
+<span>                 <span class="st">"high-low"</span> <span class="op">=</span> <span class="st">"#fc8d59"</span>, <span class="st">"low-high"</span> <span class="op">=</span> <span class="st">"#6baed6"</span>,</span>
+<span>                 <span class="st">"not significant"</span> <span class="op">=</span> <span class="st">"grey25"</span><span class="op">)</span></span>
+<span><span class="va">lisa_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">gobject</span>, <span class="va">feat</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">gobject</span>,</span>
+<span>    polygon_feat_type <span class="op">=</span> <span class="st">"cell"</span>, show_polygon <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    polygon_fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"local_moran_cluster_"</span>, <span class="va">feat</span><span class="op">)</span>,</span>
+<span>    polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>, polygon_fill_code <span class="op">=</span> <span class="va">lisa_colors</span>,</span>
+<span>    polygon_color <span class="op">=</span> <span class="st">"grey15"</span>, polygon_line_size <span class="op">=</span> <span class="fl">0.05</span>, polygon_alpha <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    background_color <span class="op">=</span> <span class="st">"black"</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span>, show_axes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    show_plot <span class="op">=</span> <span class="cn">FALSE</span>, save_plot <span class="op">=</span> <span class="cn">FALSE</span>, return_plot <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">feat</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>          plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"white"</span>, size <span class="op">=</span> <span class="fl">14</span>, hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># one legend for all maps, with every category</span></span>
+<span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">1</span>, y <span class="op">=</span> <span class="fl">1</span>, f <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">lisa_colors</span><span class="op">)</span>,</span>
+<span>                                                  levels <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">lisa_colors</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>              <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, fill <span class="op">=</span> <span class="va">f</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="va">lisa_colors</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>        legend.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"white"</span>, size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">cowplot</span><span class="fu">::</span><span class="fu"><a href="https://wilkelab.org/cowplot/reference/plot_grid.html" class="external-link">plot_grid</a></span><span class="op">(</span></span>
+<span>  plotlist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">local_genes</span>, <span class="va">lisa_map</span>, gobject <span class="op">=</span> <span class="va">g_xen</span><span class="op">)</span>,</span>
+<span>               <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">cowplot</span><span class="fu">::</span><span class="fu"><a href="https://wilkelab.org/cowplot/reference/get_legend.html" class="external-link">get_legend</a></span><span class="op">(</span><span class="va">key</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  nrow <span class="op">=</span> <span class="fl">1</span>, rel_widths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"14-lisa-maps.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
+<span>       width <span class="op">=</span> <span class="fl">15</span>, height <span class="op">=</span> <span class="fl">4.8</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/06_xen-lisa.png" alt="" width="100%"></p>
+<p>TFPI is high-high in several large patches of epithelium, with
+low-low pockets where it is absent, and high-low cells scattered where
+single cells express it among neighbours that do not. CD163 is high-high
+in a few small stromal clusters (interstitial macrophages) and MARCO in
+one compact group of alveolar macrophages in an airspace. Both are
+ringed by low-high cells: cells without the gene next to a cluster that
+has it, which mark the cluster’s edge.</p>
+<p>The Gi* z-scores show the same genes as hot and cold spots on a
+continuous scale:</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># a z-score map: red above 0 (hot), blue below (cold), capped at the 95th</span></span>
+<span><span class="co"># percentile of |z| so a few extreme cells do not set the scale</span></span>
+<span><span class="va">z_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">gobject</span>, <span class="va">feat</span>, <span class="va">values</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/spatValues.html" class="external-link">spatValues</a></span><span class="op">(</span><span class="va">gobject</span>, feats <span class="op">=</span> <span class="va">feat</span>, expression_values <span class="op">=</span> <span class="va">values</span><span class="op">)</span></span>
+<span>  <span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">v</span><span class="op">[[</span><span class="va">feat</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="fl">0.95</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span>cell_ID <span class="op">=</span> <span class="va">v</span><span class="op">$</span><span class="va">cell_ID</span>, z <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">v</span><span class="op">[[</span><span class="va">feat</span><span class="op">]</span><span class="op">]</span>, <span class="va">cap</span><span class="op">)</span>, <span class="op">-</span><span class="va">cap</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">gobject</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html" class="external-link">addCellMetadata</a></span><span class="op">(</span><span class="va">gobject</span>, new_metadata <span class="op">=</span> <span class="va">v</span>,</span>
+<span>                             by_column <span class="op">=</span> <span class="cn">TRUE</span>, column_cell_ID <span class="op">=</span> <span class="st">"cell_ID"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">gobject</span>,</span>
+<span>    polygon_feat_type <span class="op">=</span> <span class="st">"cell"</span>, show_polygon <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    polygon_fill <span class="op">=</span> <span class="st">"z"</span>, polygon_fill_gradient_style <span class="op">=</span> <span class="st">"divergent"</span>,</span>
+<span>    polygon_fill_gradient_midpoint <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    polygon_color <span class="op">=</span> <span class="st">"grey15"</span>, polygon_line_size <span class="op">=</span> <span class="fl">0.05</span>, polygon_alpha <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    background_color <span class="op">=</span> <span class="st">"black"</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span>, show_axes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    show_plot <span class="op">=</span> <span class="cn">FALSE</span>, save_plot <span class="op">=</span> <span class="cn">FALSE</span>, return_plot <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">feat</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"black"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>          plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"white"</span>, size <span class="op">=</span> <span class="fl">14</span>, hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">cowplot</span><span class="fu">::</span><span class="fu"><a href="https://wilkelab.org/cowplot/reference/plot_grid.html" class="external-link">plot_grid</a></span><span class="op">(</span>plotlist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">local_genes</span>, <span class="va">z_map</span>, gobject <span class="op">=</span> <span class="va">g_xen</span>,</span>
+<span>                                          values <span class="op">=</span> <span class="st">"local_gistar_z"</span><span class="op">)</span>,</span>
+<span>                        nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"15-gistar-maps.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
+<span>       width <span class="op">=</span> <span class="fl">13</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/07_xen-gistar.png" alt="" width="100%"></p>
+<p>The hot spots (red) match the high-high clusters. Gi* has no
+counterpart of the high-low and low-high categories: it sums a cell with
+its neighbours, so a single high cell among low ones counts towards
+neither a hot nor a cold spot.</p>
+</div>
+<div class="section level2" number="7">
+<h2 id="other-methods">
+<span class="header-section-number">7</span> Other methods<a class="anchor" aria-label="anchor" href="#other-methods"></a>
+</h2>
+<p>Beyond autocorrelation, model-based tests ask whether a gene’s
+expression depends on location. Two are connected through
+GiottoConnect:</p>
+<ul>
+<li>
+<strong>SPARK-X</strong> (Zhu, Sun and Zhou 2021) tests each gene
+against several spatial kernels with a non-parametric covariance test.
+It is fast on large data.</li>
+<li>
+<strong>nnSVG</strong> (Weber et al. 2023) fits a Gaussian process
+per gene with nearest-neighbour approximations and reports how much of
+the variance is spatial. It is the most detailed and the slowest.</li>
+</ul>
+<p>Both run on the expression <strong>in memory</strong>: on a
+disk-backed object they read the values they test into memory, so keep
+them to a crop or a set of genes on a whole slide.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu">GiottoConnect</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/runSparkX.html" class="external-link">runSparkX</a></span><span class="op">(</span><span class="va">g_xen</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu">GiottoConnect</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/runNnSVG.html" class="external-link">runNnSVG</a></span><span class="op">(</span><span class="va">g_xen</span>, expression_values <span class="op">=</span> <span class="st">"normalized"</span><span class="op">)</span></span></code></pre></div>
+<p>The four rankings side by side:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/fDataDT.html" class="external-link">fDataDT</a></span><span class="op">(</span><span class="va">g_xen</span><span class="op">)</span></span>
+<span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span>, by <span class="op">=</span> <span class="st">"feats"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="va">res</span><span class="op">$</span><span class="va">moran</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, Moran <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  <span class="va">res</span><span class="op">$</span><span class="va">binspect</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, binSpect <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  <span class="va">fm</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>feats <span class="op">=</span> <span class="va">feat_ID</span>, `SPARK-X` <span class="op">=</span> <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">sparkx_pval</span><span class="op">)</span>,</span>
+<span>         nnSVG <span class="op">=</span> <span class="va">nnSVG_LR_stat</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># rank agreement between the methods (Spearman)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"spearman"</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co"># how many of each method's top 50 genes the others share</span></span>
+<span><span class="va">top</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">cmp</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">s</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">50</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">top</span>, <span class="kw">function</span><span class="op">(</span><span class="va">a</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">top</span>, <span class="kw">function</span><span class="op">(</span><span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code>         Moran binSpect SPARK-X nnSVG
+Moran     1.00     0.99    0.74  0.97
+binSpect  0.99     1.00    0.74  0.96
+SPARK-X   0.74     0.74    1.00  0.74
+nnSVG     0.97     0.96    0.74  1.00
+         Moran binSpect SPARK-X nnSVG
+Moran       50       47      30    45
+binSpect    47       50      31    45
+SPARK-X     30       31      50    27
+nnSVG       45       45      27    50</code></pre>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/melt.data.table.html" class="external-link">melt</a></span><span class="op">(</span><span class="va">cmp</span>, id.vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"feats"</span>, <span class="st">"Moran"</span><span class="op">)</span>,</span>
+<span>             measure.vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SPARK-X"</span>, <span class="st">"nnSVG"</span><span class="op">)</span>,</span>
+<span>             variable.name <span class="op">=</span> <span class="st">"method"</span>, value.name <span class="op">=</span> <span class="st">"score"</span><span class="op">)</span></span>
+<span><span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">local_genes</span>, <span class="st">"ACTG2"</span>, <span class="st">"PCSK2"</span>, <span class="va">cmp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">Moran</span><span class="op">)</span>, <span class="va">feats</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">long</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">Moran</span>, <span class="va">score</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey40"</span>, size <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggrepel</span><span class="fu">::</span><span class="fu"><a href="https://ggrepel.slowkow.com/reference/geom_text_repel.html" class="external-link">geom_text_repel</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">long</span><span class="op">[</span><span class="va">feats</span> <span class="op"><a href="https://rspatial.github.io/terra/reference/match.html" class="external-link">%in%</a></span> <span class="va">label</span><span class="op">]</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="va">feats</span><span class="op">)</span>,</span>
+<span>                           size <span class="op">=</span> <span class="fl">3</span>, min.segment.length <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">method</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>,</span>
+<span>             labeller <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/as_labeller.html" class="external-link">as_labeller</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`SPARK-X` <span class="op">=</span> <span class="st">"SPARK-X: -log10 p"</span>,</span>
+<span>                                      nnSVG <span class="op">=</span> <span class="st">"nnSVG: likelihood ratio"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Moran's I z-score"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"18-methods.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
+<span>       width <span class="op">=</span> <span class="fl">9</span>, height <span class="op">=</span> <span class="fl">4.2</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/08_xen-methods-plot.png" alt="" width="100%"></p>
+<p>nnSVG ranks the genes almost exactly as Moran’s I and binSpect do: a
+rank correlation of 0.97, and 45 of their top 50 genes in common.
+SPARK-X agrees less (0.74, and 30 of the top 50): it gives MALL and
+EPCAM, the top genes of Moran’s I and nnSVG, only modest p-values, and
+ranks several genes with patchy patterns higher. The two also differ in
+cost: on this crop of 1,474 cells, SPARK-X took a fraction of a second
+and nnSVG over two minutes, which grows with the number of cells. For a
+whole slide, use the autocorrelation statistics, and SPARK-X or nnSVG on
+a crop or a set of genes as a second opinion.</p>
+</div>
+<div class="section level2" number="8">
 <h2 id="spatial-co-expression-modules">
-<span class="header-section-number">3</span> Spatial co-expression
+<span class="header-section-number">8</span> Spatial co-expression
 modules<a class="anchor" aria-label="anchor" href="#spatial-co-expression-modules"></a>
 </h2>
 <p>Spatial genes often share a pattern: the genes of one cell type or
@@ -611,7 +933,7 @@ them into modules. It smooths each cell’s expression with its
 neighbours’, correlates the genes on the smoothed values, clusters the
 correlation, and scores every module in every cell. On this disk-backed
 object the smoothing and the correlation run on the stores.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">top_genes</span> <span class="op">&lt;-</span> <span class="va">bs_xen</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">80</span><span class="op">]</span></span>
 <span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialCoexpression.html">spatialCoexpression</a></span><span class="op">(</span><span class="va">g_xen</span>,</span>
 <span>  feats <span class="op">=</span> <span class="va">top_genes</span>,</span>
@@ -625,25 +947,25 @@ object the smoothing and the correlation run on the stores.</p>
 <span>  return_gobject <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">coexpr</span><span class="op">$</span><span class="va">summary</span></span></code></pre></div>
-<pre><code><span><span class="co">##    module  size within_cor  between_cor     score</span></span>
-<span><span class="co">##     &lt;int&gt; &lt;int&gt;      &lt;num&gt;        &lt;num&gt;     &lt;num&gt;</span></span>
-<span><span class="co">## 1:      2    26  0.5565854 -0.260558067 0.5565854</span></span>
-<span><span class="co">## 2:      1    14  0.5528519 -0.030621812 0.4257312</span></span>
-<span><span class="co">## 3:      5     7  0.5500639  0.008921023 0.4018332</span></span>
-<span><span class="co">## 4:      4    12  0.4166297 -0.081124593 0.3418724</span></span>
-<span><span class="co">## 5:      3    13  0.4064160 -0.081006461 0.3334434</span></span>
-<span><span class="co">## 6:      6     8  0.3181477 -0.037948786 0.2473251</span></span></code></pre>
+<pre><code>   module  size within_cor  between_cor     score
+    &lt;int&gt; &lt;int&gt;      &lt;num&gt;        &lt;num&gt;     &lt;num&gt;
+1:      2    26  0.5565854 -0.260558067 0.5565854
+2:      1    14  0.5528519 -0.030621812 0.4257312
+3:      5     7  0.5500639  0.008921023 0.4018332
+4:      4    12  0.4166297 -0.081124593 0.3418724
+5:      3    13  0.4064160 -0.081006461 0.3334434
+6:      6     8  0.3181477 -0.037948786 0.2473251</code></pre>
 <p>Each module’s genes are in the feature metadata
 (<code>spatial_module</code>), and its scores per cell are the spatial
 enrichment <code>spatial_module</code>. The heatmap shows the gene-gene
 correlation, ordered and annotated by module:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/heatmapCoexpression.html">heatmapCoexpression</a></span><span class="op">(</span><span class="va">g_xen</span>, <span class="va">coexpr</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"12-coexpression-heatmap"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/12-coexpression-heatmap.png" alt="" width="75%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/09_xen-coexpression-heatmap.png" alt="" width="100%"></p>
 <p>The three most distinct modules in the tissue, each titled with its
 genes that belong to it most firmly:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">module_title</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">genes</span> <span class="op">&lt;-</span> <span class="va">coexpr</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="va">module</span> <span class="op">==</span> <span class="va">m</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">module_cor</span><span class="op">)</span>, <span class="va">feat_ID</span><span class="op">]</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"module %s: %s"</span>, <span class="va">m</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">genes</span>, <span class="fl">3</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span><span class="op">)</span></span>
@@ -653,8 +975,9 @@ genes that belong to it most firmly:</p>
 <span>  <span class="fu">fill_map</span><span class="op">(</span><span class="va">g_xen</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span>, title <span class="op">=</span> <span class="fu">module_title</span><span class="op">(</span><span class="va">m</span><span class="op">)</span>,</span>
 <span>           spat_enr_name <span class="op">=</span> <span class="st">"spatial_module"</span><span class="op">)</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"13-module-maps.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">13</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/13-module-maps.png" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span>       width <span class="op">=</span> <span class="fl">13</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/10_xen-module-maps.png" alt="" width="100%"></p>
 <p>The epithelial module (MALL, EPCAM, CAPN8) covers the airway and
 tumour epithelium. The two macrophage modules separate alveolar
 macrophages (MCEMP1, MARCO, VSIG4) in the airspaces from CD163-high
@@ -663,20 +986,19 @@ distinction no single gene ranking makes.</p>
 <p>See <a href="spatial_coexpression_modules.html">Detection of spatial
 co-expression modules</a> for the options.</p>
 </div>
-<div class="section level2" number="4">
+<div class="section level2" number="9">
 <h2 id="spatial-genes-within-cell-types">
-<span class="header-section-number">4</span> Spatial genes within
+<span class="header-section-number">9</span> Spatial genes within
 cell types<a class="anchor" aria-label="anchor" href="#spatial-genes-within-cell-types"></a>
 </h2>
 <p>A cell-type marker is spatial almost by definition: the cell type
 sits somewhere in the tissue. To find genes that vary <em>within</em> a
 cell type, condition the null on the cell type itself. First, quick
 clusters:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runPCA.html">runPCA</a></span><span class="op">(</span><span class="va">g_xen</span>, feats_to_use <span class="op">=</span> <span class="cn">NULL</span>, ncp <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createNearestNetwork.html" class="external-link">createNearestNetwork</a></span><span class="op">(</span><span class="va">g_xen</span>, dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">15</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
 <span><span class="va">g_xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/doLeidenCluster.html">doLeidenClusterIgraph</a></span><span class="op">(</span><span class="va">g_xen</span>, resolution <span class="op">=</span> <span class="fl">0.4</span>, name <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span>
-<span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g_xen</span>,</span>
 <span>  polygon_feat_type <span class="op">=</span> <span class="st">"cell"</span>, show_polygon <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  polygon_fill <span class="op">=</span> <span class="st">"leiden_clus"</span>, polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -684,16 +1006,16 @@ clusters:</p>
 <span>  background_color <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"06-clusters"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/06-clusters.png" alt="" width="70%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/11_xen-clusters.png" alt="" width="100%"></p>
 <p><code>null = "covariate"</code> with
 <code>covariate = "leiden_clus"</code> compares each cell only with
 cells of the same cluster:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">within</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_xen</span>, method <span class="op">=</span> <span class="st">"moran"</span>, null <span class="op">=</span> <span class="st">"covariate"</span>,</span>
 <span>                         covariate <span class="op">=</span> <span class="st">"leiden_clus"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">moran</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_tissue <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>           <span class="va">within</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_within <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"feats"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EGFR"</span>, <span class="st">"PPARG"</span>, <span class="st">"KRT7"</span>, <span class="st">"STEAP4"</span>, <span class="st">"CXCL9"</span>, <span class="st">"PCSK2"</span>, <span class="st">"CPA3"</span>, <span class="st">"MALL"</span><span class="op">)</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">z_tissue</span>, <span class="va">z_within</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey70"</span>, linetype <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
@@ -705,25 +1027,27 @@ cells of the same cluster:</p>
 <span>       y <span class="op">=</span> <span class="st">"Moran z (within clusters)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"07-within-clusters.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/07-within-clusters.png" alt="" width="70%" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/12_xen-within-plot.png" alt="" width="100%"></p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">cowplot</span><span class="fu">::</span><span class="fu"><a href="https://wilkelab.org/cowplot/reference/plot_grid.html" class="external-link">plot_grid</a></span><span class="op">(</span>plotlist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"KRT7"</span>, <span class="st">"PPARG"</span>, <span class="st">"PCSK2"</span>, <span class="st">"CXCL9"</span><span class="op">)</span>,</span>
 <span>                                          <span class="va">fill_map</span>, gobject <span class="op">=</span> <span class="va">g_xen</span>,</span>
 <span>                                          expression_values <span class="op">=</span> <span class="st">"normalized"</span><span class="op">)</span>,</span>
 <span>                        nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"08-within-maps.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">16</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/08-within-maps.png" alt="" width="100%" style="display: block; margin: auto;"></p>
+<span>       width <span class="op">=</span> <span class="fl">16</span>, height <span class="op">=</span> <span class="fl">4.6</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/13_xen-within-maps.png" alt="" width="100%"></p>
 <p>Markers of a cell type drop sharply: KRT7 and PPARG cover the
 epithelial clusters wholesale, so once each cell is compared only with
 cells of its own cluster, little pattern is left. Genes that keep a high
 score vary <em>within</em> their cell type: PCSK2 is high in only part
 of the epithelium, and CXCL9 in a single small focus.</p>
 </div>
-<div class="section level2" number="5">
+<div class="section level2" number="10">
 <h2 id="sequencing-depth-a-visium-hd-crop">
-<span class="header-section-number">5</span> Sequencing depth: a
+<span class="header-section-number">10</span> Sequencing depth: a
 Visium HD crop<a class="anchor" aria-label="anchor" href="#sequencing-depth-a-visium-hd-crop"></a>
 </h2>
 <p>On sequencing-based data, the number of molecules captured per spot
@@ -731,20 +1055,19 @@ or bin varies across the tissue, and many genes simply follow it. Under
 the permutation null those genes look spatial. This crop is a 400 × 400
 µm window of the 10x Visium HD colorectal cancer sample, at the tissue
 edge.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vhd_dir</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/getSpatialDataset.html" class="external-link">getSpatialDataset</a></span><span class="op">(</span><span class="st">"visiumhd_mini_crc"</span>,</span>
 <span>                                         directory <span class="op">=</span> <span class="va">data_dir</span><span class="op">)</span></span>
-<span></span>
 <span><span class="va">vhd_source</span> <span class="op">&lt;-</span> <span class="fu">sourceCreate</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"visiumhd"</span><span class="op">)</span>,</span>
 <span>                           type <span class="op">=</span> <span class="st">"gDirSource"</span><span class="op">)</span></span>
 <span><span class="fu">setArtifactDumpDir</span><span class="op">(</span><span class="va">vhd_source</span><span class="op">)</span></span>
-<span></span>
 <span><span class="va">g_vhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createGiottoVisiumHDObjectBin.html">createGiottoVisiumHDObjectBin</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">vhd_dir</span>, <span class="st">"binned_outputs"</span><span class="op">)</span>,</span>
 <span>  bin          <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  backend      <span class="op">=</span> <span class="va">vhd_source</span>,</span>
 <span>  instructions <span class="op">=</span> <span class="va">instructions</span></span>
 <span><span class="op">)</span></span>
+<span></span>
 <span><span class="va">g_vhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addStatistics.html">addStatistics</a></span><span class="op">(</span><span class="va">g_vhd</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
 <span><span class="va">g_vhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterGiotto.html">filterGiotto</a></span><span class="op">(</span><span class="va">g_vhd</span>,</span>
 <span>  expression_threshold   <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -757,19 +1080,23 @@ edge.</p>
 <span><span class="co"># the 8 nearest bins</span></span>
 <span><span class="va">g_vhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g_vhd</span>, method <span class="op">=</span> <span class="st">"kNN"</span>, k <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>                              name <span class="op">=</span> <span class="st">"kNN_network"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<pre><code>
+Feature type:  rna 
+Number of cells removed:  748  out of  2500 
+Number of feats removed:  5892  out of  15035</code></pre>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g_vhd</span>,</span>
 <span>  show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"image"</span>,</span>
 <span>  cell_color <span class="op">=</span> <span class="st">"total_expr"</span>, color_as_factor <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  cell_color_gradient <span class="op">=</span> <span class="st">"viridis"</span>, point_size <span class="op">=</span> <span class="fl">1.6</span>, point_alpha <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"09-vhd-depth"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/09-vhd-depth.png" alt="" width="60%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/14_vhd-depth-plot.png" alt="" width="100%"></p>
 <p>Run Moran’s I with both nulls. <code>covariate = "libsize"</code>
 (the default) cuts the bins into <code>n_groups</code> (default 10)
 quantile groups of total counts and tests each gene against bins of
 similar depth:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">perm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_vhd</span>, method <span class="op">=</span> <span class="st">"moran"</span>,</span>
 <span>                       spatial_network_name <span class="op">=</span> <span class="st">"kNN_network"</span>,</span>
 <span>                       return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -779,9 +1106,9 @@ similar depth:</p>
 <span>                       return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>permutation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">perm</span><span class="op">$</span><span class="va">adj.p.value</span> <span class="op">&lt;</span> <span class="fl">0.01</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>  covariate   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">cov</span><span class="op">$</span><span class="va">adj.p.value</span>  <span class="op">&lt;</span> <span class="fl">0.01</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## permutation   covariate </span></span>
-<span><span class="co">##        3617         917 </span></span></code></pre>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<pre><code>permutation   covariate 
+       3617         917</code></pre>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">perm</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_perm <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>, <span class="va">cov</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_cov <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>           by <span class="op">=</span> <span class="st">"feats"</span><span class="op">)</span></span>
 <span><span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ACTB"</span>, <span class="st">"OAZ1"</span>, <span class="st">"TMSB4X"</span>, <span class="st">"MT-CO1"</span>, <span class="st">"FTL"</span>,</span>
@@ -796,9 +1123,10 @@ similar depth:</p>
 <span>       y <span class="op">=</span> <span class="st">"Moran z (covariate null, library size)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"10-vhd-nulls.png"</span><span class="op">)</span>, <span class="va">p</span>,</span>
-<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/10-vhd-nulls.png" alt="" width="70%" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<span>       width <span class="op">=</span> <span class="fl">6.5</span>, height <span class="op">=</span> <span class="fl">5.5</span>, dpi <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">p</span></span></code></pre></div>
+<p><img src="images/spatial_genes/15_vhd-nulls-plot.png" alt="" width="100%"></p>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatFeatPlot2D.html" class="external-link">spatFeatPlot2D</a></span><span class="op">(</span><span class="va">g_vhd</span>,</span>
 <span>  feats <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ACTB"</span>, <span class="st">"OAZ1"</span>, <span class="st">"IGHA1"</span>, <span class="st">"COL3A1"</span><span class="op">)</span>,</span>
 <span>  expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
@@ -806,7 +1134,7 @@ similar depth:</p>
 <span>  cow_n_col <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"11-vhd-maps"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/spatial_genes/11-vhd-maps.png" alt="" width="80%" style="display: block; margin: auto;"></p>
+<p><img src="images/spatial_genes/16_vhd-maps.png" alt="" width="100%"></p>
 <p>Under the permutation null 3,617 of 9,143 genes are significant at a
 1% false discovery rate; conditioned on library size, 917 are.
 Housekeeping and mitochondrial genes (ACTB, OAZ1, TMSB4X, MT-CO1, FTL)
@@ -818,41 +1146,157 @@ plasma cells, stroma and myeloid cells rather than depth.</p>
 (<code>spatialAutoCor(g_vhd, method = "binspect", null = "covariate")</code>).
 Geary’s C has no covariate null.</p>
 </div>
-<div class="section level2" number="6">
+<div class="section level2" number="11">
+<h2 id="a-whole-slide">
+<span class="header-section-number">11</span> A whole slide<a class="anchor" aria-label="anchor" href="#a-whole-slide"></a>
+</h2>
+<p>The global and local statistics stream through GiottoDisk, so the
+code above runs unchanged on the whole lung section: 162,254 cells
+instead of a crop.</p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lung_source</span> <span class="op">&lt;-</span> <span class="fu">sourceCreate</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"xenium_lung"</span><span class="op">)</span>,</span>
+<span>                            type <span class="op">=</span> <span class="st">"gDirSource"</span><span class="op">)</span></span>
+<span><span class="fu">setArtifactDumpDir</span><span class="op">(</span><span class="va">lung_source</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject</a></span><span class="op">(</span></span>
+<span>  xenium_dir       <span class="op">=</span> <span class="va">lung_dir</span>,</span>
+<span>  backend          <span class="op">=</span> <span class="va">lung_source</span>,</span>
+<span>  load_transcripts <span class="op">=</span> <span class="cn">FALSE</span>,   <span class="co"># the expression matrix is all this section needs</span></span>
+<span>  load_expression  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  load_images      <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  instructions     <span class="op">=</span> <span class="va">instructions</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addStatistics.html">addStatistics</a></span><span class="op">(</span><span class="va">g_lung</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterGiotto.html">filterGiotto</a></span><span class="op">(</span><span class="va">g_lung</span>,</span>
+<span>  expression_threshold   <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  feat_det_in_min_cells  <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  min_det_feats_per_cell <span class="op">=</span> <span class="fl">10</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normalizeGiotto.html">normalizeGiotto</a></span><span class="op">(</span><span class="va">g_lung</span>, scale_feats <span class="op">=</span> <span class="cn">FALSE</span>, scale_cells <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g_lung</span>, method <span class="op">=</span> <span class="st">"Delaunay"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>
+Feature type:  rna 
+Number of cells removed:  10472  out of  162254 
+Number of feats removed:  0  out of  377</code></pre>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lung_moran</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_lung</span>, method <span class="op">=</span> <span class="st">"moran"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">lung_bs</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g_lung</span>, method <span class="op">=</span> <span class="st">"binspect"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">lung_moran</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_moran <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>              <span class="va">lung_bs</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">feats</span>, z_binspect <span class="op">=</span> <span class="va">z</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"feats"</span><span class="op">)</span></span>
+<span><span class="va">lung</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">z_moran</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span></span></code></pre></div>
+<pre><code>      feats  z_moran z_binspect
+     &lt;char&gt;    &lt;num&gt;      &lt;num&gt;
+1: C20orf85 396.5935   369.0675
+2:     MALL 355.7652   266.1114
+3:   CYP2B6 354.9009   266.5775
+4:    EPCAM 338.2299   273.1938
+5:    CAPN8 313.1469   256.6626
+6:      MYC 299.8438   247.2527
+7:    MS4A1 266.9573   210.6245
+8:     KRT7 256.4093   218.0530</code></pre>
+<p>Of the 162,254 cells, 151,782 pass the same filters as the crop. The
+ranking is led by C20orf85, a marker of ciliated airway cells that the
+crop does not contain, followed by the epithelial genes of the crop
+(MALL, CYP2B6, EPCAM, CAPN8) and by MS4A1 from B cells. The z-scores are
+about ten times those of the crop: a z-score grows with the number of
+cells tested, so compare genes within a dataset by rank, not z-scores
+across datasets.</p>
+<p>Local statistics on the whole slide, for the same genes as on the
+crop:</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runLocalAutoCor.html">runLocalAutoCor</a></span><span class="op">(</span><span class="va">g_lung</span>, method <span class="op">=</span> <span class="st">"gi*"</span>, feats <span class="op">=</span> <span class="va">local_genes</span>,</span>
+<span>                          spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runLocalAutoCor.html">runLocalAutoCor</a></span><span class="op">(</span><span class="va">g_lung</span>, method <span class="op">=</span> <span class="st">"moran"</span>, feats <span class="op">=</span> <span class="va">local_genes</span>,</span>
+<span>                          spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span><span class="op">)</span></span>
+<span><span class="va">g_lung</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localAutoCorClusters.html">localAutoCorClusters</a></span><span class="op">(</span><span class="va">g_lung</span>, feats <span class="op">=</span> <span class="va">local_genes</span>, method <span class="op">=</span> <span class="st">"moran"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatFeatPlot2D.html" class="external-link">spatFeatPlot2D</a></span><span class="op">(</span><span class="va">g_lung</span>,</span>
+<span>  feats <span class="op">=</span> <span class="va">local_genes</span>, expression_values <span class="op">=</span> <span class="st">"local_gistar_z"</span>,</span>
+<span>  gradient_style <span class="op">=</span> <span class="st">"divergent"</span>, gradient_midpoint <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  gradient_limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span>,   <span class="co"># one scale for all genes; larger z capped</span></span>
+<span>  plot_method <span class="op">=</span> <span class="st">"scattermore"</span>, point_size <span class="op">=</span> <span class="fl">1.2</span>,</span>
+<span>  background_color <span class="op">=</span> <span class="st">"black"</span>, cow_n_col <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"16-lung-gistar"</span>, base_width <span class="op">=</span> <span class="fl">11</span>,</span>
+<span>                    base_height <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/spatial_genes/17_lung-gistar-map.png" alt="" width="100%"></p>
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g_lung</span>,</span>
+<span>  cell_color <span class="op">=</span> <span class="st">"local_moran_cluster_TFPI"</span>, cell_color_code <span class="op">=</span> <span class="va">lisa_colors</span>,</span>
+<span>  plot_method <span class="op">=</span> <span class="st">"scattermore"</span>, point_size <span class="op">=</span> <span class="fl">1.2</span>,</span>
+<span>  background_color <span class="op">=</span> <span class="st">"black"</span>, title <span class="op">=</span> <span class="st">"TFPI: LISA clusters"</span>,</span>
+<span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"17-lung-lisa-TFPI"</span>, base_width <span class="op">=</span> <span class="fl">11</span>,</span>
+<span>                    base_height <span class="op">=</span> <span class="fl">3.6</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/spatial_genes/18_lung-lisa-map.png" alt="" width="100%"></p>
+<p>On the whole section, TFPI forms large high-high regions over the
+left two thirds and low-low ones around the structures in the middle,
+while the right-hand edge shows little either way. The hot spots of
+CD163 and MARCO are small foci spread over the section, as on the crop.
+Cells marked <code>NA</code> have no neighbours in the network: the
+Delaunay network drops its longest edges, which leaves a few isolated
+cells.</p>
+</div>
+<div class="section level2" number="12">
 <h2 id="choosing-a-method-and-using-the-results">
-<span class="header-section-number">6</span> Choosing a method and
+<span class="header-section-number">12</span> Choosing a method and
 using the results<a class="anchor" aria-label="anchor" href="#choosing-a-method-and-using-the-results"></a>
 </h2>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr class="header">
 <th>you want</th>
 <th>use</th>
+<th>scales to</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td>a robust default ranking</td>
-<td><code>method = "moran"</code></td>
+<td><code>spatialAutoCor(method = "moran")</code></td>
+<td>whole slides, on disk</td>
 </tr>
 <tr class="even">
 <td>sparse genes, rare cell types, or a binary on/off view</td>
-<td><code>method = "binspect"</code></td>
+<td><code>spatialAutoCor(method = "binspect")</code></td>
+<td>whole slides, on disk</td>
 </tr>
 <tr class="odd">
 <td>genes with sharp local boundaries</td>
-<td><code>method = "geary"</code></td>
+<td><code>spatialAutoCor(method = "geary")</code></td>
+<td>whole slides, on disk</td>
 </tr>
 <tr class="even">
 <td>sequencing-based data (Visium, Visium HD, Stereo-seq)</td>
 <td>add <code>null = "covariate"</code>
 </td>
+<td>whole slides, on disk</td>
 </tr>
 <tr class="odd">
 <td>genes that vary within cell types</td>
 <td><code>null = "covariate", covariate = "&lt;cell type column&gt;"</code></td>
+<td>whole slides, on disk</td>
+</tr>
+<tr class="even">
+<td>where a gene clusters, cell by cell</td>
+<td>
+<code><a href="../reference/runLocalAutoCor.html">runLocalAutoCor()</a></code> and
+<code><a href="../reference/localAutoCorClusters.html">localAutoCorClusters()</a></code>
+</td>
+<td>whole slides, on disk</td>
+</tr>
+<tr class="odd">
+<td>a model-based second opinion</td>
+<td><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runSparkX.html" class="external-link">GiottoConnect::runSparkX()</a></code></td>
+<td>in memory, large data</td>
+</tr>
+<tr class="even">
+<td>the share of variance that is spatial</td>
+<td><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runNnSVG.html" class="external-link">GiottoConnect::runNnSVG()</a></code></td>
+<td>in memory, crops or gene sets</td>
 </tr>
 </tbody>
 </table>
@@ -863,17 +1307,17 @@ using the results<a class="anchor" aria-label="anchor" href="#choosing-a-method-
 multiple-testing correction then counts only those genes.</li>
 <li>
 <code>weighted = TRUE</code> uses the network’s edge weights
-(Moran’s I and Geary’s C); the default treats every edge alike.</li>
+(Moran’s I and Geary’s C, local Moran’s I and Gi); the default treats
+every edge alike.</li>
 <li>Genes with the same value in every cell cannot be tested and get
 <code>NA</code>.</li>
-<li>The same call works on in-memory objects, and on a matrix or
+<li>The same calls work on in-memory objects, and on a matrix or
 GiottoDisk store directly through
-<code>analyzeData(x, spatAutoCorParam(...), network = )</code>.</li>
+<code>analyzeData(x, spatAutoCorParam(...), network = )</code> and
+<code>analyzeData(x, localAutoCorParam(...), network = )</code>.</li>
+<li>Local statistics are dense, one value per cell and gene, so compute
+them for the genes you want to map rather than the whole panel.</li>
 </ul>
-<div class="section level3" number="6.1">
-<h3 id="binspect">
-<span class="header-section-number">6.1</span> binSpect()<a class="anchor" aria-label="anchor" href="#binspect"></a>
-</h3>
 <p><code><a href="../reference/binSpect.html">binSpect()</a></code> runs the same join-count test as
 <code>spatialAutoCor(method = "binspect")</code> and keeps its familiar
 arguments (<code>bin_method = "rank"</code>,
@@ -884,109 +1328,191 @@ automatically when you use options only it has
 (<code>calc_hub = TRUE</code>, <code>spatial_network_k</code>,
 <code>bin_matrix</code>, <code>do_fisher_test = FALSE</code>).</p>
 </div>
-<div class="section level3" number="6.2">
-<h3 id="next-steps">
-<span class="header-section-number">6.2</span> Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
-</h3>
-<p>Spatial genes are the input to several downstream analyses:</p>
+<div class="section level2" number="13">
+<h2 id="further-reading">
+<span class="header-section-number">13</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
+</h2>
 <ul>
 <li>
-<a href="spatial_coexpression_modules.html">Spatial co-expression
-modules</a>: more on <code><a href="../reference/spatialCoexpression.html">spatialCoexpression()</a></code> and its
-options.</li>
+<a href="spatial_coexpression_modules.html">Detection of spatial
+co-expression modules</a>: the options of
+<code><a href="../reference/spatialCoexpression.html">spatialCoexpression()</a></code>, used briefly above.</li>
 <li>
 <a href="spatial_domains.html">Spatial domains with BANKSY and
-HMRF</a>: HMRF on co-expression modules of spatial genes.</li>
+HMRF</a>: HMRF runs on co-expression modules of spatial genes, the next
+step after this page.</li>
 <li>
 <a href="spatial_informed_clusters.html">Spatially informed
-clusters</a>: cluster cells on spatial genes only.</li>
+clusters</a>: clustering cells on spatial genes only.</li>
 </ul>
 </div>
-</div>
-<div class="section level2" number="7">
-<h2 id="session-info">
-<span class="header-section-number">7</span> Session Info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+<div class="section level2" number="14">
+<h2 id="run-time-and-memory">
+<span class="header-section-number">14</span> Run time and
+memory<a class="anchor" aria-label="anchor" href="#run-time-and-memory"></a>
 </h2>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<p>How long each section of this tutorial took and the most memory it
+used, on the computer that built this page, an Apple M4 Max with 16
+cores and 128 GB of memory:</p>
+<ul>
+<li>
+<strong>4 workers, 128 GB:</strong> the setup shown above, with the
+default memory setting. About 5.5 minutes in total.</li>
+<li>
+<strong>4 workers, 16 GB (simulated):</strong> the same computer,
+with GiottoDisk told that only 16 GB is free, so it sizes its reads as
+it would on a smaller machine. About 5.4 minutes in total.</li>
+</ul>
+<p>Both runs take the same time and memory: everything here, the whole
+slide included, fits in GiottoDisk’s windows on 16 GB. nnSVG takes most
+of the time (2.3 minutes on the 1,474 cells of the crop), and reading
+the two crops most of the rest (68 and 63 seconds), because they load
+transcripts and images. The whole slide takes about half a minute: 22
+seconds to read its expression, under 10 seconds for the global and
+local statistics.</p>
+<p><img src="images/spatial_genes/19_runcost.png" alt="" width="100%"></p>
+<p>Memory is what macOS counts for the R session and its workers
+together (the Memory column of Activity Monitor), sampled once a second;
+each bar is the highest value during that section, and the session keeps
+the objects of earlier sections. The 16 GB run is a simulation: it
+limits how much GiottoDisk reads at once, but nothing caps the memory of
+the processes themselves. Fewer workers in <a href="#setup">Setup</a>
+lower it.</p>
+<details><summary>
+Time and memory per section
+</summary><table class="table">
+<colgroup>
+<col width="27%">
+<col width="18%">
+<col width="18%">
+<col width="18%">
+<col width="18%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Section</th>
+<th align="right">Time, 128 GB</th>
+<th align="right">Memory, 128 GB</th>
+<th align="right">Time, 16 GB</th>
+<th align="right">Memory, 16 GB</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Crop: global tests</td>
+<td align="right">1.2 min</td>
+<td align="right">2.5 GB</td>
+<td align="right">1.2 min</td>
+<td align="right">2.5 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Crop: local statistics</td>
+<td align="right">4 s</td>
+<td align="right">2.8 GB</td>
+<td align="right">4 s</td>
+<td align="right">2.8 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Crop: SPARK-X and nnSVG</td>
+<td align="right">2.3 min</td>
+<td align="right">3.9 GB</td>
+<td align="right">2.4 min</td>
+<td align="right">3.8 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Crop: co-expression modules</td>
+<td align="right">4 s</td>
+<td align="right">4.0 GB</td>
+<td align="right">3 s</td>
+<td align="right">3.8 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Crop: within cell types</td>
+<td align="right">3 s</td>
+<td align="right">4.0 GB</td>
+<td align="right">3 s</td>
+<td align="right">3.8 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Visium HD crop</td>
+<td align="right">1.1 min</td>
+<td align="right">4.3 GB</td>
+<td align="right">1.0 min</td>
+<td align="right">4.1 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Whole slide, 162k cells</td>
+<td align="right">31 s</td>
+<td align="right">5.7 GB</td>
+<td align="right">33 s</td>
+<td align="right">5.7 GB</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="section level2" number="15">
+<h2 id="session-info">
+<span class="header-section-number">15</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+</h2>
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## R version 4.5.3 (2026-03-11)</span></span>
-<span><span class="co">## Platform: aarch64-apple-darwin20</span></span>
-<span><span class="co">## Running under: macOS Tahoe 26.6.2</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## Matrix products: default</span></span>
-<span><span class="co">## BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib</span></span>
-<span><span class="co">## LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## locale:</span></span>
-<span><span class="co">## [1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## time zone: America/New_York</span></span>
-<span><span class="co">## tzcode source: internal</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## attached base packages:</span></span>
-<span><span class="co">## [1] stats     graphics  grDevices utils     datasets  methods   base</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## other attached packages:</span></span>
-<span><span class="co">## [1] ggplot2_4.0.2       data.table_1.18.2.1 GiottoDisk_0.0.0.5  Giotto_4.3.4</span></span>
-<span><span class="co">## [5] GiottoClass_0.7.16</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## loaded via a namespace (and not attached):</span></span>
-<span><span class="co">##   [1] RColorBrewer_1.1-3          jsonlite_2.0.0              wk_0.9.5</span></span>
-<span><span class="co">##   [4] shape_1.4.6.1               magrittr_2.0.4              magick_2.9.1</span></span>
-<span><span class="co">##   [7] farver_2.1.2                GlobalOptions_0.1.4         ragg_1.5.2</span></span>
-<span><span class="co">##  [10] vctrs_0.7.2                 memoise_2.0.1               GiottoUtils_0.2.8</span></span>
-<span><span class="co">##  [13] terra_1.9-11                htmltools_0.5.9             S4Arrays_1.10.1</span></span>
-<span><span class="co">##  [16] BiocNeighbors_2.4.0         SparseArray_1.10.9          parallelly_1.47.0</span></span>
-<span><span class="co">##  [19] htmlwidgets_1.6.4           plotly_4.12.0               cachem_1.1.0</span></span>
-<span><span class="co">##  [22] igraph_2.2.2                lifecycle_1.0.5             iterators_1.0.14</span></span>
-<span><span class="co">##  [25] pkgconfig_2.0.3             rsvd_1.0.5                  Matrix_1.7-5</span></span>
-<span><span class="co">##  [28] R6_2.6.1                    fastmap_1.2.0               MatrixGenerics_1.22.0</span></span>
-<span><span class="co">##  [31] future_1.70.0               clue_0.3-68                 digest_0.6.39</span></span>
-<span><span class="co">##  [34] colorspace_2.1-2            S4Vectors_0.48.0            irlba_2.3.7</span></span>
-<span><span class="co">##  [37] textshaping_1.0.5           GenomicRanges_1.62.1        beachmat_2.26.0</span></span>
-<span><span class="co">##  [40] labeling_0.4.3              progressr_0.18.0            httr_1.4.8</span></span>
-<span><span class="co">##  [43] polyclip_1.10-7             abind_1.4-8                 compiler_4.5.3</span></span>
-<span><span class="co">##  [46] bit64_4.6.0-1               withr_3.0.2                 doParallel_1.0.17</span></span>
-<span><span class="co">##  [49] S7_0.2.1                    backports_1.5.0             BiocParallel_1.44.0</span></span>
-<span><span class="co">##  [52] viridis_0.6.5               ggforce_0.5.0               R.utils_2.13.0</span></span>
-<span><span class="co">##  [55] MASS_7.3-65                 DelayedArray_0.36.0         rjson_0.2.23</span></span>
-<span><span class="co">##  [58] bluster_1.20.0              gtools_3.9.5                GiottoVisuals_0.2.16</span></span>
-<span><span class="co">##  [61] tools_4.5.3                 future.apply_1.20.2         R.oo_1.27.1</span></span>
-<span><span class="co">##  [64] glue_1.8.0                  dbscan_1.2.4                grid_4.5.3</span></span>
-<span><span class="co">##  [67] checkmate_2.3.4             cluster_2.1.8.2             generics_0.1.4</span></span>
-<span><span class="co">##  [70] hdf5r_1.3.12                gtable_0.3.6                R.methodsS3_1.8.2</span></span>
-<span><span class="co">##  [73] tidyr_1.3.2                 BiocSingular_1.26.1         tidygraph_1.3.1</span></span>
-<span><span class="co">##  [76] ScaledMatrix_1.18.0         xml2_1.5.2                  XVector_0.50.0</span></span>
-<span><span class="co">##  [79] BiocGenerics_0.56.0         tilework_1.0.0              ggrepel_0.9.8</span></span>
-<span><span class="co">##  [82] foreach_1.5.2               pillar_1.11.1               nanoarrow_0.9.0</span></span>
-<span><span class="co">##  [85] circlize_0.4.18             dplyr_1.2.0                 tweenr_2.0.3</span></span>
-<span><span class="co">##  [88] lattice_0.22-9              bit_4.6.0                   deldir_2.0-4</span></span>
-<span><span class="co">##  [91] tidyselect_1.2.1            ComplexHeatmap_2.26.1       SingleCellExperiment_1.32.0</span></span>
-<span><span class="co">##  [94] gridExtra_2.3               IRanges_2.44.0              Seqinfo_1.0.0</span></span>
-<span><span class="co">##  [97] SummarizedExperiment_1.40.0 scattermore_1.2             stats4_4.5.3</span></span>
-<span><span class="co">## [100] graphlayouts_1.2.3          Biobase_2.70.0              matrixStats_1.5.0</span></span>
-<span><span class="co">## [103] lazyeval_0.2.2              GiottoKernels_0.3.0         codetools_0.2-20</span></span>
-<span><span class="co">## [106] ggraph_2.2.2                GiottoData_0.3.8            tibble_3.3.1</span></span>
-<span><span class="co">## [109] colorRamp2_0.1.0            cli_3.6.5                   arrow_23.0.1.2</span></span>
-<span><span class="co">## [112] systemfonts_1.3.2           dichromat_2.0-0.1           Rcpp_1.1.1</span></span>
-<span><span class="co">## [115] globals_0.19.1              png_0.1-9                   parallel_4.5.3</span></span>
-<span><span class="co">## [118] assertthat_0.2.1            listenv_0.10.1              SpatialExperiment_1.20.0</span></span>
-<span><span class="co">## [121] viridisLite_0.4.3           scales_1.4.0                purrr_1.2.1</span></span>
-<span><span class="co">## [124] crayon_1.5.3                GetoptLong_1.1.1            rlang_1.3.0</span></span>
-<span><span class="co">## [127] cowplot_1.2.0</span></span>
-<span><span class="co">## Warning messages:</span></span>
-<span><span class="co">## 1: Skipping empty giottoPoints (0 features) for feat_type: GenomicControl</span></span>
-<span><span class="co">## 2: The `polygon_name` argument of `getPolygonInfo()` is deprecated as of GiottoClass 0.5.2.</span></span>
-<span><span class="co">## ℹ Please use the `name` argument instead.</span></span>
-<span><span class="co">## ℹ The deprecated feature was likely used in the GiottoClass package.</span></span>
-<span><span class="co">##   Please report the issue at &lt;https://github.com/giotto-suite/Giotto/issues&gt;.</span></span>
-<span><span class="co">## 3: In doTryCatch(return(expr), name, parentenv, handler) :</span></span>
-<span><span class="co">##   You need to select features (feats) and modify feature</span></span>
-<span><span class="co">##  types (feat_type) if you want to show individual features</span></span>
-<span><span class="co">##  (e.g. transcripts)</span></span>
-<span><span class="co">##  This warning is shown once per session</span></span>
-<span><span class="co">## 4: 008um_outputs.tar not detected in visiumHD directory</span></span>
-<span><span class="co">## 5: 002um_outputs.tar not detected in visiumHD directory</span></span></code></pre>
+<pre><code>R version 4.5.3 (2026-03-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS Tahoe 26.7.3
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: America/New_York
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] ggplot2_4.0.4       data.table_1.18.6.1 GiottoDisk_0.0.0.8  Giotto_4.3.9        GiottoClass_0.8.0  
+[6] arrow_23.0.1.2     
+
+loaded via a namespace (and not attached):
+  [1] RColorBrewer_1.1-3          shape_1.4.6.1               jsonlite_2.0.0              wk_0.9.5                   
+  [5] magrittr_2.0.5              magick_2.9.1                farver_2.1.2                rmarkdown_2.32             
+  [9] GlobalOptions_0.1.4         ragg_1.5.2                  vctrs_0.7.3                 memoise_2.0.1              
+ [13] GiottoUtils_0.2.12          CompQuadForm_1.4.4          terra_1.9-11                htmltools_0.5.9            
+ [17] S4Arrays_1.10.1             SPARK_1.1.1                 BiocNeighbors_2.4.0         SparseArray_1.10.9         
+ [21] pracma_2.4.6                sass_0.5.0                  parallelly_1.50.0           bslib_0.12.0               
+ [25] htmlwidgets_1.6.4           plotly_4.12.1               cachem_1.1.0                GiottoIngest_0.1.0         
+ [29] igraph_2.3.4                iterators_1.0.14            lifecycle_1.0.5             pkgconfig_2.0.3            
+ [33] rsvd_1.0.5                  Matrix_1.7-5                R6_2.6.1                    fastmap_1.2.0              
+ [37] clue_0.3-68                 MatrixGenerics_1.22.0       future_1.82.0               magic_1.6-1                
+ [41] digest_0.6.39               colorspace_2.1-4            S4Vectors_0.48.1            ps_1.9.1                   
+ [45] irlba_2.4.1                 textshaping_1.1.0           GenomicRanges_1.62.1        beachmat_2.26.0            
+ [49] labeling_0.4.3              progressr_0.18.0            httr_1.4.9                  polyclip_1.10-7            
+ [53] abind_1.4-8                 compiler_4.5.3              BRISC_1.0.6                 doParallel_1.0.17          
+ [57] GiottoConnect_0.1.0         bit64_4.6.0-1               withr_3.0.3                 S7_1.0.0                   
+ [61] backports_1.5.1             BiocParallel_1.44.0         viridis_0.6.5               ggforce_0.5.0              
+ [65] R.utils_2.13.0              MASS_7.3-65                 DelayedArray_0.36.0         rjson_0.2.23               
+ [69] bluster_1.20.0              gtools_3.9.5                rdist_0.0.6                 GiottoVisuals_0.2.16       
+ [73] tools_4.5.3                 otel_0.3.0                  future.apply_1.21.0         R.oo_1.27.1                
+ [77] glue_1.8.1                  dbscan_1.2.4                grid_4.5.3                  checkmate_2.3.4            
+ [81] cluster_2.1.8.2             generics_0.1.4              hdf5r_1.3.12                gtable_0.3.6               
+ [85] R.methodsS3_1.8.2           tidyr_1.3.2                 BiocSingular_1.26.1         tidygraph_1.3.1            
+ [89] ScaledMatrix_1.18.0         xml2_1.5.2                  XVector_0.50.0              BiocGenerics_0.56.0        
+ [93] tilework_1.0.0              RANN_2.6.2                  foreach_1.5.2               ggrepel_0.9.8              
+ [97] pillar_1.11.1               nanoarrow_0.9.0             circlize_0.4.18             dplyr_1.2.1                
+[101] tweenr_2.0.3                lattice_0.22-9              bit_4.6.0                   tidyselect_1.2.1           
+[105] ComplexHeatmap_2.26.1       SingleCellExperiment_1.32.0 pbapply_1.7-5               knitr_1.52                 
+[109] gridExtra_2.3.1             IRanges_2.44.0              Seqinfo_1.0.0               SummarizedExperiment_1.40.0
+[113] scattermore_1.2             stats4_4.5.3                xfun_0.62                   graphlayouts_1.2.3         
+[117] Biobase_2.70.0              matrixStats_1.5.0           yaml_2.3.12                 GiottoKernels_0.3.0        
+[121] evaluate_1.0.5              codetools_0.2-20            ggraph_2.2.2                GiottoData_0.3.8           
+[125] tibble_3.3.1                colorRamp2_0.1.0            cli_3.6.6                   matlab_1.0.4.1             
+[129] geometry_0.5.2              systemfonts_1.3.4           processx_3.8.6              jquerylib_0.1.4            
+[133] dichromat_2.0-0.1           Rcpp_1.1.2                  globals_0.20.0              png_0.1-9                  
+[137] parallel_4.5.3              assertthat_0.2.1            listenv_1.1.0               SpatialExperiment_1.20.0   
+[141] viridisLite_0.4.3           nnSVG_1.14.0                scales_1.4.0                crayon_1.5.3               
+[145] purrr_1.2.2                 GetoptLong_1.1.1            rlang_1.3.0                 cowplot_1.2.0</code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

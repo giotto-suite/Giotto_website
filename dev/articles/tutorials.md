@@ -14,7 +14,7 @@ Uses
 
 Tutorials built on a Giotto Suite extension package.
 
-GiottoDisk 3
+GiottoDisk 4
 
 GiottoLens 1
 
@@ -90,9 +90,9 @@ Enrichment](https://giottosuite.com/dev/articles/page_rank_enrichment.md)
 Kriging](https://giottosuite.com/dev/articles/kriging.md)
 [Pre-processing & QC
 Tesselation](https://giottosuite.com/dev/articles/tesselation.md)
-[Spatial expression patterns Detection of spatially variable
-genes](https://giottosuite.com/dev/articles/spatial_genes.md) [Spatial
-expression patterns Detection of spatial co-expression
+[Spatial expression patterns Detection of spatially variable genes
+GiottoDisk](https://giottosuite.com/dev/articles/spatial_genes.md)
+[Spatial expression patterns Detection of spatial co-expression
 modules](https://giottosuite.com/dev/articles/spatial_coexpression_modules.md)
 [Dimension reduction & clustering · Spatial domains & niches Spatially
 Informed
