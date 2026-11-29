@@ -274,8 +274,8 @@ MERSCOPE dataset of the mouse brain (about 80,000 transcripts, 498
 cells, 337 genes) from GiottoData. The dataset is small so every step
 runs in seconds; the results are not meant to be biologically
 meaningful. The <a href="general_workflow_grid.html">grid workflow</a>
-runs the same steps on spot-based data. The whole page runs in about 10
-seconds with at most 2 GB of memory (Apple M4 Max, one R session).</p>
+runs the same steps on spot-based data. The whole page runs in about 15
+seconds with at most 3.1 GB of memory (Apple M4 Max, one R session).</p>
 <div class="section level2" number="1">
 <h2 id="load-the-data">
 <span class="header-section-number">1</span> Load the data<a class="anchor" aria-label="anchor" href="#load-the-data"></a>
@@ -294,8 +294,9 @@ same parts (see <a href="import_utilities.html">import
 utilities</a>).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoData/" class="external-link">GiottoData</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">mini</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"vizgen"</span><span class="op">)</span></span>
+<span><span class="va">mini</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"vizgen"</span><span class="op">)</span></span>
 <span><span class="va">transcripts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getFeatureInfo.html" class="external-link">getFeatureInfo</a></span><span class="op">(</span><span class="va">mini</span>, feat_type <span class="op">=</span> <span class="st">"rna"</span>, return_giottoPoints <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getPolygonInfo.html" class="external-link">getPolygonInfo</a></span><span class="op">(</span><span class="va">mini</span>, name <span class="op">=</span> <span class="st">"z0"</span>, return_giottoPolygon <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">dapi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getGiottoImage.html" class="external-link">getGiottoImage</a></span><span class="op">(</span><span class="va">mini</span>, name <span class="op">=</span> <span class="st">"dapi_z0"</span><span class="op">)</span></span>
@@ -319,8 +320,8 @@ into cells<a class="anchor" aria-label="anchor" href="#aggregate-transcripts-int
 each transcript, and <code><a href="https://giotto-suite.github.io/GiottoClass/reference/overlapToMatrix.html" class="external-link">overlapToMatrix()</a></code> counts them into a
 cell by gene expression matrix.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/calculateOverlap.html" class="external-link">calculateOverlap</a></span><span class="op">(</span><span class="va">g</span>, spatial_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span><span class="op">)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/overlapToMatrix.html" class="external-link">overlapToMatrix</a></span><span class="op">(</span><span class="va">g</span>, poly_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span>, name <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/calculateOverlap.html" class="external-link">calculateOverlap</a></span><span class="op">(</span><span class="va">g</span>, spat_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/overlapToMatrix.html" class="external-link">overlapToMatrix</a></span><span class="op">(</span><span class="va">g</span>, spat_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span>, name <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2" number="3">
 <h2 id="quality-control">
@@ -420,45 +421,92 @@ expression.</p>
 <p><img src="images/general_workflow_insitu/06_markers.png" alt="" width="70%" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level2" number="8">
-<h2 id="cell-neighbourhoods">
-<span class="header-section-number">8</span> Cell
-neighbourhoods<a class="anchor" aria-label="anchor" href="#cell-neighbourhoods"></a>
+<h2 id="spatially-variable-genes">
+<span class="header-section-number">8</span> Spatially variable
+genes<a class="anchor" aria-label="anchor" href="#spatially-variable-genes"></a>
 </h2>
-<p>At single-cell resolution we can ask which cell types are neighbours
-more or less often than expected by chance. The spatial network connects
-each cell to its neighbours; <code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> counts
-the pairs of neighbouring clusters and compares them with random
-relabelings of the cells.</p>
+<p>Spatial analyses need a spatial network, which connects each cell to
+its neighbours. <code><a href="../reference/binSpect.html">binSpect()</a></code> then ranks genes by how often
+neighbouring cells both express them, the same way as on spots.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"Delaunay"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">proximities</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cellProximityMotifs.html">cellProximityMotifs</a></span><span class="op">(</span><span class="va">g</span>, spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
+<span><span class="va">spatial_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/binSpect.html">binSpect</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatFeatPlot2D.html" class="external-link">spatFeatPlot2D</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>,</span>
+<span>    expression_values <span class="op">=</span> <span class="st">"scaled"</span>, point_size <span class="op">=</span> <span class="fl">1.5</span>, cow_n_col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/general_workflow_insitu/07_spatial_genes.png" alt="" width="80%" style="display: block; margin: auto;"></p>
+<p><code><a href="../reference/binSpect.html">binSpect()</a></code> gives one score per gene for the whole
+tissue. A local statistic such as local Moran’s I gives one value per
+cell instead, and <code><a href="../reference/localAutoCorClusters.html">localAutoCorClusters()</a></code> turns it into a
+map: high-high cells express the gene together with their neighbours,
+low-low cells lack it together with them, and high-low or low-high cells
+differ from their neighbours.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">top_gene</span> <span class="op">&lt;-</span> <span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runLocalAutoCor.html">runLocalAutoCor</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"moran"</span>, feats <span class="op">=</span> <span class="va">top_gene</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localAutoCorClusters.html">localAutoCorClusters</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="va">top_gene</span>, method <span class="op">=</span> <span class="st">"moran"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">lisa_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"high-high"</span> <span class="op">=</span> <span class="st">"#d7301f"</span>, <span class="st">"low-low"</span> <span class="op">=</span> <span class="st">"#2171b5"</span>,</span>
+<span>    <span class="st">"high-low"</span> <span class="op">=</span> <span class="st">"#fc8d59"</span>, <span class="st">"low-high"</span> <span class="op">=</span> <span class="st">"#6baed6"</span>,</span>
+<span>    <span class="st">"not significant"</span> <span class="op">=</span> <span class="st">"grey85"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="cn">NULL</span>, show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"dapi_z0"</span>,</span>
+<span>    show_polygon <span class="op">=</span> <span class="cn">TRUE</span>, polygon_fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"local_moran_cluster_"</span>, <span class="va">top_gene</span><span class="op">)</span>,</span>
+<span>    polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>, polygon_fill_code <span class="op">=</span> <span class="va">lisa_colors</span>,</span>
+<span>    polygon_alpha <span class="op">=</span> <span class="fl">0.8</span>, polygon_line_size <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/general_workflow_insitu/08_lisa.png" alt="" width="70%" style="display: block; margin: auto;"></p>
+<p>See <a href="spatial_genes.html">spatial genes</a> for the other
+methods, Getis-Ord hot spots, and co-expression modules of spatial
+genes.</p>
+</div>
+<div class="section level2" number="9">
+<h2 id="spatial-domains">
+<span class="header-section-number">9</span> Spatial domains<a class="anchor" aria-label="anchor" href="#spatial-domains"></a>
+</h2>
+<p>Expression clusters group cells by type. Spatial domains are regions
+of tissue. By default <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> fits a hidden
+Markov random field (HMRF): it splits the cells into <code>k</code>
+domains by their expression, with a prior that neighbouring cells share
+a domain. Without highly variable genes, as here, it uses the whole gene
+panel.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSpatialDomains.html">findSpatialDomains</a></span><span class="op">(</span><span class="va">g</span>, k <span class="op">=</span> <span class="fl">5</span>, name <span class="op">=</span> <span class="st">"domain"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="cn">NULL</span>, show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"dapi_z0"</span>,</span>
+<span>    show_polygon <span class="op">=</span> <span class="cn">TRUE</span>, polygon_fill <span class="op">=</span> <span class="st">"domain"</span>,</span>
+<span>    polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>, polygon_alpha <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    polygon_line_size <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/general_workflow_insitu/09_domains.png" alt="" width="70%" style="display: block; margin: auto;"></p>
+<p><code>beta</code> sets how strongly neighbours pull towards the same
+domain (default 2). See <a href="spatial_domains.html">spatial
+domains</a> to choose <code>k</code> and <code>beta</code>, and for
+BANKSY (<code>method = "banksy"</code>), the other method.</p>
+</div>
+<div class="section level2" number="10">
+<h2 id="cell-neighbourhoods">
+<span class="header-section-number">10</span> Cell
+neighbourhoods<a class="anchor" aria-label="anchor" href="#cell-neighbourhoods"></a>
+</h2>
+<p>At single-cell resolution we can ask which cell types are neighbours
+more or less often than expected by chance.
+<code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> counts the pairs of neighbouring
+clusters in the spatial network built above, and compares them with
+random relabelings of the cells.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">proximities</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cellProximityMotifs.html">cellProximityMotifs</a></span><span class="op">(</span><span class="va">g</span>, spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>, size <span class="op">=</span> <span class="fl">2L</span>, n_perm <span class="op">=</span> <span class="fl">1000L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/plotMotifEnrichment.html">plotMotifEnrichment</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">proximities</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/general_workflow_insitu/07_proximity.png" alt="" width="60%" style="display: block; margin: auto;"></p>
+<p><img src="images/general_workflow_insitu/10_proximity.png" alt="" width="60%" style="display: block; margin: auto;"></p>
 <p>Pairs to the right of zero (for example 2-2) are neighbours more
 often than expected, pairs to the left less often. See the <a href="atera_human_breast_cancer.html">Atera breast cancer tutorial</a>
 for motifs of more than two cells, and <a href="interaction_changed_features.html">interaction changed
 features</a> for genes whose expression changes next to another cell
 type.</p>
 </div>
-<div class="section level2" number="9">
-<h2 id="spatially-variable-genes">
-<span class="header-section-number">9</span> Spatially variable
-genes<a class="anchor" aria-label="anchor" href="#spatially-variable-genes"></a>
-</h2>
-<p><code><a href="../reference/binSpect.html">binSpect()</a></code> works the same way on cells as on spots.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">spatial_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/binSpect.html">binSpect</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatFeatPlot2D.html" class="external-link">spatFeatPlot2D</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>,</span>
-<span>    expression_values <span class="op">=</span> <span class="st">"scaled"</span>, point_size <span class="op">=</span> <span class="fl">1.5</span>, cow_n_col <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/general_workflow_insitu/08_spatial_genes.png" alt="" width="80%" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level2" number="10">
+<div class="section level2" number="11">
 <h2 id="scale-up">
-<span class="header-section-number">10</span> Scale up<a class="anchor" aria-label="anchor" href="#scale-up"></a>
+<span class="header-section-number">11</span> Scale up<a class="anchor" aria-label="anchor" href="#scale-up"></a>
 </h2>
 <p>The same steps run on full slides with hundreds of thousands of cells
 when the object is stored on disk with GiottoDisk. These tutorials run
@@ -472,9 +520,9 @@ transcriptome</a></li>
 breast cancer</a></li>
 </ul>
 </div>
-<div class="section level2" number="11">
+<div class="section level2" number="12">
 <h2 id="further-reading">
-<span class="header-section-number">11</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
+<span class="header-section-number">12</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
 <ul>
 <li>
@@ -488,15 +536,19 @@ name the clusters found here.</li>
 <a href="interaction_changed_features.html">Interaction changed
 features</a>: genes whose expression in a cell changes next to another
 cell type.</li>
+<li>
+<a href="interoperability_seurat.html">Seurat</a>, <a href="interoperability_anndata.html">AnnData</a> and <a href="interoperability_spatialexperiment.html">SpatialExperiment</a>:
+continue in another ecosystem, or bring its results back into
+Giotto.</li>
 </ul>
 </div>
-<div class="section level2" number="12">
+<div class="section level2" number="13">
 <h2 id="session-info">
-<span class="header-section-number">12</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+<span class="header-section-number">13</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
 <details><summary>
 sessionInfo()
-</summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code>R version 4.5.3 (2026-03-11)
 Platform: aarch64-apple-darwin20
@@ -516,64 +568,39 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] Giotto_4.3.7      GiottoClass_0.8.0
+[1] GiottoData_0.3.8  Giotto_4.3.9      GiottoClass_0.8.0
 
 loaded via a namespace (and not attached):
-  [1] colorRamp2_0.1.0            gridExtra_2.3              
-  [3] rlang_1.3.0                 magrittr_2.0.5             
-  [5] GiottoUtils_0.2.11          matrixStats_1.5.0          
-  [7] compiler_4.5.3              systemfonts_1.3.2          
-  [9] vctrs_0.7.3                 pkgconfig_2.0.3            
- [11] SpatialExperiment_1.20.0    fastmap_1.2.0              
- [13] backports_1.5.0             magick_2.9.1               
- [15] XVector_0.50.0              magic_1.6-1                
- [17] labeling_0.4.3              ggraph_2.2.2               
- [19] ragg_1.5.2                  purrr_1.2.2                
- [21] bluster_1.20.0              cachem_1.1.0               
- [23] beachmat_2.26.0             jsonlite_2.0.0             
- [25] DelayedArray_0.36.0         smotif_0.2.0               
- [27] BiocParallel_1.44.0         tweenr_2.0.3               
- [29] terra_1.9-11                irlba_2.3.7                
- [31] parallel_4.5.3              cluster_2.1.8.2            
- [33] R6_2.6.1                    RColorBrewer_1.1-3         
- [35] smotifrs_0.2.0              GenomicRanges_1.62.1       
- [37] scattermore_1.2             Rcpp_1.1.1                 
- [39] Seqinfo_1.0.0               SummarizedExperiment_1.40.0
- [41] R.utils_2.13.0              IRanges_2.44.0             
- [43] Matrix_1.7-5                igraph_2.3.4               
- [45] tidyselect_1.2.1            dichromat_2.0-0.1          
- [47] abind_1.4-8                 viridis_0.6.5              
- [49] codetools_0.2-20            lattice_0.22-9             
- [51] tibble_3.3.1                Biobase_2.70.0             
- [53] withr_3.0.3                 S7_0.2.1                   
- [55] polyclip_1.10-7             pillar_1.11.1              
- [57] MatrixGenerics_1.22.0       geometry_0.5.2             
- [59] checkmate_2.3.4             stats4_4.5.3               
- [61] dbscan_1.2.4                plotly_4.12.0              
- [63] generics_0.1.4              GiottoDisk_0.0.0.8         
- [65] S4Vectors_0.48.0            ggplot2_4.0.2              
- [67] scales_1.4.0                GiottoData_0.3.8           
- [69] gtools_3.9.5                glue_1.8.1                 
- [71] lazyeval_0.2.2              tools_4.5.3                
- [73] GiottoVisuals_0.2.16        tilework_1.0.0             
- [75] BiocNeighbors_2.4.0         data.table_1.18.6.1        
- [77] RSpectra_0.16-2             ScaledMatrix_1.18.0        
- [79] graphlayouts_1.2.3          tidygraph_1.3.1            
- [81] cowplot_1.2.0               grid_4.5.3                 
- [83] tidyr_1.3.2                 colorspace_2.1-2           
- [85] SingleCellExperiment_1.32.0 BiocSingular_1.26.1        
- [87] ggforce_0.5.0               cli_3.6.6                  
- [89] rsvd_1.0.5                  textshaping_1.0.5          
- [91] S4Arrays_1.10.1             viridisLite_0.4.3          
- [93] dplyr_1.2.0                 uwot_0.2.4                 
- [95] gtable_0.3.6                R.methodsS3_1.8.2          
- [97] digest_0.6.39               progressr_0.18.0           
- [99] BiocGenerics_0.56.0         SparseArray_1.10.9         
-[101] ggrepel_0.9.8               rjson_0.2.23               
-[103] htmlwidgets_1.6.4           farver_2.1.2               
-[105] R.oo_1.27.1                 memoise_2.0.1              
-[107] htmltools_0.5.9             lifecycle_1.0.5            
-[109] httr_1.4.8                  MASS_7.3-65                </code></pre>
+ [1] tidyselect_1.2.1      viridisLite_0.4.3     dplyr_1.2.1          
+ [4] farver_2.1.2          GiottoVisuals_0.2.16  tilework_1.0.0.9000  
+ [7] R.utils_2.13.0        S7_1.0.0              fastmap_1.2.0        
+[10] bluster_1.20.0        digest_0.6.39         rsvd_2.0.0           
+[13] lifecycle_1.0.5       cluster_2.1.8.2       terra_1.9-60         
+[16] magrittr_2.0.5        dbscan_1.3.0          compiler_4.5.3       
+[19] rlang_1.3.0           tools_4.5.3           igraph_2.3.4         
+[22] geometry_0.5.2        data.table_1.18.6.1   S4Arrays_1.10.1      
+[25] labeling_0.4.3        htmlwidgets_1.6.4     DelayedArray_0.36.1  
+[28] RColorBrewer_1.1-3    smotifrs_0.2.0        abind_1.4-8          
+[31] BiocParallel_1.44.0   withr_3.0.3           purrr_1.2.2          
+[34] BiocGenerics_0.56.0   R.oo_1.27.1           grid_4.5.3           
+[37] stats4_4.5.3          beachmat_2.26.0       colorspace_2.1-4     
+[40] progressr_1.1.0       ggplot2_4.0.4         scales_1.4.0         
+[43] gtools_3.9.5          dichromat_2.0-0.1     cli_3.6.6            
+[46] spatialHMRF_0.1.1     generics_0.1.4        RSpectra_0.16-2      
+[49] httr_1.4.9            GiottoDisk_0.0.0.8    magic_1.6-1-1        
+[52] parallel_4.5.3        XVector_0.50.0        matrixStats_1.5.0    
+[55] vctrs_0.7.3           Matrix_1.7-5          jsonlite_2.0.0       
+[58] BiocSingular_1.26.1   IRanges_2.44.0        S4Vectors_0.48.1     
+[61] BiocNeighbors_2.4.0   ggrepel_0.9.8         irlba_2.4.1          
+[64] scattermore_1.2       GiottoUtils_0.2.12    plotly_4.12.1        
+[67] tidyr_1.3.2           glue_1.8.1            codetools_0.2-20     
+[70] cowplot_1.2.0         uwot_0.2.5            gtable_0.3.6         
+[73] ScaledMatrix_1.18.0   tibble_3.3.1          pillar_1.11.1        
+[76] htmltools_0.5.9       R6_2.6.1              lattice_0.22-9       
+[79] Biobase_2.70.0        R.methodsS3_1.8.2     backports_1.5.1      
+[82] Rcpp_1.1.2            SparseArray_1.10.10   checkmate_2.3.4      
+[85] smotif_0.2.0          colorRamp2_0.1.1      MatrixGenerics_1.22.0
+[88] pkgconfig_2.0.3      </code></pre>
 </details>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

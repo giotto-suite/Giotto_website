@@ -2,16 +2,21 @@
 
 One command for spatial domains, with two native methods:
 
-- `"neighborhood"`: the BANKSY embedding
+- `"hmrf"` (default): the hidden Markov random field
+  ([`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md), Zhu
+  et al. 2018);
+
+- `"banksy"`: the BANKSY embedding
   ([`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md),
   Singhal et al. 2024) at `lambda`, clustered by Leiden on an sNN
   network of all its PCs, with the defaults of
   [`GiottoConnect::runBanksy()`](https://giotto-suite.github.io/GiottoConnect/reference/runBanksy.html)
-  so the native and original BANKSY can be compared directly;
+  so the native and original BANKSY can be compared directly.
 
-- `"hmrf"`: the hidden Markov random field
-  ([`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md), Zhu
-  et al. 2018).
+With the default `feats_to_use = "hvf"` and no `"hvf"` column in the
+feature metadata (for example a gene panel without
+[`calculateHVF()`](https://giottosuite.com/dev/reference/calculateHVF.md)),
+all features are used.
 
 **If you use them, please cite the original papers** (see the pages of
 [`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md)
@@ -22,7 +27,7 @@ and [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md)).
 ``` r
 findSpatialDomains(
   gobject,
-  method = c("neighborhood", "hmrf"),
+  method = c("hmrf", "banksy"),
   spat_unit = NULL,
   feat_type = NULL,
   feats_to_use = "hvf",
@@ -48,7 +53,7 @@ findSpatialDomains(
 
 - method:
 
-  `"neighborhood"` or `"hmrf"`
+  `"hmrf"` or `"banksy"`
 
 - spat_unit, feat_type:
 
@@ -56,8 +61,8 @@ findSpatialDomains(
 
 - feats_to_use:
 
-  features (character vector or a logical feature metadata column such
-  as `"hvf"`)
+  features: a character vector, a logical feature metadata column such
+  as `"hvf"`, or `NULL` for all features
 
 - dim_reduction_to_use, dim_reduction_name:
 
@@ -86,19 +91,19 @@ findSpatialDomains(
 
 - lambda:
 
-  neighbourhood weight (`"neighborhood"`)
+  neighbourhood weight (`"banksy"`)
 
 - resolution:
 
-  Leiden resolution (`"neighborhood"`)
+  Leiden resolution (`"banksy"`)
 
 - k_neighbors:
 
-  neighbours of the sNN network on all PCs (`"neighborhood"`)
+  neighbours of the sNN network on all PCs (`"banksy"`)
 
 - seed:
 
-  Leiden seed (`"neighborhood"`)
+  Leiden seed (`"banksy"`)
 
 - name:
 

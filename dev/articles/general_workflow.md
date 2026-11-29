@@ -7,6 +7,14 @@ genes. How the data are measured changes a few of these steps, so the
 workflow is shown twice, each on a small dataset that runs in about ten
 seconds.
 
+![Spatial domains found by the two tutorials: Visium spots on the tissue
+image and MERSCOPE cell outlines on the DAPI
+image](images/general_workflow/01_overview.png)
+
+*The spatial domains each tutorial finds: spots of a Visium slide (left)
+and segmented cells of a MERSCOPE slide (right), both from the mouse
+brain.*
+
 |  | Grid and spot-based | In situ imaging-based |
 |----|----|----|
 | **Technologies** | Visium, Visium HD, Stereo-seq | MERSCOPE, CosMx, Xenium |
@@ -24,10 +32,19 @@ Both tutorials follow the same steps, in the same order:
 4.  Dimension reduction: PCA, a nearest neighbour network and UMAP
 5.  Leiden clustering
 6.  Marker genes per cluster
-7.  Two spatial analyses
-8.  Scale up: links to the same steps on full datasets with GiottoDisk
+7.  Spatially variable genes, and where each pattern is (local Moran’s
+    I)
+8.  Spatial domains
+9.  One analysis specific to the data: cell types per spot, or which
+    cell types are neighbours
+10. Scale up: links to the same steps on full datasets with GiottoDisk
 
 To start from your own data, see [object
 creation](https://giottosuite.com/dev/articles/object_creation.md) and
 the [example datasets](https://giottosuite.com/dev/articles/datasets.md)
-for your technology.
+for your technology. To move a Giotto object to another ecosystem and
+back, see the interoperability tutorials for
+[Seurat](https://giottosuite.com/dev/articles/interoperability_seurat.md),
+[AnnData](https://giottosuite.com/dev/articles/interoperability_anndata.md)
+and
+[SpatialExperiment](https://giottosuite.com/dev/articles/interoperability_spatialexperiment.md).

@@ -269,13 +269,13 @@ profile. <code><a href="../reference/findSpatialDomains.html">findSpatialDomains
 methods:</p>
 <ul>
 <li>
-<code>"neighborhood"</code>: the BANKSY embedding (Singhal et
-al. 2024), each spot’s expression together with its neighbours’ mean and
-gradient, clustered with Leiden;</li>
+<code>"hmrf"</code> (the default): the hidden Markov random field
+(Zhu et al. 2018), a Gaussian mixture with a prior that neighbouring
+spots share a domain;</li>
 <li>
-<code>"hmrf"</code>: the hidden Markov random field (Zhu et
-al. 2018), a Gaussian mixture with a prior that neighbouring spots share
-a domain.</li>
+<code>"banksy"</code>: the BANKSY embedding (Singhal et al. 2024),
+each spot’s expression together with its neighbours’ mean and gradient,
+clustered with Leiden.</li>
 </ul>
 <p>This tutorial runs them on the human dorsolateral prefrontal cortex
 (DLPFC) slice 151673 (Visium, Maynard et al. 2021) and compares them
@@ -430,7 +430,7 @@ most variable genes, <code>lambda</code> 0.2 and the 18 nearest spots
 <span>    n_top_feats <span class="op">=</span> <span class="fl">2000</span>, HVFname <span class="op">=</span> <span class="st">"hvf_medlib"</span><span class="op">)</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"kNN"</span>, k <span class="op">=</span> <span class="fl">18</span>, name <span class="op">=</span> <span class="st">"kNN18"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSpatialDomains.html">findSpatialDomains</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"neighborhood"</span>,</span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSpatialDomains.html">findSpatialDomains</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"banksy"</span>,</span>
 <span>    expression_values <span class="op">=</span> <span class="st">"medlib"</span>, feats_to_use <span class="op">=</span> <span class="st">"hvf_medlib"</span>,</span>
 <span>    lambda <span class="op">=</span> <span class="fl">0.2</span>, npcs <span class="op">=</span> <span class="fl">20</span>, k_neighbors <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"kNN18"</span>, resolution <span class="op">=</span> <span class="fl">0.5</span>, name <span class="op">=</span> <span class="st">"banksy"</span><span class="op">)</span></span>

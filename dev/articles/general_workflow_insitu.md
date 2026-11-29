@@ -12,8 +12,8 @@ genes) from GiottoData. The dataset is small so every step runs in
 seconds; the results are not meant to be biologically meaningful. The
 [grid
 workflow](https://giottosuite.com/dev/articles/general_workflow_grid.md)
-runs the same steps on spot-based data. The whole page runs in about 10
-seconds with at most 2 GB of memory (Apple M4 Max, one R session).
+runs the same steps on spot-based data. The whole page runs in about 15
+seconds with at most 3.1 GB of memory (Apple M4 Max, one R session).
 
 ## 1 Load the data
 
@@ -39,8 +39,9 @@ utilities](https://giottosuite.com/dev/articles/import_utilities.md)).
 ``` r
 
 library(Giotto)
+library(GiottoData)
 
-mini <- GiottoData::loadGiottoMini("vizgen")
+mini <- loadGiottoMini("vizgen")
 transcripts <- getFeatureInfo(mini, feat_type = "rna", return_giottoPoints = TRUE)
 cells <- getPolygonInfo(mini, name = "z0", return_giottoPolygon = TRUE)
 dapi <- getGiottoImage(mini, name = "dapi_z0")
@@ -66,8 +67,8 @@ counts them into a cell by gene expression matrix.
 
 ``` r
 
-g <- calculateOverlap(g, spatial_info = "cell", feat_info = "rna")
-g <- overlapToMatrix(g, poly_info = "cell", feat_info = "rna", name = "raw")
+g <- calculateOverlap(g, spat_info = "cell", feat_info = "rna")
+g <- overlapToMatrix(g, spat_info = "cell", feat_info = "rna", name = "raw")
 ```
 
 ## 3 Quality control
@@ -188,18 +189,93 @@ dotPlot(g, feats = unique(top_markers$feats), cluster_column = "leiden_clus")
 
 ![](images/general_workflow_insitu/06_markers.png)
 
-## 8 Cell neighbourhoods
+## 8 Spatially variable genes
 
-At single-cell resolution we can ask which cell types are neighbours
-more or less often than expected by chance. The spatial network connects
-each cell to its neighbours;
-[`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md)
-counts the pairs of neighbouring clusters and compares them with random
-relabelings of the cells.
+Spatial analyses need a spatial network, which connects each cell to its
+neighbours.
+[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) then
+ranks genes by how often neighbouring cells both express them, the same
+way as on spots.
 
 ``` r
 
 g <- createSpatialNetwork(g, method = "Delaunay")
+
+spatial_genes <- binSpect(g)
+
+spatFeatPlot2D(g, feats = spatial_genes$feats[1:4],
+    expression_values = "scaled", point_size = 1.5, cow_n_col = 2)
+```
+
+![](images/general_workflow_insitu/07_spatial_genes.png)
+
+[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) gives
+one score per gene for the whole tissue. A local statistic such as local
+Moran’s I gives one value per cell instead, and
+[`localAutoCorClusters()`](https://giottosuite.com/dev/reference/localAutoCorClusters.md)
+turns it into a map: high-high cells express the gene together with
+their neighbours, low-low cells lack it together with them, and high-low
+or low-high cells differ from their neighbours.
+
+``` r
+
+top_gene <- spatial_genes$feats[1]
+g <- runLocalAutoCor(g, method = "moran", feats = top_gene)
+g <- localAutoCorClusters(g, feats = top_gene, method = "moran")
+
+lisa_colors <- c("high-high" = "#d7301f", "low-low" = "#2171b5",
+    "high-low" = "#fc8d59", "low-high" = "#6baed6",
+    "not significant" = "grey85")
+spatInSituPlotPoints(g, feats = NULL, show_image = TRUE, image_name = "dapi_z0",
+    show_polygon = TRUE, polygon_fill = paste0("local_moran_cluster_", top_gene),
+    polygon_fill_as_factor = TRUE, polygon_fill_code = lisa_colors,
+    polygon_alpha = 0.8, polygon_line_size = 0.1)
+```
+
+![](images/general_workflow_insitu/08_lisa.png)
+
+See [spatial
+genes](https://giottosuite.com/dev/articles/spatial_genes.md) for the
+other methods, Getis-Ord hot spots, and co-expression modules of spatial
+genes.
+
+## 9 Spatial domains
+
+Expression clusters group cells by type. Spatial domains are regions of
+tissue. By default
+[`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+fits a hidden Markov random field (HMRF): it splits the cells into `k`
+domains by their expression, with a prior that neighbouring cells share
+a domain. Without highly variable genes, as here, it uses the whole gene
+panel.
+
+``` r
+
+g <- findSpatialDomains(g, k = 5, name = "domain")
+
+spatInSituPlotPoints(g, feats = NULL, show_image = TRUE, image_name = "dapi_z0",
+    show_polygon = TRUE, polygon_fill = "domain",
+    polygon_fill_as_factor = TRUE, polygon_alpha = 0.8,
+    polygon_line_size = 0.1)
+```
+
+![](images/general_workflow_insitu/09_domains.png)
+
+`beta` sets how strongly neighbours pull towards the same domain
+(default 2). See [spatial
+domains](https://giottosuite.com/dev/articles/spatial_domains.md) to
+choose `k` and `beta`, and for BANKSY (`method = "banksy"`), the other
+method.
+
+## 10 Cell neighbourhoods
+
+At single-cell resolution we can ask which cell types are neighbours
+more or less often than expected by chance.
+[`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md)
+counts the pairs of neighbouring clusters in the spatial network built
+above, and compares them with random relabelings of the cells.
+
+``` r
 
 proximities <- cellProximityMotifs(g, spatial_network_name = "Delaunay_network",
     cluster_column = "leiden_clus", size = 2L, n_perm = 1000L)
@@ -207,7 +283,7 @@ proximities <- cellProximityMotifs(g, spatial_network_name = "Delaunay_network",
 plotMotifEnrichment(g, proximities)
 ```
 
-![](images/general_workflow_insitu/07_proximity.png)
+![](images/general_workflow_insitu/10_proximity.png)
 
 Pairs to the right of zero (for example 2-2) are neighbours more often
 than expected, pairs to the left less often. See the [Atera breast
@@ -217,22 +293,7 @@ for motifs of more than two cells, and [interaction changed
 features](https://giottosuite.com/dev/articles/interaction_changed_features.md)
 for genes whose expression changes next to another cell type.
 
-## 9 Spatially variable genes
-
-[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) works
-the same way on cells as on spots.
-
-``` r
-
-spatial_genes <- binSpect(g)
-
-spatFeatPlot2D(g, feats = spatial_genes$feats[1:4],
-    expression_values = "scaled", point_size = 1.5, cow_n_col = 2)
-```
-
-![](images/general_workflow_insitu/08_spatial_genes.png)
-
-## 10 Scale up
+## 11 Scale up
 
 The same steps run on full slides with hundreds of thousands of cells
 when the object is stored on disk with GiottoDisk. These tutorials run
@@ -245,7 +306,7 @@ them on complete datasets:
 - [Xenium human breast
   cancer](https://giottosuite.com/dev/articles/xenium_human_breast_cancer_giottodisk.md)
 
-## 11 Further reading
+## 12 Further reading
 
 - [Feature
   aggregation](https://giottosuite.com/dev/articles/feature_aggregation.md):
@@ -257,8 +318,13 @@ them on complete datasets:
 - [Interaction changed
   features](https://giottosuite.com/dev/articles/interaction_changed_features.md):
   genes whose expression in a cell changes next to another cell type.
+- [Seurat](https://giottosuite.com/dev/articles/interoperability_seurat.md),
+  [AnnData](https://giottosuite.com/dev/articles/interoperability_anndata.md)
+  and
+  [SpatialExperiment](https://giottosuite.com/dev/articles/interoperability_spatialexperiment.md):
+  continue in another ecosystem, or bring its results back into Giotto.
 
-## 12 Session info
+## 13 Session info
 
 sessionInfo()
 
@@ -285,61 +351,36 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] Giotto_4.3.7      GiottoClass_0.8.0
+    [1] GiottoData_0.3.8  Giotto_4.3.9      GiottoClass_0.8.0
 
     loaded via a namespace (and not attached):
-      [1] colorRamp2_0.1.0            gridExtra_2.3              
-      [3] rlang_1.3.0                 magrittr_2.0.5             
-      [5] GiottoUtils_0.2.11          matrixStats_1.5.0          
-      [7] compiler_4.5.3              systemfonts_1.3.2          
-      [9] vctrs_0.7.3                 pkgconfig_2.0.3            
-     [11] SpatialExperiment_1.20.0    fastmap_1.2.0              
-     [13] backports_1.5.0             magick_2.9.1               
-     [15] XVector_0.50.0              magic_1.6-1                
-     [17] labeling_0.4.3              ggraph_2.2.2               
-     [19] ragg_1.5.2                  purrr_1.2.2                
-     [21] bluster_1.20.0              cachem_1.1.0               
-     [23] beachmat_2.26.0             jsonlite_2.0.0             
-     [25] DelayedArray_0.36.0         smotif_0.2.0               
-     [27] BiocParallel_1.44.0         tweenr_2.0.3               
-     [29] terra_1.9-11                irlba_2.3.7                
-     [31] parallel_4.5.3              cluster_2.1.8.2            
-     [33] R6_2.6.1                    RColorBrewer_1.1-3         
-     [35] smotifrs_0.2.0              GenomicRanges_1.62.1       
-     [37] scattermore_1.2             Rcpp_1.1.1                 
-     [39] Seqinfo_1.0.0               SummarizedExperiment_1.40.0
-     [41] R.utils_2.13.0              IRanges_2.44.0             
-     [43] Matrix_1.7-5                igraph_2.3.4               
-     [45] tidyselect_1.2.1            dichromat_2.0-0.1          
-     [47] abind_1.4-8                 viridis_0.6.5              
-     [49] codetools_0.2-20            lattice_0.22-9             
-     [51] tibble_3.3.1                Biobase_2.70.0             
-     [53] withr_3.0.3                 S7_0.2.1                   
-     [55] polyclip_1.10-7             pillar_1.11.1              
-     [57] MatrixGenerics_1.22.0       geometry_0.5.2             
-     [59] checkmate_2.3.4             stats4_4.5.3               
-     [61] dbscan_1.2.4                plotly_4.12.0              
-     [63] generics_0.1.4              GiottoDisk_0.0.0.8         
-     [65] S4Vectors_0.48.0            ggplot2_4.0.2              
-     [67] scales_1.4.0                GiottoData_0.3.8           
-     [69] gtools_3.9.5                glue_1.8.1                 
-     [71] lazyeval_0.2.2              tools_4.5.3                
-     [73] GiottoVisuals_0.2.16        tilework_1.0.0             
-     [75] BiocNeighbors_2.4.0         data.table_1.18.6.1        
-     [77] RSpectra_0.16-2             ScaledMatrix_1.18.0        
-     [79] graphlayouts_1.2.3          tidygraph_1.3.1            
-     [81] cowplot_1.2.0               grid_4.5.3                 
-     [83] tidyr_1.3.2                 colorspace_2.1-2           
-     [85] SingleCellExperiment_1.32.0 BiocSingular_1.26.1        
-     [87] ggforce_0.5.0               cli_3.6.6                  
-     [89] rsvd_1.0.5                  textshaping_1.0.5          
-     [91] S4Arrays_1.10.1             viridisLite_0.4.3          
-     [93] dplyr_1.2.0                 uwot_0.2.4                 
-     [95] gtable_0.3.6                R.methodsS3_1.8.2          
-     [97] digest_0.6.39               progressr_0.18.0           
-     [99] BiocGenerics_0.56.0         SparseArray_1.10.9         
-    [101] ggrepel_0.9.8               rjson_0.2.23               
-    [103] htmlwidgets_1.6.4           farver_2.1.2               
-    [105] R.oo_1.27.1                 memoise_2.0.1              
-    [107] htmltools_0.5.9             lifecycle_1.0.5            
-    [109] httr_1.4.8                  MASS_7.3-65                
+     [1] tidyselect_1.2.1      viridisLite_0.4.3     dplyr_1.2.1          
+     [4] farver_2.1.2          GiottoVisuals_0.2.16  tilework_1.0.0.9000  
+     [7] R.utils_2.13.0        S7_1.0.0              fastmap_1.2.0        
+    [10] bluster_1.20.0        digest_0.6.39         rsvd_2.0.0           
+    [13] lifecycle_1.0.5       cluster_2.1.8.2       terra_1.9-60         
+    [16] magrittr_2.0.5        dbscan_1.3.0          compiler_4.5.3       
+    [19] rlang_1.3.0           tools_4.5.3           igraph_2.3.4         
+    [22] geometry_0.5.2        data.table_1.18.6.1   S4Arrays_1.10.1      
+    [25] labeling_0.4.3        htmlwidgets_1.6.4     DelayedArray_0.36.1  
+    [28] RColorBrewer_1.1-3    smotifrs_0.2.0        abind_1.4-8          
+    [31] BiocParallel_1.44.0   withr_3.0.3           purrr_1.2.2          
+    [34] BiocGenerics_0.56.0   R.oo_1.27.1           grid_4.5.3           
+    [37] stats4_4.5.3          beachmat_2.26.0       colorspace_2.1-4     
+    [40] progressr_1.1.0       ggplot2_4.0.4         scales_1.4.0         
+    [43] gtools_3.9.5          dichromat_2.0-0.1     cli_3.6.6            
+    [46] spatialHMRF_0.1.1     generics_0.1.4        RSpectra_0.16-2      
+    [49] httr_1.4.9            GiottoDisk_0.0.0.8    magic_1.6-1-1        
+    [52] parallel_4.5.3        XVector_0.50.0        matrixStats_1.5.0    
+    [55] vctrs_0.7.3           Matrix_1.7-5          jsonlite_2.0.0       
+    [58] BiocSingular_1.26.1   IRanges_2.44.0        S4Vectors_0.48.1     
+    [61] BiocNeighbors_2.4.0   ggrepel_0.9.8         irlba_2.4.1          
+    [64] scattermore_1.2       GiottoUtils_0.2.12    plotly_4.12.1        
+    [67] tidyr_1.3.2           glue_1.8.1            codetools_0.2-20     
+    [70] cowplot_1.2.0         uwot_0.2.5            gtable_0.3.6         
+    [73] ScaledMatrix_1.18.0   tibble_3.3.1          pillar_1.11.1        
+    [76] htmltools_0.5.9       R6_2.6.1              lattice_0.22-9       
+    [79] Biobase_2.70.0        R.methodsS3_1.8.2     backports_1.5.1      
+    [82] Rcpp_1.1.2            SparseArray_1.10.10   checkmate_2.3.4      
+    [85] smotif_0.2.0          colorRamp2_0.1.1      MatrixGenerics_1.22.0
+    [88] pkgconfig_2.0.3      
