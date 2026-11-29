@@ -1052,6 +1052,15 @@ enrichment or depletion.
 - [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
   [`specificCellCellcommunicationScores()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
   : Spatial cell cell communication scoring
+- [`cccParam()`](https://giottosuite.com/dev/reference/ccc_param.md) :
+  Cell-cell communication params
+- [`analyzeData(`*`<ANY>`*`,`*`<lrmapCccParam>`*`)`](https://giottosuite.com/dev/reference/ccc_lrmap.md)
+  [`analyzeData(`*`<giotto>`*`,`*`<cccParam>`*`)`](https://giottosuite.com/dev/reference/ccc_lrmap.md)
+  : lrmap ligand-receptor co-location
+- [`plotLRmapOverview()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  [`plotLRmapPair()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  [`plotLRmapCompare()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  : Plots for lrmap ligand-receptor co-location
 - [`plotCCcomDotplot()`](https://giottosuite.com/dev/reference/plotCCcomDotplot.md)
   : plotCCcomDotplot
 - [`plotRankSpatvsExpr()`](https://giottosuite.com/dev/reference/plotRankSpatvsExpr.md)

@@ -39,8 +39,8 @@ core packages, always installed
 
 The `disk_full` install on the
 [Installation](https://giottosuite.com/dev/articles/installation.md)
-page installs every package on this page except lrmap and the
-[experimental packages](#experimental-packages).
+page installs every package on this page except the [experimental
+packages](#experimental-packages).
 
 ## Analysis
 
@@ -128,10 +128,7 @@ and do not need to load them yourself.
 | [spatialHMRF](https://github.com/drieslab/spatialHMRF) | spatial domains with a hidden Markov random field | [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) |
 | [smotif](https://github.com/drieslab/smotif) | cell proximity and spatial motifs | [`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md) |
 | [edgeicg](https://github.com/drieslab/edgeicg) | interaction changed genes (edgeICG) | [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md) |
-| [lrmap](https://github.com/drieslab/lrmap) | ligand-receptor co-location between cell types (in development) | [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md) |
-
-lrmap is not part of the `disk_full` install yet. Install it with
-`pak::pak("drieslab/lrmap")`.
+| [lrmap](https://github.com/drieslab/lrmap) | ligand-receptor co-location between cell types | [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md) |
 
 ## Data and interoperability
 

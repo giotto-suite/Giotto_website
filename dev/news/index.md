@@ -31,6 +31,17 @@ Requires GiottoClass 0.8.0.
   and the `adjust_columns` argument.
   [`GiottoConnect::runMAST()`](https://giotto-suite.github.io/GiottoConnect/reference/runMAST.html)
   gives the same results. MAST is no longer in Suggests.
+- [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+  defaults to `method = "lrmap"`: multi-scale ligand-receptor
+  co-location from the lrmap package (github: drieslab/lrmap). The
+  original Delaunay test stays available as `method = "classic"`;
+  classic-test arguments given with the default method are reported as
+  ignored. The lrmap result has one row per pair, cell-type pair and
+  `scale`; the classic consumers
+  ([`combCCcom()`](https://giottosuite.com/dev/reference/combCCcom.md),
+  [`plotCCcomHeatmap()`](https://giottosuite.com/dev/reference/plotCCcomHeatmap.md),
+  [`plotCCcomDotplot()`](https://giottosuite.com/dev/reference/plotCCcomDotplot.md))
+  take one scale of it.
 - `spatialDE()` and `spatialAEH()` are removed, together with the
   `"spatialDE"` method of `runPatternSimulation()`. Use
   [`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) for
@@ -129,6 +140,20 @@ Requires GiottoClass 0.8.0.
   the statistic and z-score from values, their spatial lag and
   per-feature sums, exported so backends that work in windows of cells
   (GiottoDisk) use the same formulas.
+- `cccParam("lrmap")` and
+  [`analyzeData()`](https://giottosuite.com/dev/reference/analyzeData.md)
+  methods for ligand-receptor co-location (lrmap): contact, paracrine
+  and niche scale, a toroidal-shift null, a default test of co-location
+  beyond that of the two cell types, removal of transcripts leaked
+  between touching cells (estimated on all features), complexes through
+  `lr_table`, and an optional expression-only reference scale. Runs on
+  in-memory and GiottoDisk-backed expression.
+- [`plotLRmapOverview()`](https://giottosuite.com/dev/reference/plotLRmap.md),
+  [`plotLRmapPair()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  (tissue map of per-cell local scores, or a zoom with ligand and
+  receptor) and
+  [`plotLRmapCompare()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  (expression-only calls versus spatial support).
 - Library normalization accepts `scalefactor = "median"` (in
   `normParam("library")`, `normParam("default")` and
   [`normalizeGiotto()`](https://giottosuite.com/dev/reference/normalizeGiotto.md)):

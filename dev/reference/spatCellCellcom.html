@@ -251,7 +251,11 @@ expression of interacting cells</p>
 <span>  cores <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  set_seed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  seed_number <span class="op">=</span> <span class="fl">1234</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a little"</span>, <span class="st">"a lot"</span>, <span class="st">"none"</span><span class="op">)</span></span>
+<span>  verbose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a little"</span>, <span class="st">"a lot"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lrmap"</span>, <span class="st">"classic"</span><span class="op">)</span>,</span>
+<span>  param <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  lr_table <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">specificCellCellcommunicationScores</span><span class="op">(</span></span>
@@ -366,6 +370,42 @@ considered</p></dd>
 <dd><p>verbose</p></dd>
 
 
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p><code>"lrmap"</code> (default): multi-scale ligand-receptor co-location
+of the <span class="pkg">lrmap</span> package. For every sender cell type (ligand), receiver
+cell type (receptor) and pair it scores how much ligand from sender cells
+surrounds receptor-expressing receiver cells at contact, paracrine and
+niche scale, tests it against toroidal shifts of the sender layer, and by
+default asks whether ligand-high senders sit nearer receptor-high
+receivers than the two cell types do on average. Transcripts leaked
+between touching cells are estimated and removed first. It uses raw
+counts and works on GiottoDisk-backed objects; see <code><a href="ccc_param.html">cccParam()</a></code>.
+Arguments specific to the classic test (<code>spatial_network_name</code>,
+<code>random_iter</code>, <code>log2FC_addendum</code>, ...) are then ignored, and <code>feat_set_1</code>
+/ <code>feat_set_2</code> are the ligands and receptors.
+<code>"classic"</code>: the original test described in Details, kept as a baseline.
+It compares the mean ligand + receptor expression of cells that are
+neighbours in a spatial network with random cell positions, at contact
+range only, without modelling leaked transcripts.</p></dd>
+
+
+<dt id="arg-param">param<a class="anchor" aria-label="anchor" href="#arg-param"></a></dt>
+<dd><p>optional <code><a href="ccc_param.html">cccParam()</a></code> object; overrides <code>method</code>.</p></dd>
+
+
+<dt id="arg-lr-table">lr_table<a class="anchor" aria-label="anchor" href="#arg-lr-table"></a></dt>
+<dd><p>with <code>method = "lrmap"</code>, optional ligand-receptor table
+used instead of <code>feat_set_1</code> / <code>feat_set_2</code>: columns <code>ligand</code>, <code>receptor</code>
+and optionally <code>ligand_subunits</code>, <code>receptor_subunits</code> (genes joined by
+<code>"_"</code>; a complex ligand is the minimum over its subunits, a complex
+receptor the mean), e.g. converted from CellPhoneDB.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>with <code>method = "lrmap"</code>, settings passed to <code><a href="ccc_param.html">cccParam()</a></code>, e.g.
+<code>scales</code>, <code>leak</code>, <code>threads</code>, <code>sigma_p</code>, <code>B</code>.</p></dd>
+
+
 <dt id="arg-cell-type-">cell_type_1<a class="anchor" aria-label="anchor" href="#arg-cell-type-"></a></dt>
 <dd><p>character. First cell type</p></dd>
 
@@ -381,7 +421,16 @@ interaction</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Statistical framework to identify if pairs of genes
+    <p>With <code>method = "lrmap"</code> the result has one row per ligand-receptor
+pair, sender / receiver cell type and scale (<code>scale</code>), with the columns
+below where they apply (<code>lig_cell_type</code> = sender, <code>rec_cell_type</code> =
+receiver, <code>LR_expr</code> = the co-location score, <code>rand_expr</code> = its expectation
+under the chosen test, <code>p.adj</code> = BH within each scale) and the lrmap
+columns <code>z</code>, <code>fold_coloc</code>, <code>p.adj_coloc</code>, <code>fold_type</code>, <code>p.adj_type</code>,
+<code>p.adj_shuffle</code>, <code>lig_det</code>, <code>rec_det</code>. The full fit is kept in
+<code>attr(result, "lrmap")</code>; see <code><a href="plotLRmap.html">plotLRmapOverview()</a></code> and <code><a href="plotLRmap.html">plotLRmapPair()</a></code>.</p>
+<p>Classic method:
+Statistical framework to identify if pairs of genes
 (such as ligand-receptor combinations)
 are expressed at higher levels than expected based on a reshuffled null
 distribution of feature expression values in cells that are spatially in
@@ -413,13 +462,31 @@ LR_expr and rand_expr over all random spatial permutations</p></li>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"visium"</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># lrmap (default): leak-aware, contact / paracrine / niche scale. The mini</span></span>
+<span><span class="co"># object is small, hence two scales, few shifts and a short min_shift;</span></span>
+<span><span class="co"># keep the defaults on real tissue sections.</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"lrmap"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">gv</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"vizgen"</span><span class="op">)</span></span>
+<span>    <span class="va">res0</span> <span class="op">&lt;-</span> <span class="fu">spatCellCellcom</span><span class="op">(</span><span class="va">gv</span>,</span>
+<span>        spat_unit <span class="op">=</span> <span class="st">"aggregate"</span>,</span>
+<span>        cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
+<span>        feat_set_1 <span class="op">=</span> <span class="st">"Cxcl12"</span>,</span>
+<span>        feat_set_2 <span class="op">=</span> <span class="st">"Cxcr4"</span>,</span>
+<span>        scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"contact"</span>, <span class="st">"paracrine"</span><span class="op">)</span>,</span>
+<span>        B <span class="op">=</span> <span class="fl">20</span>, min_shift <span class="op">=</span> <span class="fl">100</span>, leak <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/force.html" class="external-link">force</a></span><span class="op">(</span><span class="va">res0</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># the original test, kept as a baseline</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"visium"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">res1</span> <span class="op">&lt;-</span> <span class="fu">spatCellCellcom</span><span class="op">(</span></span>
 <span>    gobject <span class="op">=</span> <span class="va">g</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
 <span>    feat_set_1 <span class="op">=</span> <span class="st">"Gm19935"</span>,</span>
 <span>    feat_set_2 <span class="op">=</span> <span class="st">"9630013A20Rik"</span>,</span>
+<span>    method <span class="op">=</span> <span class="st">"classic"</span>,</span>
 <span>    verbose <span class="op">=</span> <span class="st">"a lot"</span>,</span>
 <span>    random_iter <span class="op">=</span> <span class="fl">10</span></span>
 <span><span class="op">)</span></span>
