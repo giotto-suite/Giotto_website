@@ -2,7 +2,7 @@
 title: "Integrate ONTraC Analysis"
 tags:
   category: [Interoperability, Spatial domains & niches]
-output: 
+output:
   html_document:
     number_sections: true
     toc: true
@@ -14,217 +14,220 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-# Overview of ONTraC
 
-ONTraC (Ordered Niche Trajectory Construction) is a niche-centered, machine learning
-method for constructing spatially continuous trajectories. ONTraC differs from existing tools in that it treats a niche, rather than an individual cell, as the basic unit for spatial trajectory analysis. In this context, we define niche as a multicellular, spatially localized region where different cell types may coexist and interact with each other.  ONTraC seamlessly integrates cell-type composition and spatial information by using the graph neural network modeling framework. Its output, which is called the niche trajectory, can be viewed as a one dimensional representation of the tissue microenvironment continuum. By disentangling cell-level and niche-level properties, niche trajectory analysis provides a coherent framework to study coordinated responses from all the cells in association with continuous tissue microenvironment variations.
+```{r, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE)
+```
 
-```{r, echo=FALSE, out.width="80%", fig.align="center"}
+# Overview
+
+ONTraC (Ordered Niche Trajectory Construction) is a niche-centered, machine
+learning method for constructing spatially continuous trajectories. It treats
+a niche, rather than an individual cell, as the basic unit: a multicellular,
+spatially localized region where different cell types coexist and interact.
+ONTraC combines the cell-type composition around each cell with its spatial
+neighbours in a graph neural network. Its output, the niche trajectory, places
+every niche, and every cell, on one axis of the tissue microenvironment.
+
+```{r ontrac-workflow-fig, eval = TRUE, echo = FALSE, out.width = "80%", fig.align = "center"}
 knitr::include_graphics("images/ontrac/0-ONTraCWorkFlow.png")
 ```
 
-[ONTraC paper](https://www.biorxiv.org/content/10.1101/2024.04.23.590827v1)
+This tutorial runs ONTraC with `runONTraC()` from GiottoConnect on a crop of
+the [10x Xenium human lung cancer FFPE](https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard)
+dataset. It names the cell types from clusters, then shows the niche clusters,
+how they connect, and the niche trajectory score of each cell. After the
+208 MB download, the whole tutorial runs in about a minute and uses less than
+3 GB of memory; see [Run time and memory](#run-time-and-memory).
 
-[ONTraC GitHub repository](https://github.com/gyuanlab/ONTraC)
+* [ONTraC paper](https://doi.org/10.1186/s13059-025-03588-5) (Wang et al.,
+  *Genome Biology* 2025)
+* [ONTraC GitHub repository](https://github.com/gyuanlab/ONTraC)
 
-# Dataset Description
+# Installation
 
-In this tutorial, we ues a MERFISH mouse motor cortex dataset comprising 61 tissue sections and containing approximately 280,000 cells characterised by a 258-gene panel. The study identified 3 classes of cells, glutamatergic, GABAergic and non-neuronal cell groups, and further clustered into 23 annotated plus 1 other subclass-level cell types.
+Install Giotto Suite once, as on the [Installation](installation.html) page.
 
-```{r, echo=FALSE, out.width="100%", fig.align="center"}
-knitr::include_graphics("images/ontrac/0-Dataset.png")
+```{r install-giotto}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 ```
 
-MERFISH is a massively multiplexed single-molecule imaging technology for spatially resolved transcriptomics capable of simultaneously measuring the copy number and spatial distribution of hundreds to tens of thousands of RNA species in individual cells. For further information, please visit the official [website](https://vizgen.com/technology/#merfish).
+ONTraC is a Python package. `runONTraC()` installs it in an environment of its
+own the first time it runs, so there is nothing else to set up; see
+[Python in Giotto Suite](python.html).
 
-```{r, echo=FALSE, out.width="100%", fig.align="center"}
-knitr::include_graphics("images/ontrac/0-MERFISH.png")
-```
+# Dataset explanation
+
+The 10x Xenium human lung cancer FFPE sample was profiled with the Human
+Multi-Tissue and Cancer panel (377 genes) and segmented by the Xenium
+pipeline. This tutorial uses a crop of about 1.0 × 0.8 mm with 7,655 cells,
+prepared for the 2024 Giotto workshop. It holds airway epithelium, tumour,
+stroma and lymphoid aggregates, which makes it a small but varied tissue for
+niche analysis.
+
+The crop is a 208 MB zip on [Zenodo](https://zenodo.org/records/13207308).
+`getSpatialDataset()` downloads and unzips it:
+
+| File | Contents |
+|:-----|:---------|
+| `cell_feature_matrix/` | expression matrix from the Xenium pipeline (`.mtx`) |
+| `cells.parquet` | cell centroids and metadata |
+| `cell_boundaries.parquet`, `nucleus_boundaries.parquet` | segmentation |
+| `transcripts.parquet` | detected transcripts (not used here) |
+| `morphology_focus/` | DAPI and stain images (not used here) |
 
 # Setup
 
-We need `R>=4.4` for this tutorial. To install Giotto, follow the
-[installation tutorial](installation.html).
-
-ONTraC is a Python package. `GiottoConnect::runONTraC()` installs it in an
-environment of its own the first time it runs, so there is nothing to set up;
-see [Python in Giotto Suite](python.html).
-
-## Configuring Data and Results Paths
-
-```{r, eval=FALSE}
-options(timeout=Inf) # In case of network interrupt
-
-data_path <- "/path/to/data"
-dir.create(data_path, recursive=T)
-
-results_folder <- "/path/to/results"
-dir.create(results_folder, recursive=T)
-```
-
-# Downloading Dataset
-
-The MERFISH mouse motor cortex data to run this tutorial can be found [here](https://doi.brainimagelibrary.org/doi/10.35077/g.21)
-
-You need to download the processed expression, metadata, and cell segmentation information by running these commands:
-
-Note 1: there are 61 slices here, we run on two of them to save the time.
-Note 2: due to the instability of network, download processing may be interrupt.
-
-We recommend to download these data in advance or download the processing giotto object from [Zenodo](https://zenodo.org/records/13713948).
-
-```{r, eval = FALSE}
-download.file(url = "https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/counts.h5ad",
-              destfile = file.path(data_path,"counts.h5ad"))
-
-download.file(url = "https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/cell_labels.csv",
-              destfile = file.path(data_path,"cell_labels.csv"))
-
-download.file(url = "https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/segmented_cells_mouse2sample1.csv",
-              destfile = file.path(data_path,"segmented_cells_mouse2sample1.csv"))
-
-download.file(url = "https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/segmented_cells_mouse2sample6.csv",
-              destfile = file.path(data_path,"segmented_cells_mouse2sample6.csv"))
-```
-
-# Data Analysis
-
-## Creating the Giotto Object
-
-There are two options for creating the giotto object.
-Option 1 is create the giotto object step by step.
-Option 2 is load the pre-constructed giotto object from [Zenodo](https://zenodo.org/records/13713948).
-
-### Option 1
-
-```{r, eval=FALSE}
+```{r setup}
 library(Giotto)
+library(GiottoVisuals) # ridgePlot(), plotLabelComposition()
 library(GiottoConnect)
-## Create Giotto object from expression counts. This file contains 61 slices here.
-giotto_all_slices_obj <- anndataToGiotto(file.path(data_path, "counts.h5ad"))
+library(GiottoData)
 
-## Load meta_data
-meta_df <- read.csv(file.path(data_path, "cell_labels.csv"),
-                    colClasses = "character") # as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers
-colnames(meta_df)[[1]] <- "cell_ID"
+data_dir    <- Sys.getenv("ONTRAC_DATA_DIR", "data")       # download goes here
+results_dir <- Sys.getenv("ONTRAC_RESULTS_DIR", "results") # figures go here
 
-### We use two slices here to speed up
-slice1_cells <- meta_df[meta_df$slice_id == "mouse2_slice229",]$cell_ID
-slice2_cells <- meta_df[meta_df$slice_id == "mouse2_slice300",]$cell_ID
-selected_cells <- c(slice1_cells, slice2_cells)
-
-## Subset giotto obj by cell ID
-giotto_slice1_obj <- subsetGiotto(gobject = giotto_all_slices_obj,
-                                  cell_ids = slice1_cells)
-
-giotto_slice2_obj <- subsetGiotto(gobject = giotto_all_slices_obj,
-                                  cell_ids = slice2_cells)
-
-## Add cell metadata
-giotto_slice1_obj <- addCellMetadata(gobject = giotto_slice1_obj,
-                                     new_metadata = meta_df,
-                                     by_column = TRUE,
-                                     column_cell_ID = 'cell_ID')
-
-giotto_slice2_obj <- addCellMetadata(gobject = giotto_slice2_obj,
-                                     new_metadata = meta_df,
-                                     by_column = TRUE,
-                                     column_cell_ID = 'cell_ID')
-
-## Cell segmentation. Calculate center (median of vertices) of each cell.
-segments_1_df <- read.csv(file.path(data_path, "segmented_cells_mouse2sample1.csv"), 
-                          row.names=1, colClasses = "character") # as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers
-
-segments_2_df <- read.csv(file.path(data_path, "segmented_cells_mouse2sample6.csv"), 
-                          row.names=1, colClasses = "character") # as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers
-
-segments_df <- rbind(segments_1_df, segments_2_df)
-
-loc.use <- segments_df[selected_cells,]
-loc.x <- grep("boundaryX_",colnames(loc.use),value = T)
-loc.y <- grep("boundaryY_",colnames(loc.use),value = T)
-
-centr.x <- apply(loc.use[,loc.x],1,function(x){
-  temp <- lapply(x,function(y){
-    as.numeric(unlist(strsplit(y,", ")))
-  })
-  return (median(unname(unlist(temp))))
-})
-
-centr.y <- apply(loc.use[,loc.y],1,function(x){
-  temp <- lapply(x,function(y){
-    as.numeric(unlist(strsplit(y,", ")))
-  })
-  return (median(unname(unlist(temp))))
-})
-
-## create spatial locations object
-spatial_locs_df <- data.frame(cell_ID = selected_cells,
-                              sdimx = centr.x,
-                              sdimy = centr.y)
-
-spatial_locs_slice1_df <- spatial_locs_df[slice1_cells,]
-spatial_locs_slice2_df <- spatial_locs_df[slice2_cells,]
-
-spat_locs_slice1_obj <- readSpatLocsData(data_list = spatial_locs_slice1_df)
-spat_locs_slice2_obj <- readSpatLocsData(data_list = spatial_locs_slice2_df)
-
-## add spatial location info
-giotto_slice1_obj <- setSpatialLocations(gobject = giotto_slice1_obj,
-                                         x = spat_locs_slice1_obj)
-
-giotto_slice2_obj <- setSpatialLocations(gobject = giotto_slice2_obj,
-                                         x = spat_locs_slice2_obj)
-
-## merge two giotto objects together
-giotto_obj <- joinGiottoObjects(gobject_list = list(giotto_slice1_obj,
-                                                    giotto_slice2_obj),
-                               gobject_names = c("mouse2_slice229",
-                                                 "mouse2_slice300"),  # name for each samples
-                               join_method = "z_stack")
-
-## save giotto obj
-# saveGiotto
-saveGiotto(gobject = giotto_obj, foldername = "gobject", dir=results_folder)
+instructions <- createGiottoInstructions(
+    save_dir = results_dir,
+    save_plot = TRUE,
+    show_plot = TRUE,
+    return_plot = FALSE
+)
 ```
 
-### Option 2
+# Read the data
 
-If you facing network issue when downloading the raw dataset. Please download the processing giotto obj from [Zenodo](https://zenodo.org/records/13713948), unzip and move it to `results` folder.
+The expression matrix from the Xenium pipeline is all this tutorial needs, so
+the transcripts and images are not loaded.
 
-```{r, eval=FALSE}
-library(Giotto)
-library(GiottoConnect)
+```{r read}
+xen_dir <- getSpatialDataset("xenium_mini_lung", directory = data_dir)
 
-giotto_obj <- loadGiotto(path_to_folder = file.path(results_folder, "gobject"))
+g <- createGiottoXeniumObject(xen_dir,
+    load_transcripts = FALSE,
+    load_expression = TRUE,
+    load_cellmeta = TRUE,
+    load_images = NULL,
+    instructions = instructions
+)
 ```
 
-## Spatial distribution of cell type
+# Cell types
 
-```{r, eval=FALSE}
-spatPlot2D(giotto_obj,
-           group_by = "slice_id",
-           cell_color = "subclass",
-           point_size = 1,
-           point_border_stroke = NA,
-           legend_text = 6)
+ONTraC needs a cell type for every cell. Here they come from Leiden clusters
+of the expression data, named by their marker genes. The panel is targeted,
+so all genes are used for PCA rather than a selection of variable ones.
+
+```{r cluster}
+g <- addStatistics(g, expression_values = "raw")
+g <- filterGiotto(g,
+    expression_threshold = 1,
+    feat_det_in_min_cells = 10,
+    min_det_feats_per_cell = 10
+)
+g <- normalizeGiotto(g)
+
+g <- runPCA(g, feats_to_use = NULL, ncp = 30, verbose = FALSE)
+g <- createNearestNetwork(g,
+    type = "kNN",
+    dimensions_to_use = 1:20,
+    k = 30,
+    verbose = FALSE
+)
+g <- runUMAP(g, dimensions_to_use = 1:20, n_neighbors = 30, min_dist = 0.3)
+g <- doLeidenCluster(g,
+    nn_network_to_use = "kNN",
+    network_name = "kNN.pca",
+    resolution = 0.5,
+    n_iterations = 20,
+    objective_function = "modularity",
+    verbose = FALSE
+)
 ```
 
-```{r, echo=FALSE, out.width="100%", fig.align="center"}
-knitr::include_graphics("images/ontrac/1-spatialCellTypeDis.png")
 ```
 
-## Run ONTraC
+Feature type:  rna 
+Number of cells removed:  391  out of  7655 
+Number of feats removed:  4  out of  377
+```
+
+The top eight markers of each cluster:
+
+```{r markers}
+markers <- findMarkers_one_vs_all(g,
+    method = "scran",
+    cluster_column = "leiden_clus",
+    min_feats = 5,
+    verbose = FALSE
+)
+markers[, .(top = paste(head(feats, 8), collapse = ", ")), by = cluster]
+```
+
+```
+    cluster                                                            top
+     <char>                                                         <char>
+ 1:       1 SNTN, C1orf194, CYP4B1, C20orf85, TSPAN19, DNAAF1, CLIC6, TMC5
+ 2:       2               TRAC, IL7R, CXCR4, PTPRC, CD3E, CCL5, CD2, CYTIP
+ 3:       3           KIT, CPA3, IL1RL1, MS4A2, SLC18A2, GATA2, VWA5A, LIF
+ 4:       4           MALL, CYP2B6, CAPN8, TCIM, EPCAM, TFPI, GPRC5A, KRT7
+ 5:       5          MS4A6A, MRC1, CD163, MS4A4A, AIF1, IGSF6, CD14, MPEG1
+ 6:       6         LTBP2, PDGFRA, FBLN1, PTGDS, FBN1, INMT, PDGFRB, PMP22
+ 7:       7           MS4A1, CXCR4, BANK1, CD79A, PTPRC, CD19, IRF8, CYTIP
+ 8:       8   MZB1, TENT5C, SLAMF7, PECAM1, FKBP11, PRDM1, TNFRSF17, CD79A
+ 9:       9        VWF, PECAM1, CAVIN1, ADGRL4, CD93, MMRN1, CLEC14A, CD34
+10:      10          MYH11, ACTA2, MYLK, ADAMTS1, CNN1, DES, KCNMA1, ACTG2
+```
+
+*Leiden cluster numbers can change between package versions. Check the
+markers before reusing this mapping on your own run.*
+
+```{r annotate}
+cell_types <- c(
+    "1"  = "Ciliated epithelium", # SNTN, C1orf194, CYP4B1
+    "2"  = "T cell",              # TRAC, IL7R, CD3E
+    "3"  = "Mast cell",           # KIT, CPA3, MS4A2
+    "4"  = "Epithelial / tumour", # EPCAM, KRT7, GPRC5A
+    "5"  = "Macrophage",          # MRC1, CD163, CD14
+    "6"  = "Fibroblast",          # PDGFRA, FBLN1, FBN1
+    "7"  = "B cell",              # MS4A1, CD79A, CD19
+    "8"  = "Plasma cell",         # MZB1, SLAMF7, TNFRSF17
+    "9"  = "Endothelial",         # VWF, PECAM1, CD34
+    "10" = "Smooth muscle"        # MYH11, ACTA2, DES
+)
+g <- annotateGiotto(g,
+    annotation_vector = cell_types,
+    cluster_column = "leiden_clus",
+    name = "cell_type"
+)
+```
+
+```{r cell-types}
+spatPlot2D(g,
+    cell_color = "cell_type",
+    point_size = 0.8,
+    point_border_stroke = NA,
+    save_param = list(save_name = "1_cell_types")
+)
+```
+
+```{r cell-types-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/02_cell-types.png")
+```
+
+# Run ONTraC
 
 `runONTraC()` builds ONTraC's input from the cell types and spatial
-locations, runs it, and stores the results in the object. `sample_column`
-keeps the two slices apart. To run on an NVIDIA GPU, use
+locations, runs it, and stores the results in the object. With several
+samples, `sample_column` keeps them apart. To run on an NVIDIA GPU, use
 `ontracParam(device = "cuda")`.
 
-```{r, eval=FALSE}
-giotto_obj <- runONTraC(giotto_obj,
-    cell_type = "subclass",
-    sample_column = "list_ID",
+```{r ontrac}
+g <- runONTraC(g,
+    cell_type = "cell_type",
     param = ontracParam(k = 6L, seed = 42L)
 )
 ```
@@ -237,119 +240,206 @@ It adds:
 - a spatial enrichment `ontrac` with each cell's niche cluster probabilities.
 
 If you use ONTraC, please cite
-[Wang et al. 2025](https://github.com/gyuanlab/ONTraC).
+[Wang et al. 2025](https://doi.org/10.1186/s13059-025-03588-5).
 
 # Visualization
 
-```{r, eval=FALSE}
-niche_clusters <- levels(pDataDT(giotto_obj)$ontrac_niche_cluster)
+```{r niche-levels}
+niche_clusters <- levels(pDataDT(g)$ontrac_niche_cluster)
+niche_clusters
+```
+
+```
+[1] "NicheCluster_3" "NicheCluster_0" "NicheCluster_5" "NicheCluster_1" "NicheCluster_2"
+[6] "NicheCluster_4"
 ```
 
 ## Niche cluster probability
 
-```{r, eval=FALSE}
-spatCellPlot2D(giotto_obj,
+```{r niche-prob, fig.width = 8, fig.height = 10, dpi = 135}
+spatCellPlot2D(g,
     spat_enr_names = "ontrac",
     cell_annotation_values = niche_clusters,
     gradient_limits = c(0, 1),
-    point_size = 0.5,
-    cow_n_col = 3
+    point_size = 0.3,
+    cow_n_col = 2,
+    save_param = list(save_name = "2_niche_prob", base_width = 8, base_height = 10)
 )
+```
+
+```{r niche-prob-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/03_niche-prob.png")
 ```
 
 ## Niche cluster of each cell
 
-```{r, eval=FALSE}
-spatPlot2D(giotto_obj,
-    group_by = "list_ID",
+```{r niche-cluster}
+spatPlot2D(g,
     cell_color = "ontrac_niche_cluster",
-    point_size = 1,
-    point_border_stroke = NA
+    point_size = 0.8,
+    point_border_stroke = NA,
+    save_param = list(save_name = "3_niche_cluster")
 )
+```
+
+```{r niche-cluster-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/04_niche-cluster.png")
 ```
 
 ## Niche cluster connectivity
 
-```{r, eval=FALSE}
-plotONTraCConnectivity(giotto_obj)
+```{r connectivity}
+plotONTraCConnectivity(g, save_param = list(save_name = "4_connectivity"))
+```
+
+```{r connectivity-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/05_connectivity.png")
 ```
 
 ## NT (niche trajectory) score
 
-```{r, eval=FALSE}
-spatPlot2D(giotto_obj,
-    group_by = "list_ID",
+```{r nt-score}
+spatPlot2D(g,
     cell_color = "ontrac_NTScore",
     color_as_factor = FALSE,
     cell_color_gradient = "turbo",
-    point_size = 1,
-    point_border_stroke = NA
+    point_size = 0.8,
+    point_border_stroke = NA,
+    save_param = list(save_name = "5_nt_score")
 )
 ```
 
-```{r, eval=FALSE}
-ridgePlot(giotto_obj,
+```{r nt-score-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/06_nt-score.png")
+```
+
+```{r nt-score-ridge}
+ridgePlot(g,
     feats = "ontrac_NTScore",
-    group_by = "subclass",
-    group_order = "median"
+    group_by = "cell_type",
+    group_order = "median",
+    save_param = list(save_name = "6_nt_score_ridge")
 )
+```
+
+```{r nt-score-ridge-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/07_nt-score-ridge.png")
 ```
 
 ## Cell type composition of the niche clusters
 
-```{r, eval=FALSE}
-plotLabelComposition(giotto_obj,
+```{r composition}
+plotLabelComposition(g,
     groups = "ontrac_niche_cluster",
-    labels = "subclass"
+    labels = "cell_type",
+    save_param = list(save_name = "7_composition")
 )
 ```
 
+```{r composition-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/ontrac/08_composition.png")
+```
+
+# Further reading
+
+* [Detection of spatially variable genes](spatial_genes.html) uses a smaller crop of the same lung
+  sample to find spatially variable genes and co-expression modules.
+* [Adding methods and tools](extending_giotto.html) shows how `runONTraC()` is
+  built on top of Giotto, as a pattern for wrapping other tools.
+* [Python in Giotto Suite](python.html) explains where ONTraC's Python
+  environment lives and how to use your own.
+
+# Run time and memory
+
+How long each section took and the most memory it used, on the computer that
+built this page, an Apple M4 Max with 16 cores and 128 GB of memory. No
+parallel workers are needed. Memory is what macOS counts for the R session and
+the Python process ONTraC runs in, sampled once a second; each value is the
+highest during that section.
+
+| Section | Time | Memory |
+|:--------|-----:|-------:|
+| Setup | 4 s | 1.1 GB |
+| Read the data | 1 s | 1.3 GB |
+| Cell types | 4 s | 1.7 GB |
+| Run ONTraC | 52 s | 2.9 GB |
+| Visualization | 3 s | 1.4 GB |
+
+Downloading the 208 MB crop is not included: it took 17 minutes from Zenodo
+here, and depends on your connection. The first `runONTraC()` also installs
+ONTraC's Python environment once, which adds a few minutes.
+
 # Session info
 
-```{r, eval=FALSE}
+```{r session}
 sessionInfo()
 ```
 
-```{r, eval=FALSE}
-# R version 4.4.0 (2024-04-24)
-# Platform: aarch64-apple-darwin20
-# Running under: macOS Ventura 13.6.6
-# 
-# Matrix products: default
-# BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib 
-# LAPACK: /Library/Frameworks/R.framework/Versions/4.4-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.0
-# 
-# locale:
-# [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
-# 
-# time zone: America/New_York
-# tzcode source: internal
-# 
-# attached base packages:
-# [1] stats     graphics  grDevices utils     datasets  methods   base     
-# 
-# other attached packages:
-# [1] ggraph_2.2.1.9000 ggplot2_3.5.1     Giotto_4.1.3      GiottoClass_0.4.0
-# 
-# loaded via a namespace (and not attached):
-#  [1] gtable_0.3.5        xfun_0.44           htmlwidgets_1.6.4   ggrepel_0.9.5      
-#  [5] lattice_0.22-6      vctrs_0.6.5         tools_4.4.0         generics_0.1.3     
-#  [9] parallel_4.4.0      tibble_3.2.1        fansi_1.0.6         colorRamp2_0.1.0   
-# [13] pkgconfig_2.0.3     R.oo_1.26.0         Matrix_1.7-0        data.table_1.15.4  
-# [17] checkmate_2.3.2     RColorBrewer_1.1-3  lifecycle_1.0.4     compiler_4.4.0     
-# [21] farver_2.1.2        deldir_2.0-4        GiottoUtils_0.1.12  munsell_0.5.1      
-# [25] ggforce_0.4.2       terra_1.7-78        graphlayouts_1.1.1  codetools_0.2-20   
-# [29] scattermore_1.2     htmltools_0.5.8.1   yaml_2.3.8          lazyeval_0.2.2     
-# [33] plotly_4.10.4       pillar_1.9.0        tidyr_1.3.1         MASS_7.3-60.2      
-# [37] R.utils_2.12.3      cachem_1.1.0        dbscan_1.2-0        viridis_0.6.5      
-# [41] magick_2.8.4        gtools_3.9.5        tidyselect_1.2.1    digest_0.6.35      
-# [45] dplyr_1.1.4         purrr_1.0.2         labeling_0.4.3      polyclip_1.10-6    
-# [49] cowplot_1.1.3       fastmap_1.2.0       grid_4.4.0          colorspace_2.1-0   
-# [53] cli_3.6.3           magrittr_2.0.3      tidygraph_1.3.1     utf8_1.2.4         
-# [57] withr_3.0.1         scales_1.3.0        backports_1.5.0     sp_2.1-4           
-# [61] rmarkdown_2.27      httr_1.4.7          matrixStats_1.3.0   igraph_2.0.3       
-# [65] gridExtra_2.3       reticulate_1.38.0   GiottoVisuals_0.2.5 png_0.1-8          
-# [69] R.methodsS3_1.8.2   memoise_2.0.1       evaluate_0.24.0     knitr_1.47         
-# [73] viridisLite_0.4.2   rlang_1.1.4         Rcpp_1.0.13         glue_1.7.0         
-# [77] tweenr_2.0.3        rstudioapi_0.16.0   jsonlite_1.8.8      R6_2.5.1    
+```
+R version 4.5.3 (2026-03-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS Tahoe 26.7.3
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: America/New_York
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] GiottoData_0.3.8     GiottoConnect_0.1.0  GiottoVisuals_0.2.16 Giotto_4.3.7        
+[5] GiottoClass_0.8.0   
+
+loaded via a namespace (and not attached):
+  [1] RColorBrewer_1.1-3          ggdendro_0.2.0              jsonlite_2.0.0             
+  [4] magrittr_2.0.4              magick_2.9.1                farver_2.1.2               
+  [7] rmarkdown_2.31              ragg_1.5.2                  vctrs_0.7.2                
+ [10] memoise_2.0.1               GiottoUtils_0.2.12          terra_1.9-11               
+ [13] htmltools_0.5.9             S4Arrays_1.10.1             BiocNeighbors_2.4.0        
+ [16] SparseArray_1.10.9          sass_0.4.10                 bslib_0.10.0               
+ [19] htmlwidgets_1.6.4           plotly_4.12.0               cachem_1.1.0               
+ [22] igraph_2.2.2                lifecycle_1.0.5             pkgconfig_2.0.3            
+ [25] rsvd_1.0.5                  Matrix_1.7-5                R6_2.6.1                   
+ [28] fastmap_1.2.0               MatrixGenerics_1.22.0       digest_0.6.39              
+ [31] colorspace_2.1-2            S4Vectors_0.48.0            ps_1.9.1                   
+ [34] dqrng_0.4.1                 RSpectra_0.16-2             irlba_2.3.7                
+ [37] textshaping_1.0.5           GenomicRanges_1.62.1        beachmat_2.26.0            
+ [40] labeling_0.4.3              progressr_0.18.0            httr_1.4.8                 
+ [43] polyclip_1.10-7             abind_1.4-8                 compiler_4.5.3             
+ [46] bit64_4.6.0-1               withr_3.0.2                 S7_0.2.1                   
+ [49] backports_1.5.0             BiocParallel_1.44.0         viridis_0.6.5              
+ [52] ggforce_0.5.0               R.utils_2.13.0              MASS_7.3-65                
+ [55] DelayedArray_0.36.0         rjson_0.2.23                bluster_1.20.0             
+ [58] gtools_3.9.5                tools_4.5.3                 otel_0.2.0                 
+ [61] R.oo_1.27.1                 glue_1.8.0                  callr_3.7.6                
+ [64] dbscan_1.2.4                grid_4.5.3                  checkmate_2.3.4            
+ [67] cluster_2.1.8.2             generics_0.1.4              gtable_0.3.6               
+ [70] R.methodsS3_1.8.2           tidyr_1.3.2                 data.table_1.18.2.1        
+ [73] BiocSingular_1.26.1         tidygraph_1.3.1             ScaledMatrix_1.18.0        
+ [76] metapod_1.18.0              XVector_0.50.0              BiocGenerics_0.56.0        
+ [79] ggrepel_0.9.8               pillar_1.11.1               limma_3.66.0               
+ [82] dplyr_1.2.0                 tweenr_2.0.3                lattice_0.22-9             
+ [85] bit_4.6.0                   tidyselect_1.2.1            SingleCellExperiment_1.32.0
+ [88] locfit_1.5-9.12             scuttle_1.20.0              knitr_1.51                 
+ [91] gridExtra_2.3               IRanges_2.44.0              Seqinfo_1.0.0              
+ [94] edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2            
+ [97] stats4_4.5.3                xfun_0.57                   graphlayouts_1.2.3         
+[100] Biobase_2.70.0              statmod_1.5.2               matrixStats_1.5.0          
+[103] lazyeval_0.2.2              yaml_2.3.12                 evaluate_1.0.5             
+[106] codetools_0.2-20            ggraph_2.2.2                tibble_3.3.1               
+[109] colorRamp2_0.1.0            cli_3.6.5                   uwot_0.2.4                 
+[112] arrow_23.0.1.2              reticulate_1.45.0           systemfonts_1.3.2          
+[115] processx_3.8.6              jquerylib_0.1.4             dichromat_2.0-0.1          
+[118] Rcpp_1.1.1                  png_0.1-9                   parallel_4.5.3             
+[121] ggplot2_4.0.2               assertthat_0.2.1            scran_1.38.1               
+[124] SpatialExperiment_1.20.0    viridisLite_0.4.3           ggridges_0.5.7             
+[127] scales_1.4.0                purrr_1.2.1                 rlang_1.3.0                
+[130] cowplot_1.2.0
 ```
