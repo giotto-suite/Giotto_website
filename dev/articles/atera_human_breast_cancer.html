@@ -272,7 +272,8 @@
 of human invasive breast carcinoma into an on-disk GiottoDisk project.
 It then filters, clusters and names the cells, and looks at the tissue’s
 spatial organization: spatially variable genes, co-expression modules,
-signature enrichment and the cell types that sit next to each other.</p>
+signature enrichment, the cell types that sit next to each other and the
+ligand-receptor signals between them.</p>
 <p>The ingestion loads the individual transcripts and aggregates them
 into cells. Both steps can be skipped in favor of the qv &gt;= 20
 expression matrix that 10x provides.</p>
@@ -1072,20 +1073,112 @@ places where T cells penetrate the tumor nests:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_breast_cancer/16_motif_spatial.png" alt="" width="100%"></p>
 <div class="section level3" number="14.1">
+<h3 id="ligand-receptor-pairs">
+<span class="header-section-number">14.1</span> Ligand-receptor
+pairs<a class="anchor" aria-label="anchor" href="#ligand-receptor-pairs"></a>
+</h3>
+<p>Motifs show which cell types are neighbors.
+<code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code> asks which ligand-receptor pairs between
+them are supported by where the cells are: do the sender cells that
+express the ligand sit closer to the receiver cells that express the
+receptor than the two cell types do anyway? The default method, lrmap,
+tests this for touching cells (<code>contact</code>), a 25 µm
+neighborhood (<code>paracrine</code>) and a 150 µm niche
+(<code>niche</code>), after removing the transcripts that leak between
+touching cells.</p>
+<p>The ligand-receptor pairs come from CellPhoneDB v5. If you use them,
+please cite CellPhoneDB (<a href="https://doi.org/10.1038/s41596-024-01137-1" class="external-link">Troulé et
+al. 2025</a>).</p>
+<details><summary>
+Build the CellPhoneDB ligand-receptor table
+</summary><div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cpdb</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/ventolab/cellphonedb-data/v5.0.0/data/"</span></span>
+<span><span class="va">inter</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fread.html" class="external-link">fread</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">cpdb</span>, <span class="st">"interaction_input.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">complex</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fread.html" class="external-link">fread</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">cpdb</span>, <span class="st">"complex_input.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fread.html" class="external-link">fread</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">cpdb</span>, <span class="st">"gene_input.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># protein (UniProt) and complex names to gene symbols</span></span>
+<span><span class="va">u2g</span> <span class="op">&lt;-</span> <span class="va">genes</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">uniprot</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">gene_name</span>, <span class="va">uniprot</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">cx_genes</span> <span class="op">&lt;-</span> <span class="va">complex</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">u2g</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">.SD</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">"_"</span><span class="op">)</span>,</span>
+<span>    by <span class="op">=</span> <span class="va">complex_name</span>, .SDcols <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"uniprot_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">part2g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">u2g</span>, <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">cx_genes</span><span class="op">$</span><span class="va">V1</span>, <span class="va">cx_genes</span><span class="op">$</span><span class="va">complex_name</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">lr_table</span> <span class="op">&lt;-</span> <span class="va">inter</span><span class="op">[</span><span class="va">directionality</span> <span class="op">==</span> <span class="st">"Ligand-Receptor"</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>    ligand <span class="op">=</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">partner_a</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">u2g</span><span class="op">)</span>,</span>
+<span>        <span class="va">u2g</span><span class="op">[</span><span class="va">partner_a</span><span class="op">]</span>, <span class="va">partner_a</span><span class="op">)</span>,</span>
+<span>    receptor <span class="op">=</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">partner_b</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">u2g</span><span class="op">)</span>,</span>
+<span>        <span class="va">u2g</span><span class="op">[</span><span class="va">partner_b</span><span class="op">]</span>, <span class="va">partner_b</span><span class="op">)</span>,</span>
+<span>    ligand_subunits <span class="op">=</span> <span class="va">part2g</span><span class="op">[</span><span class="va">partner_a</span><span class="op">]</span>,</span>
+<span>    receptor_subunits <span class="op">=</span> <span class="va">part2g</span><span class="op">[</span><span class="va">partner_b</span><span class="op">]</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">lr_table</span> <span class="op">&lt;-</span> <span class="va">lr_table</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">ligand_subunits</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">receptor_subunits</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+</details><p>It tests every sender cell type, receiver cell type and pair, in
+about 7 minutes for the whole section:</p>
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lr_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatCellCellcom.html">spatCellCellcom</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    cluster_column <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
+<span>    lr_table <span class="op">=</span> <span class="va">lr_table</span>,</span>
+<span>    param <span class="op">=</span> <span class="fu"><a href="../reference/ccc_param.html">cccParam</a></span><span class="op">(</span><span class="st">"lrmap"</span>, threads <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co"># a call: adjusted p below 0.05 and at least 1.25 times the shifted senders</span></span>
+<span><span class="va">lr_calls</span> <span class="op">&lt;-</span> <span class="va">lr_res</span><span class="op">[</span><span class="va">p.adj_type</span> <span class="op">&lt;</span> <span class="fl">0.05</span> <span class="op">&amp;</span> <span class="va">fold_type</span> <span class="op">&gt;=</span> <span class="fl">1.25</span><span class="op">]</span></span>
+<span><span class="va">lr_calls</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">scale</span><span class="op">]</span></span></code></pre></div>
+<pre><code>       scale     N
+      &lt;char&gt; &lt;int&gt;
+1:   contact   155
+2: paracrine   261
+3:     niche   217</code></pre>
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lr_calls</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">p.adj_type</span><span class="op">)</span>,</span>
+<span>    <span class="fu">.</span><span class="op">(</span><span class="va">LR_comb</span>, <span class="va">lig_cell_type</span>, <span class="va">rec_cell_type</span>, <span class="va">scale</span>,</span>
+<span>        fold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fold_type</span>, <span class="fl">1</span><span class="op">)</span>, q <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">p.adj_type</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span></span></code></pre></div>
+<pre><code>                        LR_comb       lig_cell_type       rec_cell_type     scale  fold       q
+                         &lt;char&gt;              &lt;char&gt;              &lt;char&gt;    &lt;char&gt; &lt;num&gt;   &lt;num&gt;
+ 1:                  RSPO1-LGR6 luminal progenitors myoepithelial cells paracrine   9.5 1.6e-16
+ 2:            BMP7-BMR1B_AVR2A         fibroblasts myoepithelial cells paracrine   3.2 4.5e-16
+ 3:   TNC-integrin_a8b1_complex myoepithelial cells                CAFs   contact   2.6 4.1e-14
+ 4:  MMP2-integrin_aVb3_complex   endothelial cells myoepithelial cells   contact   3.5 4.1e-14
+ 5:           BMP7-BMPR1B_BMPR2         fibroblasts myoepithelial cells paracrine   2.8 4.7e-14
+ 6: THBS1-integrin_a3b1_complex myoepithelial cells                CAFs   contact   2.3 6.3e-14
+ 7:                    EGF-EGFR luminal progenitors myoepithelial cells paracrine   4.6 2.9e-13
+ 8:                  CCL22-CCR4         macrophages             T cells paracrine   4.7 1.2e-12
+ 9:                    GAS6-AXL myoepithelial cells         macrophages   contact   3.0 4.6e-12
+10:   TNC-integrin_aVb6_complex                CAFs myoepithelial cells   contact   4.3 7.2e-12</code></pre>
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotLRmap.html">plotLRmapOverview</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">lr_res</span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/atera_human_breast_cancer/17_lrmap_overview.png" alt="" width="100%"></p>
+<p>Most of the signals involve the ducts. Myoepithelial cells exchange
+ligands with the luminal progenitors inside the ducts (RSPO1-LGR6,
+EGF-EGFR) and with the stroma around them: BMP7 from fibroblasts,
+tenascin C and TGFB3 to integrins with CAFs.</p>
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotLRmap.html">plotLRmapPair</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">lr_res</span>,</span>
+<span>    sender <span class="op">=</span> <span class="st">"macrophages"</span>, receiver <span class="op">=</span> <span class="st">"T cells"</span>,</span>
+<span>    ligand <span class="op">=</span> <span class="st">"CCL22"</span>, receptor <span class="op">=</span> <span class="st">"CCR4"</span>,</span>
+<span>    scale <span class="op">=</span> <span class="st">"paracrine"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/atera_human_breast_cancer/18_lrmap_pair.png" alt="" width="100%"></p>
+<p>Among the immune signals, macrophages expressing CCL22 sit next to T
+cells expressing its receptor CCR4 more than the two cell types do on
+average. The <a href="ligand_receptor.html">Ligand-receptor
+co-location</a> tutorial explains the test and the result columns and
+compares the calls with expression alone.</p>
+</div>
+<div class="section level3" number="14.2">
 <h3 id="interaction-changed-features">
-<span class="header-section-number">14.1</span> Interaction-changed
+<span class="header-section-number">14.2</span> Interaction-changed
 features<a class="anchor" aria-label="anchor" href="#interaction-changed-features"></a>
 </h3>
-<p>Motifs show which cell types sit together.
-<code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> asks whether that changes
-their expression: for each pair of cell types, which genes in one type
-change with its exposure to the other. The <code>edgeicg</code> method
-removes the transcripts that leak between touching cells before testing,
-tests touching cells, short-range neighbours and the wider niche, and
-labels each hit by how likely it is to be an artefact. Here it tests the
-highly variable features plus the Hallmark interferon-γ response genes,
-in about 2 minutes:</p>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<p>Motifs and ligand-receptor pairs show which cell types sit together
+and signal. <code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> asks whether that
+changes their expression: for each pair of cell types, which genes in
+one type change with its exposure to the other. The <code>edgeicg</code>
+method removes the transcripts that leak between touching cells before
+testing, tests touching cells, short-range neighbours and the wider
+niche, and labels each hit by how likely it is to be an artefact. Here
+it tests the highly variable features plus the Hallmark interferon-γ
+response genes, in about 2 minutes:</p>
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ifng</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span></span>
 <span>    <span class="fu">msigdbr</span><span class="fu">::</span><span class="fu">msigdbr</span><span class="op">(</span>species <span class="op">=</span> <span class="st">"Homo sapiens"</span>, collection <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span>,</span>
 <span>    <span class="va">gs_name</span> <span class="op">==</span> <span class="st">"HALLMARK_INTERFERON_GAMMA_RESPONSE"</span></span>
@@ -1106,7 +1199,7 @@ these genes. The <a href="interaction_changed_features.html">Interaction-changed
 features</a> tutorial continues from here: the leak between touching
 cells, the hit classes, where the response happens, and which neighbour
 explains it.</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"analyzed"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1132,7 +1225,7 @@ continuing from this object</li>
 <h2 id="session-info">
 <span class="header-section-number">16</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code>R version 4.5.1 (2025-06-13)
 Platform: aarch64-apple-darwin20

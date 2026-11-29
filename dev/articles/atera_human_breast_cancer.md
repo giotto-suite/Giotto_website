@@ -6,7 +6,8 @@ This tutorial reads the 10x Atera whole-transcriptome preview dataset of
 human invasive breast carcinoma into an on-disk GiottoDisk project. It
 then filters, clusters and names the cells, and looks at the tissue’s
 spatial organization: spatially variable genes, co-expression modules,
-signature enrichment and the cell types that sit next to each other.
+signature enrichment, the cell types that sit next to each other and the
+ligand-receptor signals between them.
 
 The ingestion loads the individual transcripts and aggregates them into
 cells. Both steps can be skipped in favor of the qv \>= 20 expression
@@ -939,9 +940,123 @@ spatMotifPlot(g,
 
 ![](images/atera_human_breast_cancer/16_motif_spatial.png)
 
-### 14.1 Interaction-changed features
+### 14.1 Ligand-receptor pairs
 
-Motifs show which cell types sit together.
+Motifs show which cell types are neighbors.
+[`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+asks which ligand-receptor pairs between them are supported by where the
+cells are: do the sender cells that express the ligand sit closer to the
+receiver cells that express the receptor than the two cell types do
+anyway? The default method, lrmap, tests this for touching cells
+(`contact`), a 25 µm neighborhood (`paracrine`) and a 150 µm niche
+(`niche`), after removing the transcripts that leak between touching
+cells.
+
+The ligand-receptor pairs come from CellPhoneDB v5. If you use them,
+please cite CellPhoneDB ([Troulé et
+al. 2025](https://doi.org/10.1038/s41596-024-01137-1)).
+
+Build the CellPhoneDB ligand-receptor table
+
+``` r
+
+cpdb <- "https://raw.githubusercontent.com/ventolab/cellphonedb-data/v5.0.0/data/"
+inter <- data.table::fread(paste0(cpdb, "interaction_input.csv"))
+complex <- data.table::fread(paste0(cpdb, "complex_input.csv"))
+genes <- data.table::fread(paste0(cpdb, "gene_input.csv"))
+
+# protein (UniProt) and complex names to gene symbols
+u2g <- genes[!duplicated(uniprot), setNames(gene_name, uniprot)]
+cx_genes <- complex[, paste(na.omit(u2g[unlist(.SD)]), collapse = "_"),
+    by = complex_name, .SDcols = paste0("uniprot_", 1:5)]
+part2g <- c(u2g, setNames(cx_genes$V1, cx_genes$complex_name))
+
+lr_table <- inter[directionality == "Ligand-Receptor", .(
+    ligand = data.table::fifelse(partner_a %in% names(u2g),
+        u2g[partner_a], partner_a),
+    receptor = data.table::fifelse(partner_b %in% names(u2g),
+        u2g[partner_b], partner_b),
+    ligand_subunits = part2g[partner_a],
+    receptor_subunits = part2g[partner_b]
+)]
+lr_table <- lr_table[nzchar(ligand_subunits) & nzchar(receptor_subunits)]
+```
+
+It tests every sender cell type, receiver cell type and pair, in about 7
+minutes for the whole section:
+
+``` r
+
+lr_res <- spatCellCellcom(g,
+    cluster_column = "cell_type",
+    lr_table = lr_table,
+    param = cccParam("lrmap", threads = 4)
+)
+# a call: adjusted p below 0.05 and at least 1.25 times the shifted senders
+lr_calls <- lr_res[p.adj_type < 0.05 & fold_type >= 1.25]
+lr_calls[, .N, by = scale]
+```
+
+           scale     N
+          <char> <int>
+    1:   contact   155
+    2: paracrine   261
+    3:     niche   217
+
+``` r
+
+lr_calls[order(p.adj_type),
+    .(LR_comb, lig_cell_type, rec_cell_type, scale,
+        fold = round(fold_type, 1), q = signif(p.adj_type, 2))][1:10]
+```
+
+                            LR_comb       lig_cell_type       rec_cell_type     scale  fold       q
+                             <char>              <char>              <char>    <char> <num>   <num>
+     1:                  RSPO1-LGR6 luminal progenitors myoepithelial cells paracrine   9.5 1.6e-16
+     2:            BMP7-BMR1B_AVR2A         fibroblasts myoepithelial cells paracrine   3.2 4.5e-16
+     3:   TNC-integrin_a8b1_complex myoepithelial cells                CAFs   contact   2.6 4.1e-14
+     4:  MMP2-integrin_aVb3_complex   endothelial cells myoepithelial cells   contact   3.5 4.1e-14
+     5:           BMP7-BMPR1B_BMPR2         fibroblasts myoepithelial cells paracrine   2.8 4.7e-14
+     6: THBS1-integrin_a3b1_complex myoepithelial cells                CAFs   contact   2.3 6.3e-14
+     7:                    EGF-EGFR luminal progenitors myoepithelial cells paracrine   4.6 2.9e-13
+     8:                  CCL22-CCR4         macrophages             T cells paracrine   4.7 1.2e-12
+     9:                    GAS6-AXL myoepithelial cells         macrophages   contact   3.0 4.6e-12
+    10:   TNC-integrin_aVb6_complex                CAFs myoepithelial cells   contact   4.3 7.2e-12
+
+``` r
+
+plotLRmapOverview(g, lr_res)
+```
+
+![](images/atera_human_breast_cancer/17_lrmap_overview.png)
+
+Most of the signals involve the ducts. Myoepithelial cells exchange
+ligands with the luminal progenitors inside the ducts (RSPO1-LGR6,
+EGF-EGFR) and with the stroma around them: BMP7 from fibroblasts,
+tenascin C and TGFB3 to integrins with CAFs.
+
+``` r
+
+plotLRmapPair(g, lr_res,
+    sender = "macrophages", receiver = "T cells",
+    ligand = "CCL22", receptor = "CCR4",
+    scale = "paracrine"
+)
+```
+
+![](images/atera_human_breast_cancer/18_lrmap_pair.png)
+
+Among the immune signals, macrophages expressing CCL22 sit next to T
+cells expressing its receptor CCR4 more than the two cell types do on
+average. The [Ligand-receptor
+co-location](https://giottosuite.com/dev/articles/ligand_receptor.md)
+tutorial explains the test and the result columns and compares the calls
+with expression alone.
+
+### 14.2 Interaction-changed features
+
+Motifs and ligand-receptor pairs show which cell types sit together and
+signal.
 [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md)
 asks whether that changes their expression: for each pair of cell types,
 which genes in one type change with its exposure to the other. The

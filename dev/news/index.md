@@ -138,6 +138,14 @@ Requires GiottoClass 0.8.0.
 
 ### new
 
+- [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) and
+  [`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md)
+  declare their papers
+  ([`methodCitation()`](https://giotto-suite.github.io/GiottoClass/reference/methodCitation.html);
+  Zhu et al. 2018 and BANKSY, Singhal et al. 2024): the citation is
+  shown once per session and
+  [`objCitations()`](https://giotto-suite.github.io/GiottoClass/reference/objCitations.html)
+  lists it.
 - [`runLocalAutoCor()`](https://giottosuite.com/dev/reference/runLocalAutoCor.md)
   and
   [`localAutoCorParam()`](https://giottosuite.com/dev/reference/localAutoCorParam.md):
