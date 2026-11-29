@@ -14,7 +14,7 @@ Uses
 
 Tutorials built on a Giotto Suite extension package.
 
-GiottoDisk 4
+GiottoDisk 5
 
 GiottoLens 1
 
@@ -34,7 +34,7 @@ Spatial expression patterns 4
 
 Spatial domains & niches 5
 
-Cell-cell interactions 1
+Cell-cell interactions 2
 
 Multiple samples & integration 3
 
@@ -101,6 +101,8 @@ clusters](https://giottosuite.com/dev/articles/spatial_informed_clusters.md)
 HMRF](https://giottosuite.com/dev/articles/spatial_domains.md)
 [Cell-cell interactions Interaction-changed features
 GiottoDisk](https://giottosuite.com/dev/articles/interaction_changed_features.md)
+[Cell-cell interactions Ligand-receptor co-location
+GiottoDisk](https://giottosuite.com/dev/articles/ligand_receptor.md)
 [Visualization & interactive exploration
 Visualizations](https://giottosuite.com/dev/articles/visualizations.md)
 [Spatial expression patterns · Visualization & interactive exploration

@@ -270,6 +270,9 @@ Requires GiottoClass 0.8.0.
 
 ### bug fixes
 
+- [`makeSignMatrixDWLS()`](https://giottosuite.com/dev/reference/makeSignMatrixDWLS.md)
+  works on a disk-backed expression (GiottoDisk). It reads only the
+  signature features; results in memory are unchanged.
 - [`spatialAutoCorLocal()`](https://giottosuite.com/dev/reference/spatialAutoCorGlobalLocal.md)
   failed on every network and weighting (“long vectors not supported” or
   an S4 coercion error). On a gobject’s expression and spatial network,

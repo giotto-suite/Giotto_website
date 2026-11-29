@@ -171,6 +171,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Cell-cell interactions</h6></li>
     <li><a class="dropdown-item" href="../articles/interaction_changed_features.html">Interaction-changed features</a></li>
+    <li><a class="dropdown-item" href="../articles/ligand_receptor.html">Ligand-receptor co-location</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Visualization</h6></li>
     <li><a class="dropdown-item" href="../articles/visualizations.html">Visualizations</a></li>
@@ -303,6 +304,8 @@
 <div class="section level3">
 <h3 id="bug-fixes-4-3-9">bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-4-3-9"></a></h3>
 <ul><li>
+<code><a href="../reference/makeSignMatrixDWLS.html">makeSignMatrixDWLS()</a></code> works on a disk-backed expression (GiottoDisk). It reads only the signature features; results in memory are unchanged.</li>
+<li>
 <code><a href="../reference/spatialAutoCorGlobalLocal.html">spatialAutoCorLocal()</a></code> failed on every network and weighting (“long vectors not supported” or an S4 coercion error). On a gobject’s expression and spatial network, all its methods now run through <code><a href="../reference/localAutoCorParam.html">localAutoCorParam()</a></code> (“mean” through the spatial smoothing operator), with neighbour weights normalized per cell; <code>wm_method = "distance"</code> weights neighbours by the network’s inverse distance, except for <code>"gi*"</code> (equal weights).</li>
 <li>The VisiumHD reader loads data without tissue images (e.g. cropped exports) with its default <code>load_image = TRUE</code>: it warns and continues without an image instead of stopping.</li>
 <li>
