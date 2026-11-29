@@ -164,9 +164,16 @@ spatial autocorrelation
 
 - *Getis-Ord Gi* 'Gi'
 
-- *Getis-Ord Gi\** 'Gi\*'
+- *Getis-Ord Gi\** 'Gi\*' (equal weights)
 
-- *Local mean* 'mean'
+- *Local mean* 'mean': each cell's neighbour mean
+
+On a gobject's expression values and spatial network, these are computed
+by
+[`localAutoCorParam`](https://giottosuite.com/dev/reference/localAutoCorParam.md)
+(see
+[`runLocalAutoCor`](https://giottosuite.com/dev/reference/runLocalAutoCor.md),
+which also returns z-scores and runs on disk-backed objects).
 
 ## Functions
 

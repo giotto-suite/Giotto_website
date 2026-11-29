@@ -11,7 +11,8 @@ Install Giotto, understand the object, and run your first workflow.
 - [Installation](https://giottosuite.com/dev/articles/installation.md):
 - [Python in Giotto
   Suite](https://giottosuite.com/dev/articles/python.md):
-- [](https://giottosuite.com/dev/articles/ecosystem.md):
+- [Giotto Suite
+  ecosystem](https://giottosuite.com/dev/articles/ecosystem.md):
 - [An introduction to the Giotto Suite
   classes](https://giottosuite.com/dev/articles/structure.md):
 - [A general Giotto

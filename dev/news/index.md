@@ -1,11 +1,27 @@
 # Changelog
 
-## Giotto 4.3.7 (in development)
+## Giotto 4.3.9 (in development)
 
 Requires GiottoClass 0.8.0.
 
 ### breaking changes
 
+- The ONTraC v1 functions are removed:
+  `installGiottoONTraCEnvironment()`, `getONTraCv1Input()`,
+  `runONTraCV1()` and `loadOntraCResults()`. Use
+  [`GiottoConnect::runONTraC()`](https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html),
+  which installs ONTraC on first use and stores its results in the
+  object. Their plots are removed too, in favour of general ones:
+  `plotSpatNicheClusterProb()` to
+  [`spatCellPlot2D()`](https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html),
+  `plotSpatNicheClusterBin()` to
+  [`spatPlot2D()`](https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html),
+  `plotCellTypeNTScore()` to
+  [`ridgePlot()`](https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html),
+  `plotCTCompositionInNicheCluster()` to
+  [`plotLabelComposition()`](https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html)
+  and `plotNicheClusterConnectivity()` to
+  [`GiottoConnect::plotONTraCConnectivity()`](https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html).
 - MAST moves to GiottoConnect: `findMastMarkers()` and
   `findMastMarkers_one_vs_all()` are removed, with `method = "mast"` of
   [`findMarkers()`](https://giottosuite.com/dev/reference/findMarkers.md),
@@ -86,6 +102,33 @@ Requires GiottoClass 0.8.0.
 
 ### new
 
+- [`runLocalAutoCor()`](https://giottosuite.com/dev/reference/runLocalAutoCor.md)
+  and
+  [`localAutoCorParam()`](https://giottosuite.com/dev/reference/localAutoCorParam.md):
+  local spatial autocorrelation per cell and feature over a spatial
+  network, with its z-score, stored as expression values (`local_moran`,
+  `local_gi`, `local_gistar`, each with `_z`). `method = "moran"`: local
+  Moran’s I (Anselin 1995; `variance = "conditional"` as spdep’s
+  default, or `"total"`), as `spdep::localmoran()` with `style = "W"`.
+  `"gi"` / `"gi*"`: Getis-Ord Gi / Gi\* (Getis and Ord 1992), z-scores
+  as `spdep::localG()`. Built from the spatial smoothing operator and
+  `featStatsParam` power sums (needs the GiottoClass `gsource` with
+  `featStatsParam` `sum3` / `sum4`); a disk backend adds its own method
+  for its store.
+- [`localAutoCorClusters()`](https://giottosuite.com/dev/reference/localAutoCorClusters.md):
+  labels cells from a
+  [`runLocalAutoCor()`](https://giottosuite.com/dev/reference/runLocalAutoCor.md)
+  result for cluster maps with `spatPlot2D(cell_color = )`: LISA
+  quadrants for local Moran’s I (high-high, low-low, high-low, low-high,
+  as spdep’s `pysal` quadrants), hot and cold spots for Gi / Gi\*, and
+  “not significant”. Reads only the given features, so it runs on
+  disk-backed objects.
+- [`local_autocor_values()`](https://giottosuite.com/dev/reference/local_autocor_values.md),
+  [`local_moran_values()`](https://giottosuite.com/dev/reference/local_moran_values.md),
+  [`local_getis_ord_values()`](https://giottosuite.com/dev/reference/local_getis_ord_values.md):
+  the statistic and z-score from values, their spatial lag and
+  per-feature sums, exported so backends that work in windows of cells
+  (GiottoDisk) use the same formulas.
 - Library normalization accepts `scalefactor = "median"` (in
   `normParam("library")`, `normParam("default")` and
   [`normalizeGiotto()`](https://giottosuite.com/dev/reference/normalizeGiotto.md)):
@@ -158,31 +201,6 @@ Requires GiottoClass 0.8.0.
 - [`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md)
   needs smotif and smotifrs 0.2.0 or later (both in Suggests, installed
   from GitHub); 0.1.0 fails on disk-backed objects.
-- The ONTraC v1 functions are deprecated in favour of
-  [`GiottoConnect::runONTraC()`](https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html),
-  which installs ONTraC on first use and stores its results in the
-  object:
-  [`getONTraCv1Input()`](https://giottosuite.com/dev/reference/getONTraCv1Input.md),
-  [`runONTraCV1()`](https://giottosuite.com/dev/reference/runONTraCV1.md)
-  and
-  [`loadOntraCResults()`](https://giottosuite.com/dev/reference/loadOntraCResults.md).
-  Their plots move to general ones:
-  [`plotSpatNicheClusterProb()`](https://giottosuite.com/dev/reference/plotSpatNicheClusterProb.md)
-  to
-  [`spatCellPlot2D()`](https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html),
-  [`plotSpatNicheClusterBin()`](https://giottosuite.com/dev/reference/plotSpatNicheClusterBin.md)
-  to
-  [`spatPlot2D()`](https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html),
-  [`plotCellTypeNTScore()`](https://giottosuite.com/dev/reference/plotCellTypeNTScore.md)
-  to
-  [`ridgePlot()`](https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html),
-  [`plotCTCompositionInNicheCluster()`](https://giottosuite.com/dev/reference/plotCTCompositionInNicheCluster.md)
-  to
-  [`plotLabelComposition()`](https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html)
-  and
-  [`plotNicheClusterConnectivity()`](https://giottosuite.com/dev/reference/plotNicheClusterConnectivity.md)
-  to
-  [`GiottoConnect::plotONTraCConnectivity()`](https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html).
 - The CosMx reader reads the exprMat in batches of lines and parses only
   the rows of the requested `fovs`, so memory follows the selected cells
   instead of the whole slide (reading the 9-FOV breast subset: 3.0
@@ -197,6 +215,15 @@ Requires GiottoClass 0.8.0.
 
 ### bug fixes
 
+- [`spatialAutoCorLocal()`](https://giottosuite.com/dev/reference/spatialAutoCorGlobalLocal.md)
+  failed on every network and weighting (“long vectors not supported” or
+  an S4 coercion error). On a gobject’s expression and spatial network,
+  all its methods now run through
+  [`localAutoCorParam()`](https://giottosuite.com/dev/reference/localAutoCorParam.md)
+  (“mean” through the spatial smoothing operator), with neighbour
+  weights normalized per cell; `wm_method = "distance"` weights
+  neighbours by the network’s inverse distance, except for `"gi*"`
+  (equal weights).
 - The VisiumHD reader loads data without tissue images (e.g. cropped
   exports) with its default `load_image = TRUE`: it warns and continues
   without an image instead of stopping.

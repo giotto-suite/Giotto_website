@@ -80,7 +80,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.7</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -264,246 +264,233 @@
     
     
 <div class="section level2" number="1">
-<h2 id="overview-of-ontrac">
-<span class="header-section-number">1</span> Overview of ONTraC<a class="anchor" aria-label="anchor" href="#overview-of-ontrac"></a>
+<h2 id="overview">
+<span class="header-section-number">1</span> Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <p>ONTraC (Ordered Niche Trajectory Construction) is a niche-centered,
 machine learning method for constructing spatially continuous
-trajectories. ONTraC differs from existing tools in that it treats a
-niche, rather than an individual cell, as the basic unit for spatial
-trajectory analysis. In this context, we define niche as a
-multicellular, spatially localized region where different cell types may
-coexist and interact with each other. ONTraC seamlessly integrates
-cell-type composition and spatial information by using the graph neural
-network modeling framework. Its output, which is called the niche
-trajectory, can be viewed as a one dimensional representation of the
-tissue microenvironment continuum. By disentangling cell-level and
-niche-level properties, niche trajectory analysis provides a coherent
-framework to study coordinated responses from all the cells in
-association with continuous tissue microenvironment variations.</p>
+trajectories. It treats a niche, rather than an individual cell, as the
+basic unit: a multicellular, spatially localized region where different
+cell types coexist and interact. ONTraC combines the cell-type
+composition around each cell with its spatial neighbours in a graph
+neural network. Its output, the niche trajectory, places every niche,
+and every cell, on one axis of the tissue microenvironment.</p>
 <p><img src="images/ontrac/0-ONTraCWorkFlow.png" alt="" width="80%" style="display: block; margin: auto;"></p>
-<p><a href="https://www.biorxiv.org/content/10.1101/2024.04.23.590827v1" class="external-link">ONTraC
-paper</a></p>
-<p><a href="https://github.com/gyuanlab/ONTraC" class="external-link">ONTraC GitHub
-repository</a></p>
+<p>This tutorial runs ONTraC with <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC()</a></code> from
+GiottoConnect on a crop of the <a href="https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard" class="external-link">10x
+Xenium human lung cancer FFPE</a> dataset. It names the cell types from
+clusters, then shows the niche clusters, how they connect, and the niche
+trajectory score of each cell. After the 208 MB download, the whole
+tutorial runs in about a minute and uses less than 3 GB of memory; see
+<a href="#run-time-and-memory">Run time and memory</a>.</p>
+<ul>
+<li>
+<a href="https://doi.org/10.1186/s13059-025-03588-5" class="external-link">ONTraC
+paper</a> (Wang et al., <em>Genome Biology</em> 2025)</li>
+<li><a href="https://github.com/gyuanlab/ONTraC" class="external-link">ONTraC GitHub
+repository</a></li>
+</ul>
 </div>
 <div class="section level2" number="2">
-<h2 id="dataset-description">
-<span class="header-section-number">2</span> Dataset
-Description<a class="anchor" aria-label="anchor" href="#dataset-description"></a>
+<h2 id="installation">
+<span class="header-section-number">2</span> Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>In this tutorial, we ues a MERFISH mouse motor cortex dataset
-comprising 61 tissue sections and containing approximately 280,000 cells
-characterised by a 258-gene panel. The study identified 3 classes of
-cells, glutamatergic, GABAergic and non-neuronal cell groups, and
-further clustered into 23 annotated plus 1 other subclass-level cell
-types.</p>
-<p><img src="images/ontrac/0-Dataset.png" alt="" width="100%" style="display: block; margin: auto;"></p>
-<p>MERFISH is a massively multiplexed single-molecule imaging technology
-for spatially resolved transcriptomics capable of simultaneously
-measuring the copy number and spatial distribution of hundreds to tens
-of thousands of RNA species in individual cells. For further
-information, please visit the official <a href="https://vizgen.com/technology/#merfish" class="external-link">website</a>.</p>
-<p><img src="images/ontrac/0-MERFISH.png" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>Install Giotto Suite once, as on the <a href="installation.html">Installation</a> page.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Install Giotto Suite once (see the Installation page)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"GiottoUtils"</span>,</span>
+<span>    repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://giotto-suite.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">GiottoUtils</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/suite_install.html" class="external-link">suite_install</a></span><span class="op">(</span>ref <span class="op">=</span> <span class="st">"disk_full"</span>, install_arrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>ONTraC is a Python package. <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC()</a></code> installs it in
+an environment of its own the first time it runs, so there is nothing
+else to set up; see <a href="python.html">Python in Giotto
+Suite</a>.</p>
 </div>
 <div class="section level2" number="3">
-<h2 id="setup">
-<span class="header-section-number">3</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+<h2 id="dataset-explanation">
+<span class="header-section-number">3</span> Dataset
+explanation<a class="anchor" aria-label="anchor" href="#dataset-explanation"></a>
 </h2>
-<p>We need <code>R&gt;=4.4</code> for this tutorial. To install Giotto,
-follow the <a href="installation.html">installation tutorial</a>.</p>
-<p>ONTraC is a Python package. <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">GiottoConnect::runONTraC()</a></code>
-installs it in an environment of its own the first time it runs, so
-there is nothing to set up; see <a href="python.html">Python in Giotto
-Suite</a>.</p>
-<div class="section level3" number="3.1">
-<h3 id="configuring-data-and-results-paths">
-<span class="header-section-number">3.1</span> Configuring Data and
-Results Paths<a class="anchor" aria-label="anchor" href="#configuring-data-and-results-paths"></a>
-</h3>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>timeout<span class="op">=</span><span class="cn">Inf</span><span class="op">)</span> <span class="co"># In case of network interrupt</span></span>
-<span></span>
-<span><span class="va">data_path</span> <span class="op">&lt;-</span> <span class="st">"/path/to/data"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">data_path</span>, recursive<span class="op">=</span><span class="cn">T</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">results_folder</span> <span class="op">&lt;-</span> <span class="st">"/path/to/results"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">results_folder</span>, recursive<span class="op">=</span><span class="cn">T</span><span class="op">)</span></span></code></pre></div>
-</div>
+<p>The 10x Xenium human lung cancer FFPE sample was profiled with the
+Human Multi-Tissue and Cancer panel (377 genes) and segmented by the
+Xenium pipeline. This tutorial uses a crop of about 1.0 × 0.8 mm with
+7,655 cells, prepared for the 2024 Giotto workshop. It holds airway
+epithelium, tumour, stroma and lymphoid aggregates, which makes it a
+small but varied tissue for niche analysis.</p>
+<p>The crop is a 208 MB zip on <a href="https://zenodo.org/records/13207308" class="external-link">Zenodo</a>.
+<code><a href="https://giotto-suite.github.io/GiottoData/reference/getSpatialDataset.html" class="external-link">getSpatialDataset()</a></code> downloads and unzips it:</p>
+<table class="table">
+<colgroup>
+<col width="37%">
+<col width="62%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">File</th>
+<th align="left">Contents</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>cell_feature_matrix/</code></td>
+<td align="left">expression matrix from the Xenium pipeline
+(<code>.mtx</code>)</td>
+</tr>
+<tr class="even">
+<td align="left"><code>cells.parquet</code></td>
+<td align="left">cell centroids and metadata</td>
+</tr>
+<tr class="odd">
+<td align="left">
+<code>cell_boundaries.parquet</code>,
+<code>nucleus_boundaries.parquet</code>
+</td>
+<td align="left">segmentation</td>
+</tr>
+<tr class="even">
+<td align="left"><code>transcripts.parquet</code></td>
+<td align="left">detected transcripts (not used here)</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>morphology_focus/</code></td>
+<td align="left">DAPI and stain images (not used here)</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2" number="4">
-<h2 id="downloading-dataset">
-<span class="header-section-number">4</span> Downloading
-Dataset<a class="anchor" aria-label="anchor" href="#downloading-dataset"></a>
+<h2 id="setup">
+<span class="header-section-number">4</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
-<p>The MERFISH mouse motor cortex data to run this tutorial can be found
-<a href="https://doi.brainimagelibrary.org/doi/10.35077/g.21" class="external-link">here</a></p>
-<p>You need to download the processed expression, metadata, and cell
-segmentation information by running these commands:</p>
-<p>Note 1: there are 61 slices here, we run on two of them to save the
-time. Note 2: due to the instability of network, download processing may
-be interrupt.</p>
-<p>We recommend to download these data in advance or download the
-processing giotto object from <a href="https://zenodo.org/records/13713948" class="external-link">Zenodo</a>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span>url <span class="op">=</span> <span class="st">"https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/counts.h5ad"</span>,</span>
-<span>              destfile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>,<span class="st">"counts.h5ad"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/Giotto/" class="external-link">GiottoVisuals</a></span><span class="op">)</span> <span class="co"># ridgePlot(), plotLabelComposition()</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoConnect/" class="external-link">GiottoConnect</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoData/" class="external-link">GiottoData</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span>url <span class="op">=</span> <span class="st">"https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/cell_labels.csv"</span>,</span>
-<span>              destfile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>,<span class="st">"cell_labels.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">data_dir</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"ONTRAC_DATA_DIR"</span>, <span class="st">"data"</span><span class="op">)</span>       <span class="co"># download goes here</span></span>
+<span><span class="va">results_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"ONTRAC_RESULTS_DIR"</span>, <span class="st">"results"</span><span class="op">)</span> <span class="co"># figures go here</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span>url <span class="op">=</span> <span class="st">"https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/segmented_cells_mouse2sample1.csv"</span>,</span>
-<span>              destfile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>,<span class="st">"segmented_cells_mouse2sample1.csv"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span>url <span class="op">=</span> <span class="st">"https://download.brainimagelibrary.org/cf/1c/cf1c1a431ef8d021/processed_data/segmented_cells_mouse2sample6.csv"</span>,</span>
-<span>              destfile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>,<span class="st">"segmented_cells_mouse2sample6.csv"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">instructions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/giotto_instructions.html" class="external-link">createGiottoInstructions</a></span><span class="op">(</span></span>
+<span>    save_dir <span class="op">=</span> <span class="va">results_dir</span>,</span>
+<span>    save_plot <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    show_plot <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    return_plot <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2" number="5">
-<h2 id="data-analysis">
-<span class="header-section-number">5</span> Data Analysis<a class="anchor" aria-label="anchor" href="#data-analysis"></a>
+<h2 id="read-the-data">
+<span class="header-section-number">5</span> Read the data<a class="anchor" aria-label="anchor" href="#read-the-data"></a>
 </h2>
-<div class="section level3" number="5.1">
-<h3 id="creating-the-giotto-object">
-<span class="header-section-number">5.1</span> Creating the Giotto
-Object<a class="anchor" aria-label="anchor" href="#creating-the-giotto-object"></a>
-</h3>
-<p>There are two options for creating the giotto object. Option 1 is
-create the giotto object step by step. Option 2 is load the
-pre-constructed giotto object from <a href="https://zenodo.org/records/13713948" class="external-link">Zenodo</a>.</p>
-<div class="section level4" number="5.1.1">
-<h4 id="option-1">
-<span class="header-section-number">5.1.1</span> Option 1<a class="anchor" aria-label="anchor" href="#option-1"></a>
-</h4>
+<p>The expression matrix from the Xenium pipeline is all this tutorial
+needs, so the transcripts and images are not loaded.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoConnect/" class="external-link">GiottoConnect</a></span><span class="op">)</span></span>
-<span><span class="co">## Create Giotto object from expression counts. This file contains 61 slices here.</span></span>
-<span><span class="va">giotto_all_slices_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/anndataToGiotto.html" class="external-link">anndataToGiotto</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>, <span class="st">"counts.h5ad"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">xen_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/getSpatialDataset.html" class="external-link">getSpatialDataset</a></span><span class="op">(</span><span class="st">"xenium_mini_lung"</span>, directory <span class="op">=</span> <span class="va">data_dir</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## Load meta_data</span></span>
-<span><span class="va">meta_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>, <span class="st">"cell_labels.csv"</span><span class="op">)</span>,</span>
-<span>                    colClasses <span class="op">=</span> <span class="st">"character"</span><span class="op">)</span> <span class="co"># as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers</span></span>
-<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/row-plus-colnames-generic.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">meta_df</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"cell_ID"</span></span>
-<span></span>
-<span><span class="co">### We use two slices here to speed up</span></span>
-<span><span class="va">slice1_cells</span> <span class="op">&lt;-</span> <span class="va">meta_df</span><span class="op">[</span><span class="va">meta_df</span><span class="op">$</span><span class="va">slice_id</span> <span class="op">==</span> <span class="st">"mouse2_slice229"</span>,<span class="op">]</span><span class="op">$</span><span class="va">cell_ID</span></span>
-<span><span class="va">slice2_cells</span> <span class="op">&lt;-</span> <span class="va">meta_df</span><span class="op">[</span><span class="va">meta_df</span><span class="op">$</span><span class="va">slice_id</span> <span class="op">==</span> <span class="st">"mouse2_slice300"</span>,<span class="op">]</span><span class="op">$</span><span class="va">cell_ID</span></span>
-<span><span class="va">selected_cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">slice1_cells</span>, <span class="va">slice2_cells</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Subset giotto obj by cell ID</span></span>
-<span><span class="va">giotto_slice1_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/subsetGiotto.html" class="external-link">subsetGiotto</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_all_slices_obj</span>,</span>
-<span>                                  cell_ids <span class="op">=</span> <span class="va">slice1_cells</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">giotto_slice2_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/subsetGiotto.html" class="external-link">subsetGiotto</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_all_slices_obj</span>,</span>
-<span>                                  cell_ids <span class="op">=</span> <span class="va">slice2_cells</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Add cell metadata</span></span>
-<span><span class="va">giotto_slice1_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html" class="external-link">addCellMetadata</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_slice1_obj</span>,</span>
-<span>                                     new_metadata <span class="op">=</span> <span class="va">meta_df</span>,</span>
-<span>                                     by_column <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                     column_cell_ID <span class="op">=</span> <span class="st">'cell_ID'</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">giotto_slice2_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html" class="external-link">addCellMetadata</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_slice2_obj</span>,</span>
-<span>                                     new_metadata <span class="op">=</span> <span class="va">meta_df</span>,</span>
-<span>                                     by_column <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                     column_cell_ID <span class="op">=</span> <span class="st">'cell_ID'</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## Cell segmentation. Calculate center (median of vertices) of each cell.</span></span>
-<span><span class="va">segments_1_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>, <span class="st">"segmented_cells_mouse2sample1.csv"</span><span class="op">)</span>, </span>
-<span>                          row.names<span class="op">=</span><span class="fl">1</span>, colClasses <span class="op">=</span> <span class="st">"character"</span><span class="op">)</span> <span class="co"># as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers</span></span>
-<span></span>
-<span><span class="va">segments_2_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_path</span>, <span class="st">"segmented_cells_mouse2sample6.csv"</span><span class="op">)</span>, </span>
-<span>                          row.names<span class="op">=</span><span class="fl">1</span>, colClasses <span class="op">=</span> <span class="st">"character"</span><span class="op">)</span> <span class="co"># as the cell IDs are 30 digit numbers, set the type as character to avoid the limitation of R in handling larger integers</span></span>
-<span></span>
-<span><span class="va">segments_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">segments_1_df</span>, <span class="va">segments_2_df</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">loc.use</span> <span class="op">&lt;-</span> <span class="va">segments_df</span><span class="op">[</span><span class="va">selected_cells</span>,<span class="op">]</span></span>
-<span><span class="va">loc.x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"boundaryX_"</span>,<span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/row-plus-colnames-generic.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">loc.use</span><span class="op">)</span>,value <span class="op">=</span> <span class="cn">T</span><span class="op">)</span></span>
-<span><span class="va">loc.y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"boundaryY_"</span>,<span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/row-plus-colnames-generic.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">loc.use</span><span class="op">)</span>,value <span class="op">=</span> <span class="cn">T</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">centr.x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">loc.use</span><span class="op">[</span>,<span class="va">loc.x</span><span class="op">]</span>,<span class="fl">1</span>,<span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">{</span></span>
-<span>  <span class="va">temp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">x</span>,<span class="kw">function</span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">y</span>,<span class="st">", "</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span> <span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">median</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">temp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">centr.y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">loc.use</span><span class="op">[</span>,<span class="va">loc.y</span><span class="op">]</span>,<span class="fl">1</span>,<span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">{</span></span>
-<span>  <span class="va">temp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">x</span>,<span class="kw">function</span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">y</span>,<span class="st">", "</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span> <span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">median</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">temp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## create spatial locations object</span></span>
-<span><span class="va">spatial_locs_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cell_ID <span class="op">=</span> <span class="va">selected_cells</span>,</span>
-<span>                              sdimx <span class="op">=</span> <span class="va">centr.x</span>,</span>
-<span>                              sdimy <span class="op">=</span> <span class="va">centr.y</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">spatial_locs_slice1_df</span> <span class="op">&lt;-</span> <span class="va">spatial_locs_df</span><span class="op">[</span><span class="va">slice1_cells</span>,<span class="op">]</span></span>
-<span><span class="va">spatial_locs_slice2_df</span> <span class="op">&lt;-</span> <span class="va">spatial_locs_df</span><span class="op">[</span><span class="va">slice2_cells</span>,<span class="op">]</span></span>
-<span></span>
-<span><span class="va">spat_locs_slice1_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/readSpatLocsData.html" class="external-link">readSpatLocsData</a></span><span class="op">(</span>data_list <span class="op">=</span> <span class="va">spatial_locs_slice1_df</span><span class="op">)</span></span>
-<span><span class="va">spat_locs_slice2_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/readSpatLocsData.html" class="external-link">readSpatLocsData</a></span><span class="op">(</span>data_list <span class="op">=</span> <span class="va">spatial_locs_slice2_df</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## add spatial location info</span></span>
-<span><span class="va">giotto_slice1_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/setSpatialLocations.html" class="external-link">setSpatialLocations</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_slice1_obj</span>,</span>
-<span>                                         x <span class="op">=</span> <span class="va">spat_locs_slice1_obj</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">giotto_slice2_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/setSpatialLocations.html" class="external-link">setSpatialLocations</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_slice2_obj</span>,</span>
-<span>                                         x <span class="op">=</span> <span class="va">spat_locs_slice2_obj</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## merge two giotto objects together</span></span>
-<span><span class="va">giotto_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/joinGiottoObjects.html" class="external-link">joinGiottoObjects</a></span><span class="op">(</span>gobject_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">giotto_slice1_obj</span>,</span>
-<span>                                                    <span class="va">giotto_slice2_obj</span><span class="op">)</span>,</span>
-<span>                               gobject_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mouse2_slice229"</span>,</span>
-<span>                                                 <span class="st">"mouse2_slice300"</span><span class="op">)</span>,  <span class="co"># name for each samples</span></span>
-<span>                               join_method <span class="op">=</span> <span class="st">"z_stack"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co">## save giotto obj</span></span>
-<span><span class="co"># saveGiotto</span></span>
-<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span>gobject <span class="op">=</span> <span class="va">giotto_obj</span>, foldername <span class="op">=</span> <span class="st">"gobject"</span>, dir<span class="op">=</span><span class="va">results_folder</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject</a></span><span class="op">(</span><span class="va">xen_dir</span>,</span>
+<span>    load_transcripts <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    load_expression <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    load_cellmeta <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    load_images <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    instructions <span class="op">=</span> <span class="va">instructions</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level4" number="5.1.2">
-<h4 id="option-2">
-<span class="header-section-number">5.1.2</span> Option 2<a class="anchor" aria-label="anchor" href="#option-2"></a>
-</h4>
-<p>If you facing network issue when downloading the raw dataset. Please
-download the processing giotto obj from <a href="https://zenodo.org/records/13713948" class="external-link">Zenodo</a>, unzip and move it
-to <code>results</code> folder.</p>
+<div class="section level2" number="6">
+<h2 id="cell-types">
+<span class="header-section-number">6</span> Cell types<a class="anchor" aria-label="anchor" href="#cell-types"></a>
+</h2>
+<p>ONTraC needs a cell type for every cell. Here they come from Leiden
+clusters of the expression data, named by their marker genes. The panel
+is targeted, so all genes are used for PCA rather than a selection of
+variable ones.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giotto-suite.github.io/GiottoConnect/" class="external-link">GiottoConnect</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addStatistics.html">addStatistics</a></span><span class="op">(</span><span class="va">g</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterGiotto.html">filterGiotto</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    expression_threshold <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    feat_det_in_min_cells <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>    min_det_feats_per_cell <span class="op">=</span> <span class="fl">10</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normalizeGiotto.html">normalizeGiotto</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">giotto_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/loadGiotto.html" class="external-link">loadGiotto</a></span><span class="op">(</span>path_to_folder <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">results_folder</span>, <span class="st">"gobject"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runPCA.html">runPCA</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="cn">NULL</span>, ncp <span class="op">=</span> <span class="fl">30</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createNearestNetwork.html" class="external-link">createNearestNetwork</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"kNN"</span>,</span>
+<span>    dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span>,</span>
+<span>    k <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runUMAP.html">runUMAP</a></span><span class="op">(</span><span class="va">g</span>, dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span>, n_neighbors <span class="op">=</span> <span class="fl">30</span>, min_dist <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/doLeidenCluster.html">doLeidenCluster</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    nn_network_to_use <span class="op">=</span> <span class="st">"kNN"</span>,</span>
+<span>    network_name <span class="op">=</span> <span class="st">"kNN.pca"</span>,</span>
+<span>    resolution <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>    n_iterations <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>    objective_function <span class="op">=</span> <span class="st">"modularity"</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>
+Feature type:  rna 
+Number of cells removed:  391  out of  7655 
+Number of feats removed:  4  out of  377</code></pre>
+<p>The top eight markers of each cluster:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findMarkers_one_vs_all.html">findMarkers_one_vs_all</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    method <span class="op">=</span> <span class="st">"scran"</span>,</span>
+<span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
+<span>    min_feats <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">markers</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>top <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">feats</span>, <span class="fl">8</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">cluster</span><span class="op">]</span></span></code></pre></div>
+<pre><code>    cluster                                                            top
+     &lt;char&gt;                                                         &lt;char&gt;
+ 1:       1 SNTN, C1orf194, CYP4B1, C20orf85, TSPAN19, DNAAF1, CLIC6, TMC5
+ 2:       2               TRAC, IL7R, CXCR4, PTPRC, CD3E, CCL5, CD2, CYTIP
+ 3:       3           KIT, CPA3, IL1RL1, MS4A2, SLC18A2, GATA2, VWA5A, LIF
+ 4:       4           MALL, CYP2B6, CAPN8, TCIM, EPCAM, TFPI, GPRC5A, KRT7
+ 5:       5          MS4A6A, MRC1, CD163, MS4A4A, AIF1, IGSF6, CD14, MPEG1
+ 6:       6         LTBP2, PDGFRA, FBLN1, PTGDS, FBN1, INMT, PDGFRB, PMP22
+ 7:       7           MS4A1, CXCR4, BANK1, CD79A, PTPRC, CD19, IRF8, CYTIP
+ 8:       8   MZB1, TENT5C, SLAMF7, PECAM1, FKBP11, PRDM1, TNFRSF17, CD79A
+ 9:       9        VWF, PECAM1, CAVIN1, ADGRL4, CD93, MMRN1, CLEC14A, CD34
+10:      10          MYH11, ACTA2, MYLK, ADAMTS1, CNN1, DES, KCNMA1, ACTG2</code></pre>
+<p><em>Leiden cluster numbers can change between package versions. Check
+the markers before reusing this mapping on your own run.</em></p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cell_types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"1"</span>  <span class="op">=</span> <span class="st">"Ciliated epithelium"</span>, <span class="co"># SNTN, C1orf194, CYP4B1</span></span>
+<span>    <span class="st">"2"</span>  <span class="op">=</span> <span class="st">"T cell"</span>,              <span class="co"># TRAC, IL7R, CD3E</span></span>
+<span>    <span class="st">"3"</span>  <span class="op">=</span> <span class="st">"Mast cell"</span>,           <span class="co"># KIT, CPA3, MS4A2</span></span>
+<span>    <span class="st">"4"</span>  <span class="op">=</span> <span class="st">"Epithelial / tumour"</span>, <span class="co"># EPCAM, KRT7, GPRC5A</span></span>
+<span>    <span class="st">"5"</span>  <span class="op">=</span> <span class="st">"Macrophage"</span>,          <span class="co"># MRC1, CD163, CD14</span></span>
+<span>    <span class="st">"6"</span>  <span class="op">=</span> <span class="st">"Fibroblast"</span>,          <span class="co"># PDGFRA, FBLN1, FBN1</span></span>
+<span>    <span class="st">"7"</span>  <span class="op">=</span> <span class="st">"B cell"</span>,              <span class="co"># MS4A1, CD79A, CD19</span></span>
+<span>    <span class="st">"8"</span>  <span class="op">=</span> <span class="st">"Plasma cell"</span>,         <span class="co"># MZB1, SLAMF7, TNFRSF17</span></span>
+<span>    <span class="st">"9"</span>  <span class="op">=</span> <span class="st">"Endothelial"</span>,         <span class="co"># VWF, PECAM1, CD34</span></span>
+<span>    <span class="st">"10"</span> <span class="op">=</span> <span class="st">"Smooth muscle"</span>        <span class="co"># MYH11, ACTA2, DES</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/annotateGiotto.html" class="external-link">annotateGiotto</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    annotation_vector <span class="op">=</span> <span class="va">cell_types</span>,</span>
+<span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
+<span>    name <span class="op">=</span> <span class="st">"cell_type"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    cell_color <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
+<span>    point_size <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    point_border_stroke <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"1_cell_types"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/02_cell-types.png" alt="" width="100%"></p>
 </div>
-</div>
-<div class="section level3" number="5.2">
-<h3 id="spatial-distribution-of-cell-type">
-<span class="header-section-number">5.2</span> Spatial distribution
-of cell type<a class="anchor" aria-label="anchor" href="#spatial-distribution-of-cell-type"></a>
-</h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
-<span>           group_by <span class="op">=</span> <span class="st">"slice_id"</span>,</span>
-<span>           cell_color <span class="op">=</span> <span class="st">"subclass"</span>,</span>
-<span>           point_size <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>           point_border_stroke <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>           legend_text <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/ontrac/1-spatialCellTypeDis.png" alt="" width="100%" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level3" number="5.3">
-<h3 id="run-ontrac">
-<span class="header-section-number">5.3</span> Run ONTraC<a class="anchor" aria-label="anchor" href="#run-ontrac"></a>
-</h3>
+<div class="section level2" number="7">
+<h2 id="run-ontrac">
+<span class="header-section-number">7</span> Run ONTraC<a class="anchor" aria-label="anchor" href="#run-ontrac"></a>
+</h2>
 <p><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC()</a></code> builds ONTraC’s input from the cell types
 and spatial locations, runs it, and stores the results in the object.
-<code>sample_column</code> keeps the two slices apart. To run on an
-NVIDIA GPU, use <code>ontracParam(device = "cuda")</code>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">giotto_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
-<span>    cell_type <span class="op">=</span> <span class="st">"subclass"</span>,</span>
-<span>    sample_column <span class="op">=</span> <span class="st">"list_ID"</span>,</span>
+With several samples, <code>sample_column</code> keeps them apart. To
+run on an NVIDIA GPU, use <code>ontracParam(device = "cuda")</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    cell_type <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    param <span class="op">=</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/ontracParam.html" class="external-link">ontracParam</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">6L</span>, seed <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>It adds:</p>
@@ -514,131 +501,234 @@ likely niche cluster, ordered by NT score);</li>
 <li>a spatial enrichment <code>ontrac</code> with each cell’s niche
 cluster probabilities.</li>
 </ul>
-<p>If you use ONTraC, please cite <a href="https://github.com/gyuanlab/ONTraC" class="external-link">Wang et al. 2025</a>.</p>
+<p>If you use ONTraC, please cite <a href="https://doi.org/10.1186/s13059-025-03588-5" class="external-link">Wang et
+al. 2025</a>.</p>
 </div>
-</div>
-<div class="section level2" number="6">
+<div class="section level2" number="8">
 <h2 id="visualization">
-<span class="header-section-number">6</span> Visualization<a class="anchor" aria-label="anchor" href="#visualization"></a>
+<span class="header-section-number">8</span> Visualization<a class="anchor" aria-label="anchor" href="#visualization"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">niche_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">giotto_obj</span><span class="op">)</span><span class="op">$</span><span class="va">ontrac_niche_cluster</span><span class="op">)</span></span></code></pre></div>
-<div class="section level3" number="6.1">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">niche_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">$</span><span class="va">ontrac_niche_cluster</span><span class="op">)</span></span>
+<span><span class="va">niche_clusters</span></span></code></pre></div>
+<pre><code>[1] "NicheCluster_3" "NicheCluster_0" "NicheCluster_5" "NicheCluster_1" "NicheCluster_2"
+[6] "NicheCluster_4"</code></pre>
+<div class="section level3" number="8.1">
 <h3 id="niche-cluster-probability">
-<span class="header-section-number">6.1</span> Niche cluster
+<span class="header-section-number">8.1</span> Niche cluster
 probability<a class="anchor" aria-label="anchor" href="#niche-cluster-probability"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    spat_enr_names <span class="op">=</span> <span class="st">"ontrac"</span>,</span>
 <span>    cell_annotation_values <span class="op">=</span> <span class="va">niche_clusters</span>,</span>
 <span>    gradient_limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>    point_size <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>    cow_n_col <span class="op">=</span> <span class="fl">3</span></span>
+<span>    point_size <span class="op">=</span> <span class="fl">0.3</span>,</span>
+<span>    cow_n_col <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"2_niche_prob"</span>, base_width <span class="op">=</span> <span class="fl">8</span>, base_height <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/03_niche-prob.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="6.2">
+<div class="section level3" number="8.2">
 <h3 id="niche-cluster-of-each-cell">
-<span class="header-section-number">6.2</span> Niche cluster of each
+<span class="header-section-number">8.2</span> Niche cluster of each
 cell<a class="anchor" aria-label="anchor" href="#niche-cluster-of-each-cell"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
-<span>    group_by <span class="op">=</span> <span class="st">"list_ID"</span>,</span>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    cell_color <span class="op">=</span> <span class="st">"ontrac_niche_cluster"</span>,</span>
-<span>    point_size <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    point_border_stroke <span class="op">=</span> <span class="cn">NA</span></span>
+<span>    point_size <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    point_border_stroke <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"3_niche_cluster"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/04_niche-cluster.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="6.3">
+<div class="section level3" number="8.3">
 <h3 id="niche-cluster-connectivity">
-<span class="header-section-number">6.3</span> Niche cluster
+<span class="header-section-number">8.3</span> Niche cluster
 connectivity<a class="anchor" aria-label="anchor" href="#niche-cluster-connectivity"></a>
 </h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html" class="external-link">plotONTraCConnectivity</a></span><span class="op">(</span><span class="va">giotto_obj</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html" class="external-link">plotONTraCConnectivity</a></span><span class="op">(</span><span class="va">g</span>, save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"4_connectivity"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/05_connectivity.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="6.4">
+<div class="section level3" number="8.4">
 <h3 id="nt-niche-trajectory-score">
-<span class="header-section-number">6.4</span> NT (niche trajectory)
+<span class="header-section-number">8.4</span> NT (niche trajectory)
 score<a class="anchor" aria-label="anchor" href="#nt-niche-trajectory-score"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
-<span>    group_by <span class="op">=</span> <span class="st">"list_ID"</span>,</span>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    cell_color <span class="op">=</span> <span class="st">"ontrac_NTScore"</span>,</span>
 <span>    color_as_factor <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>    cell_color_gradient <span class="op">=</span> <span class="st">"turbo"</span>,</span>
-<span>    point_size <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    point_border_stroke <span class="op">=</span> <span class="cn">NA</span></span>
+<span>    point_size <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    point_border_stroke <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"5_nt_score"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html" class="external-link">ridgePlot</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
+<p><img src="images/ontrac/06_nt-score.png" alt="" width="100%"></p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html" class="external-link">ridgePlot</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    feats <span class="op">=</span> <span class="st">"ontrac_NTScore"</span>,</span>
-<span>    group_by <span class="op">=</span> <span class="st">"subclass"</span>,</span>
-<span>    group_order <span class="op">=</span> <span class="st">"median"</span></span>
+<span>    group_by <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
+<span>    group_order <span class="op">=</span> <span class="st">"median"</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"6_nt_score_ridge"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/07_nt-score-ridge.png" alt="" width="100%"></p>
 </div>
-<div class="section level3" number="6.5">
+<div class="section level3" number="8.5">
 <h3 id="cell-type-composition-of-the-niche-clusters">
-<span class="header-section-number">6.5</span> Cell type composition
+<span class="header-section-number">8.5</span> Cell type composition
 of the niche clusters<a class="anchor" aria-label="anchor" href="#cell-type-composition-of-the-niche-clusters"></a>
 </h3>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html" class="external-link">plotLabelComposition</a></span><span class="op">(</span><span class="va">giotto_obj</span>,</span>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html" class="external-link">plotLabelComposition</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    groups <span class="op">=</span> <span class="st">"ontrac_niche_cluster"</span>,</span>
-<span>    labels <span class="op">=</span> <span class="st">"subclass"</span></span>
+<span>    labels <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
+<span>    save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>save_name <span class="op">=</span> <span class="st">"7_composition"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/ontrac/08_composition.png" alt="" width="100%"></p>
 </div>
 </div>
-<div class="section level2" number="7">
-<h2 id="session-info">
-<span class="header-section-number">7</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+<div class="section level2" number="9">
+<h2 id="further-reading">
+<span class="header-section-number">9</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<ul>
+<li>
+<a href="spatial_genes.html">Detection of spatially variable
+genes</a> uses a smaller crop of the same lung sample to find spatially
+variable genes and co-expression modules.</li>
+<li>
+<a href="extending_giotto.html">Adding methods and tools</a> shows
+how <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC()</a></code> is built on top of Giotto, as a pattern for
+wrapping other tools.</li>
+<li>
+<a href="python.html">Python in Giotto Suite</a> explains where
+ONTraC’s Python environment lives and how to use your own.</li>
+</ul>
+</div>
+<div class="section level2" number="10">
+<h2 id="run-time-and-memory">
+<span class="header-section-number">10</span> Run time and
+memory<a class="anchor" aria-label="anchor" href="#run-time-and-memory"></a>
+</h2>
+<p>How long each section took and the most memory it used, on the
+computer that built this page, an Apple M4 Max with 16 cores and 128 GB
+of memory. No parallel workers are needed. Memory is what macOS counts
+for the R session and the Python process ONTraC runs in, sampled once a
+second; each value is the highest during that section.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Section</th>
+<th align="right">Time</th>
+<th align="right">Memory</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Setup</td>
+<td align="right">4 s</td>
+<td align="right">1.1 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Read the data</td>
+<td align="right">1 s</td>
+<td align="right">1.3 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Cell types</td>
+<td align="right">4 s</td>
+<td align="right">1.7 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Run ONTraC</td>
+<td align="right">52 s</td>
+<td align="right">2.9 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Visualization</td>
+<td align="right">3 s</td>
+<td align="right">1.4 GB</td>
+</tr>
+</tbody>
+</table>
+<p>Downloading the 208 MB crop is not included: it took 17 minutes from
+Zenodo here, and depends on your connection. The first
+<code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">runONTraC()</a></code> also installs ONTraC’s Python environment once,
+which adds a few minutes.</p>
+</div>
+<div class="section level2" number="11">
+<h2 id="session-info">
+<span class="header-section-number">11</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+</h2>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># R version 4.4.0 (2024-04-24)</span></span>
-<span><span class="co"># Platform: aarch64-apple-darwin20</span></span>
-<span><span class="co"># Running under: macOS Ventura 13.6.6</span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># Matrix products: default</span></span>
-<span><span class="co"># BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib </span></span>
-<span><span class="co"># LAPACK: /Library/Frameworks/R.framework/Versions/4.4-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.0</span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># locale:</span></span>
-<span><span class="co"># [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8</span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># time zone: America/New_York</span></span>
-<span><span class="co"># tzcode source: internal</span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># attached base packages:</span></span>
-<span><span class="co"># [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># other attached packages:</span></span>
-<span><span class="co"># [1] ggraph_2.2.1.9000 ggplot2_3.5.1     Giotto_4.1.3      GiottoClass_0.4.0</span></span>
-<span><span class="co"># </span></span>
-<span><span class="co"># loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#  [1] gtable_0.3.5        xfun_0.44           htmlwidgets_1.6.4   ggrepel_0.9.5      </span></span>
-<span><span class="co">#  [5] lattice_0.22-6      vctrs_0.6.5         tools_4.4.0         generics_0.1.3     </span></span>
-<span><span class="co">#  [9] parallel_4.4.0      tibble_3.2.1        fansi_1.0.6         colorRamp2_0.1.0   </span></span>
-<span><span class="co"># [13] pkgconfig_2.0.3     R.oo_1.26.0         Matrix_1.7-0        data.table_1.15.4  </span></span>
-<span><span class="co"># [17] checkmate_2.3.2     RColorBrewer_1.1-3  lifecycle_1.0.4     compiler_4.4.0     </span></span>
-<span><span class="co"># [21] farver_2.1.2        deldir_2.0-4        GiottoUtils_0.1.12  munsell_0.5.1      </span></span>
-<span><span class="co"># [25] ggforce_0.4.2       terra_1.7-78        graphlayouts_1.1.1  codetools_0.2-20   </span></span>
-<span><span class="co"># [29] scattermore_1.2     htmltools_0.5.8.1   yaml_2.3.8          lazyeval_0.2.2     </span></span>
-<span><span class="co"># [33] plotly_4.10.4       pillar_1.9.0        tidyr_1.3.1         MASS_7.3-60.2      </span></span>
-<span><span class="co"># [37] R.utils_2.12.3      cachem_1.1.0        dbscan_1.2-0        viridis_0.6.5      </span></span>
-<span><span class="co"># [41] magick_2.8.4        gtools_3.9.5        tidyselect_1.2.1    digest_0.6.35      </span></span>
-<span><span class="co"># [45] dplyr_1.1.4         purrr_1.0.2         labeling_0.4.3      polyclip_1.10-6    </span></span>
-<span><span class="co"># [49] cowplot_1.1.3       fastmap_1.2.0       grid_4.4.0          colorspace_2.1-0   </span></span>
-<span><span class="co"># [53] cli_3.6.3           magrittr_2.0.3      tidygraph_1.3.1     utf8_1.2.4         </span></span>
-<span><span class="co"># [57] withr_3.0.1         scales_1.3.0        backports_1.5.0     sp_2.1-4           </span></span>
-<span><span class="co"># [61] rmarkdown_2.27      httr_1.4.7          matrixStats_1.3.0   igraph_2.0.3       </span></span>
-<span><span class="co"># [65] gridExtra_2.3       reticulate_1.38.0   GiottoVisuals_0.2.5 png_0.1-8          </span></span>
-<span><span class="co"># [69] R.methodsS3_1.8.2   memoise_2.0.1       evaluate_0.24.0     knitr_1.47         </span></span>
-<span><span class="co"># [73] viridisLite_0.4.2   rlang_1.1.4         Rcpp_1.0.13         glue_1.7.0         </span></span>
-<span><span class="co"># [77] tweenr_2.0.3        rstudioapi_0.16.0   jsonlite_1.8.8      R6_2.5.1    </span></span></code></pre></div>
+<pre><code>R version 4.5.3 (2026-03-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS Tahoe 26.7.3
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: America/New_York
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] GiottoData_0.3.8     GiottoConnect_0.1.0  GiottoVisuals_0.2.16 Giotto_4.3.7        
+[5] GiottoClass_0.8.0   
+
+loaded via a namespace (and not attached):
+  [1] RColorBrewer_1.1-3          ggdendro_0.2.0              jsonlite_2.0.0             
+  [4] magrittr_2.0.4              magick_2.9.1                farver_2.1.2               
+  [7] rmarkdown_2.31              ragg_1.5.2                  vctrs_0.7.2                
+ [10] memoise_2.0.1               GiottoUtils_0.2.12          terra_1.9-11               
+ [13] htmltools_0.5.9             S4Arrays_1.10.1             BiocNeighbors_2.4.0        
+ [16] SparseArray_1.10.9          sass_0.4.10                 bslib_0.10.0               
+ [19] htmlwidgets_1.6.4           plotly_4.12.0               cachem_1.1.0               
+ [22] igraph_2.2.2                lifecycle_1.0.5             pkgconfig_2.0.3            
+ [25] rsvd_1.0.5                  Matrix_1.7-5                R6_2.6.1                   
+ [28] fastmap_1.2.0               MatrixGenerics_1.22.0       digest_0.6.39              
+ [31] colorspace_2.1-2            S4Vectors_0.48.0            ps_1.9.1                   
+ [34] dqrng_0.4.1                 RSpectra_0.16-2             irlba_2.3.7                
+ [37] textshaping_1.0.5           GenomicRanges_1.62.1        beachmat_2.26.0            
+ [40] labeling_0.4.3              progressr_0.18.0            httr_1.4.8                 
+ [43] polyclip_1.10-7             abind_1.4-8                 compiler_4.5.3             
+ [46] bit64_4.6.0-1               withr_3.0.2                 S7_0.2.1                   
+ [49] backports_1.5.0             BiocParallel_1.44.0         viridis_0.6.5              
+ [52] ggforce_0.5.0               R.utils_2.13.0              MASS_7.3-65                
+ [55] DelayedArray_0.36.0         rjson_0.2.23                bluster_1.20.0             
+ [58] gtools_3.9.5                tools_4.5.3                 otel_0.2.0                 
+ [61] R.oo_1.27.1                 glue_1.8.0                  callr_3.7.6                
+ [64] dbscan_1.2.4                grid_4.5.3                  checkmate_2.3.4            
+ [67] cluster_2.1.8.2             generics_0.1.4              gtable_0.3.6               
+ [70] R.methodsS3_1.8.2           tidyr_1.3.2                 data.table_1.18.2.1        
+ [73] BiocSingular_1.26.1         tidygraph_1.3.1             ScaledMatrix_1.18.0        
+ [76] metapod_1.18.0              XVector_0.50.0              BiocGenerics_0.56.0        
+ [79] ggrepel_0.9.8               pillar_1.11.1               limma_3.66.0               
+ [82] dplyr_1.2.0                 tweenr_2.0.3                lattice_0.22-9             
+ [85] bit_4.6.0                   tidyselect_1.2.1            SingleCellExperiment_1.32.0
+ [88] locfit_1.5-9.12             scuttle_1.20.0              knitr_1.51                 
+ [91] gridExtra_2.3               IRanges_2.44.0              Seqinfo_1.0.0              
+ [94] edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2            
+ [97] stats4_4.5.3                xfun_0.57                   graphlayouts_1.2.3         
+[100] Biobase_2.70.0              statmod_1.5.2               matrixStats_1.5.0          
+[103] lazyeval_0.2.2              yaml_2.3.12                 evaluate_1.0.5             
+[106] codetools_0.2-20            ggraph_2.2.2                tibble_3.3.1               
+[109] colorRamp2_0.1.0            cli_3.6.5                   uwot_0.2.4                 
+[112] arrow_23.0.1.2              reticulate_1.45.0           systemfonts_1.3.2          
+[115] processx_3.8.6              jquerylib_0.1.4             dichromat_2.0-0.1          
+[118] Rcpp_1.1.1                  png_0.1-9                   parallel_4.5.3             
+[121] ggplot2_4.0.2               assertthat_0.2.1            scran_1.38.1               
+[124] SpatialExperiment_1.20.0    viridisLite_0.4.3           ggridges_0.5.7             
+[127] scales_1.4.0                purrr_1.2.1                 rlang_1.3.0                
+[130] cowplot_1.2.0</code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

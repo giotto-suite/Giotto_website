@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title> • Giotto</title>
+<title>Giotto Suite ecosystem • Giotto</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
@@ -13,7 +13,7 @@
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="">
+<meta property="og:title" content="Giotto Suite ecosystem">
 <meta name="robots" content="noindex">
 <!-- Global site tag (gtag.js) - Google Analytics --><script async src="https://www.googletagmanager.com/gtag/js?id=G-2V1K0KPLJC"></script><script>
   window.dataLayer = window.dataLayer || [];
@@ -80,7 +80,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.7</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -254,7 +254,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1></h1>
+      <h1>Giotto Suite ecosystem</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/giotto-suite/Giotto/blob/dev/vignettes/ecosystem.Rmd" class="external-link"><code>vignettes/ecosystem.Rmd</code></a></small>
@@ -263,103 +263,260 @@
 
     
     
-<p><img src="images/ecosystem/modules.png" alt="" width="100%" style="display: block; margin: auto;"></p>
-<p>Giotto Suite is a set of packages built to effectively represent and
-analyze spatial-omics data. The modular nature of these packages make it
-easy to extend and further build upon the ecosystem. This page
-introduces each of the modules and outlines their purposes.</p>
-<p>All modules on this page install together with the two commands on
-the <a href="installation.html">Installation</a> page.</p>
+<p>Giotto Suite is a set of R packages for representing and analyzing
+spatial omics data. Each package has one job, so the suite can be
+extended without changing its core. This page introduces each package
+and what it is for.</p>
+<div class="eco">
+<div class="eco-layer">
+<div class="eco-label">
+Analysis
+</div>
+<div class="eco-row">
+<p><a class="eco-pkg eco-core" href="#giotto"><strong>Giotto</strong><span>readers
+and analysis workflows</span></a>
+<a class="eco-pkg" href="#giottolens"><strong>GiottoLens</strong><span>interactive
+viewer</span></a></p>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">
+Core tools
+</div>
+<div class="eco-row">
+<p><a class="eco-pkg eco-core" href="#giottoutils"><strong>GiottoUtils</strong><span>shared
+utilities and installer</span></a>
+<a class="eco-pkg eco-core" href="#giottoclass"><strong>GiottoClass</strong><span>the
+giotto object</span></a>
+<a class="eco-pkg eco-core" href="#giottovisuals"><strong>GiottoVisuals</strong><span>plotting</span></a></p>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">
+Scalability
+</div>
+<div class="eco-row">
+<p><a class="eco-pkg" href="#giottodisk"><strong>GiottoDisk</strong><span>larger-than-memory
+data</span></a>
+<a class="eco-pkg" href="#compiled-backends"><strong>GiottoKernels</strong><span>compiled
+kernels</span></a>
+<a class="eco-pkg" href="#compiled-backends"><strong>GiottoIngest</strong><span>fast
+import</span></a></p>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">
+Downstream analysis
+</div>
+<div class="eco-row">
+<p><a class="eco-pkg" href="#downstream-analysis"><strong>spatialDWLS</strong><span>deconvolution</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>spatialHMRF</strong><span>spatial
+domains</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>smotif</strong><span>spatial
+motifs</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>edgeICG</strong><span>interaction
+changed genes</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>lrmap</strong><span>ligand-receptor
+co-location</span></a></p>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">
+Data and interoperability
+</div>
+<div class="eco-row">
+<p><a class="eco-pkg" href="#giottodata"><strong>GiottoData</strong><span>example
+datasets</span></a>
+<a class="eco-pkg" href="#giottoconnect"><strong>GiottoConnect</strong><span>other
+ecosystems and external tools</span></a></p>
+</div>
+</div>
+<p class="eco-legend">
+<span class="eco-swatch"></span> core packages, always installed
+</p>
+</div>
+<p>The <code>disk_full</code> install on the <a href="installation.html">Installation</a> page installs every package on
+this page except spatialHMRF, lrmap and the <a href="#experimental-packages">experimental packages</a>.</p>
 <div class="section level2">
-<h2 id="core-modules">Core modules<a class="anchor" aria-label="anchor" href="#core-modules"></a>
+<h2 id="analysis">Analysis<a class="anchor" aria-label="anchor" href="#analysis"></a>
 </h2>
-<p>Giotto Suite’s core modules are all installed by default. They do not
-usually need to be installed independently, unless a specific version is
-needed or trying out the modules’s <code>dev</code> branch.</p>
+<div class="section level3">
+<h3 id="giotto">Giotto<a class="anchor" aria-label="anchor" href="#giotto"></a>
+</h3>
+<p><a href="https://giotto-suite.github.io/Giotto_website/" class="external-link">Giotto</a>
+is the analysis package built on the others. It contains the readers for
+each technology and the analysis workflows: quality control,
+normalization, dimension reduction, clustering, spatial genes, spatial
+domains, cell type enrichment and deconvolution, and cell-cell
+interactions. Loading Giotto also loads the core tools below.</p>
+</div>
+<div class="section level3">
+<h3 id="giottolens">GiottoLens<a class="anchor" aria-label="anchor" href="#giottolens"></a>
+</h3>
+<p><a href="https://github.com/giotto-suite/GiottoLens" class="external-link">GiottoLens</a>
+is an interactive viewer for GiottoDisk-backed data. It shows every cell
+and transcript at full resolution in linked panels and talks to the R
+session in both directions: selections in the viewer come back to R, and
+R can drive the viewer. See the <a href="giottolens.html">GiottoLens
+tutorial</a>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="core-tools">Core tools<a class="anchor" aria-label="anchor" href="#core-tools"></a>
+</h2>
+<p>The core tools are always installed and loaded together with Giotto.
+You only install one of them separately to test a specific version or
+its <code>dev</code> branch.</p>
 <div class="section level3">
 <h3 id="giottoutils">GiottoUtils<a class="anchor" aria-label="anchor" href="#giottoutils"></a>
 </h3>
 <p><a href="https://giotto-suite.github.io/GiottoUtils/" class="external-link">GiottoUtils</a>
-exports functionalities that are called internally by many of the other
-packages in the Giotto ecosystem. These range from things such as
-commonly used imports to pretty prints. Users should not need to
-directly interact with this package.</p>
+provides the functions the other packages share internally, such as
+messages, argument checks and data wrangling helpers. It also contains
+<code>suite_install()</code>, which installs the suite. Otherwise you do
+not need to use it directly.</p>
 </div>
 <div class="section level3">
 <h3 id="giottoclass">GiottoClass<a class="anchor" aria-label="anchor" href="#giottoclass"></a>
 </h3>
 <p><a href="https://giotto-suite.github.io/GiottoClass/" class="external-link">GiottoClass</a>
-contains the <code>giotto</code> object and subobject class definitions
-and frameworks. Functionalities relating to data ingestion, basic object
-creation, data access within the Giotto object, and spatial operations
-are all found here. This package is depended upon by Giotto and all its
-functions are available when Giotto is loaded. Applications of this
-framework and convenience functions for loading specific technologies
-are found in the Giotto package.</p>
+defines the <code>giotto</code> object and its subobjects: expression,
+spatial locations, polygons, transcripts, images, networks and more. It
+contains object creation, data access and spatial operations such as
+aggregating transcripts into cells.</p>
 </div>
 <div class="section level3">
 <h3 id="giottovisuals">GiottoVisuals<a class="anchor" aria-label="anchor" href="#giottovisuals"></a>
 </h3>
 <p><a href="https://giotto-suite.github.io/GiottoVisuals/" class="external-link">GiottoVisuals</a>
-contains the main visualization functions for Giotto Suite. These
-consist mainly of dimension reduction and spatial plots at both the
-aggreagated and subcellular level that are designed to work with the
-<code>giotto</code> class. Also found here are color scale helpers and
-plot output handlers.</p>
-</div>
-<div class="section level3">
-<h3 id="giotto">Giotto<a class="anchor" aria-label="anchor" href="#giotto"></a>
-</h3>
-<p><a href="https://giotto-suite.github.io/Giotto_website/" class="external-link">Giotto</a>
-is the umbrella spatial-omics analysis toolbox built on top of the
-modules. Here you can find functionalities such as data processing,
-integration, spatial analyses, dimension reduction and clustering.</p>
-<p><br><br></p>
+contains the plotting functions: spatial, dimension reduction and
+expression plots, at both the cell and the transcript level, together
+with color scales and plot saving.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="add-on-modules">Add-on modules<a class="anchor" aria-label="anchor" href="#add-on-modules"></a>
+<h2 id="scalability">Scalability<a class="anchor" aria-label="anchor" href="#scalability"></a>
 </h2>
-</div>
-<div class="section level2">
-<h2 id="giottodata">GiottoData<a class="anchor" aria-label="anchor" href="#giottodata"></a>
-</h2>
-<p><a href="https://giotto-suite.github.io/GiottoData/" class="external-link">GiottoData</a>
-provides example mini <code>giotto</code> objects and subobjects created
-from different technologies for testing Giotto Suite’s capabilities
-rapidly and streamlining the tutorial experience. It also provides
-functions for easy download and import of publicly available datasets,
-either curated for Giotto, or available through <a href="https://gene.ai.tencent.com/SpatialOmics/" class="external-link">SODB</a>.</p>
-<p>The scripts used to create both the mini giotto objects and mini
-objects are available in the repository so that we may extend and/or
-improve them and that you may utilize them for your own purposes!</p>
 <div class="section level3">
 <h3 id="giottodisk">GiottoDisk<a class="anchor" aria-label="anchor" href="#giottodisk"></a>
 </h3>
 <p><a href="https://giotto-suite.github.io/GiottoDisk/" class="external-link">GiottoDisk</a>
-keeps datasets larger than memory on disk, from import to analysis:
-expression, polygons and transcripts are stored in a project folder and
+keeps datasets larger than memory on disk, from import to analysis.
+Expression, polygons and transcripts are stored in a project folder and
 read in chunks, while the <code>giotto</code> object and the analysis
-functions stay the same.</p>
+functions stay the same. On <a href="datasets.html">Browse datasets</a>,
+filter on GiottoDisk for the tutorials that run full slides this
+way.</p>
+</div>
+<div class="section level3">
+<h3 id="compiled-backends">Compiled backends<a class="anchor" aria-label="anchor" href="#compiled-backends"></a>
+</h3>
+<p>Optional Rust backends make some steps faster. Nothing requires them:
+every step has an R implementation, and installing a backend changes
+speed, not results.</p>
+<ul>
+<li>
+<a href="https://github.com/giotto-suite/GiottoKernels" class="external-link">GiottoKernels</a>
+holds the inner loops of compute-heavy steps.</li>
+<li>
+<a href="https://github.com/giotto-suite/GiottoIngest" class="external-link">GiottoIngest</a>
+speeds up importing vendor output into GiottoDisk.</li>
+<li>
+<a href="https://github.com/drieslab/cosmxscan" class="external-link">cosmxscan</a> reads
+CosMx count matrices quickly.</li>
+</ul>
+</div>
+</div>
+<div class="section level2">
+<h2 id="downstream-analysis">Downstream analysis<a class="anchor" aria-label="anchor" href="#downstream-analysis"></a>
+</h2>
+<p>Some analysis methods live in their own packages, so they can be
+developed and cited on their own. You call them through Giotto functions
+and do not need to load them yourself.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Package</th>
+<th>Method</th>
+<th>Giotto function</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://drieslab.github.io/spatialDWLS/" class="external-link">spatialDWLS</a></td>
+<td>cell type deconvolution</td>
+<td><code><a href="../reference/runDWLSDeconv.html">runDWLSDeconv()</a></code></td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/drieslab/spatialHMRF" class="external-link">spatialHMRF</a></td>
+<td>spatial domains with a hidden Markov random field</td>
+<td><code><a href="../reference/runHMRF.html">runHMRF()</a></code></td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/drieslab/smotif" class="external-link">smotif</a></td>
+<td>cell proximity and spatial motifs</td>
+<td><code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code></td>
+</tr>
+<tr class="even">
+<td><a href="https://github.com/drieslab/edgeicg" class="external-link">edgeicg</a></td>
+<td>interaction changed genes (edgeICG)</td>
+<td><code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code></td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/drieslab/lrmap" class="external-link">lrmap</a></td>
+<td>ligand-receptor co-location between cell types (in development)</td>
+<td><code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>spatialHMRF and lrmap are not part of the <code>disk_full</code>
+install yet. Install them with
+<code>pak::pak("drieslab/spatialHMRF")</code> and
+<code>pak::pak("drieslab/lrmap")</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="data-and-interoperability">Data and interoperability<a class="anchor" aria-label="anchor" href="#data-and-interoperability"></a>
+</h2>
+<div class="section level3">
+<h3 id="giottodata">GiottoData<a class="anchor" aria-label="anchor" href="#giottodata"></a>
+</h3>
+<p><a href="https://giotto-suite.github.io/GiottoData/" class="external-link">GiottoData</a>
+provides small example <code>giotto</code> objects from different
+technologies, used throughout the tutorials to try each step in seconds.
+It also downloads larger public datasets, either curated for Giotto or
+from <a href="https://gene.ai.tencent.com/SpatialOmics/" class="external-link">SODB</a>. The
+scripts that built the mini objects are in the repository, so you can
+reuse them.</p>
 </div>
 <div class="section level3">
 <h3 id="giottoconnect">GiottoConnect<a class="anchor" aria-label="anchor" href="#giottoconnect"></a>
 </h3>
 <p><a href="https://giotto-suite.github.io/GiottoConnect/" class="external-link">GiottoConnect</a>
-connects Giotto with other ecosystems and tools: it converts Seurat,
+connects Giotto with other ecosystems and tools. It converts Seurat,
 AnnData (<code>.h5ad</code>) and SpatialExperiment objects to and from
-Giotto, and runs external methods such as SPARK-X, MAST, Scrublet,
-ONTraC, Banksy, BayesSpace, CellChat and nnSVG on a <code>giotto</code>
-object. Python tools install their own environment on first use (see <a href="python.html">Python in Giotto Suite</a>).</p>
+Giotto, reads SpatialData, and runs external methods on a
+<code>giotto</code> object: SPARK-X, nnSVG, MAST, Scrublet, ONTraC,
+BANKSY, BayesSpace and CellChat. Python tools install their own
+environment on first use (see <a href="python.html">Python in Giotto
+Suite</a>).</p>
 </div>
-<div class="section level3">
-<h3 id="giottodb">GiottoDB<a class="anchor" aria-label="anchor" href="#giottodb"></a>
-</h3>
-<p><a href="https://github.com/giotto-suite/GiottoDB" class="external-link">GiottoDB</a> is
-Giotto Suite’s framework and structures for scalable data analysis using
-on-disk processing with databases. This package is still experimental
-and in development.</p>
 </div>
+<div class="section level2">
+<h2 id="experimental-packages">Experimental packages<a class="anchor" aria-label="anchor" href="#experimental-packages"></a>
+</h2>
+<p>These packages are in development and are not installed by
+default.</p>
+<ul>
+<li>
+<a href="https://giotto-suite.github.io/GiottoDB/" class="external-link">GiottoDB</a>
+explores on-disk processing through databases.</li>
+<li>
+<a href="https://giotto-suite.github.io/GiottoSeq/" class="external-link">GiottoSeq</a>
+adds sequence-based spatial omics analysis.</li>
+</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

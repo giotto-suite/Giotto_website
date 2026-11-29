@@ -724,6 +724,23 @@ Methods to detect spatially coherent expression patterns.
   [`gearyParam-class`](https://giottosuite.com/dev/reference/spatAutoCorParam-class.md)
   [`binSpectParam-class`](https://giottosuite.com/dev/reference/spatAutoCorParam-class.md)
   : Spatial autocorrelation parameter classes
+- [`runLocalAutoCor()`](https://giottosuite.com/dev/reference/runLocalAutoCor.md)
+  : Local spatial autocorrelation
+- [`localAutoCorClusters()`](https://giottosuite.com/dev/reference/localAutoCorClusters.md)
+  : Clusters of local spatial autocorrelation
+- [`local_moran_values()`](https://giottosuite.com/dev/reference/local_moran_values.md)
+  : Local Moran's I from its building blocks
+- [`local_getis_ord_values()`](https://giottosuite.com/dev/reference/local_getis_ord_values.md)
+  : Getis-Ord Gi and Gi\* from their building blocks
+- [`local_autocor_values()`](https://giottosuite.com/dev/reference/local_autocor_values.md)
+  : Local spatial autocorrelation from its building blocks
+- [`localAutoCorParam()`](https://giottosuite.com/dev/reference/localAutoCorParam.md)
+  [`analyzeData(`*`<allMatrix>`*`,`*`<localAutoCorParam>`*`)`](https://giottosuite.com/dev/reference/localAutoCorParam.md)
+  : Local spatial autocorrelation parameters
+- [`localAutoCorParam-class`](https://giottosuite.com/dev/reference/localAutoCorParam-class.md)
+  [`localMoranParam-class`](https://giottosuite.com/dev/reference/localAutoCorParam-class.md)
+  [`localGetisOrdParam-class`](https://giottosuite.com/dev/reference/localAutoCorParam-class.md)
+  : Local spatial autocorrelation parameter classes
 - [`spdepAutoCorr()`](https://giottosuite.com/dev/reference/spdepAutoCorr.md)
   : Compute spatial auto correlation using spdep
 - [`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md)
@@ -1184,39 +1201,6 @@ Convert other type of objects into a Giotto object and vice versa.
 - [`interpolateFeature(`*`<giotto>`*`,`*`<missing>`*`)`](https://giottosuite.com/dev/reference/interpolateFeature.md)
   [`interpolateFeature(`*`<spatLocsObj>`*`,`*`<data.frame>`*`)`](https://giottosuite.com/dev/reference/interpolateFeature.md)
   : Spatial feature interpolation
-
-## ONTraC integration
-
-Functions to interact with ONTraC.
-
-- [`installGiottoONTraCEnvironment()`](https://giottosuite.com/dev/reference/installGiottoONTraCEnvironment.md)
-  : installGiottoONTraCEnvironment
-- [`runONTraCV1()`](https://giottosuite.com/dev/reference/runONTraCV1.md)
-  : runONTraCV1
-- [`getONTraCv1Input()`](https://giottosuite.com/dev/reference/getONTraCv1Input.md)
-  : getONTraCv1Input
-- [`loadOntraCResults()`](https://giottosuite.com/dev/reference/loadOntraCResults.md)
-  : loadOntraCResults
-- [`load_cell_NT_score()`](https://giottosuite.com/dev/reference/load_cell_NT_score.md)
-  : load_cell_NT_score
-- [`load_cell_niche_cluster_prob()`](https://giottosuite.com/dev/reference/load_cell_niche_cluster_prob.md)
-  : load_cell_niche_cluster_prob
-- [`load_niche_cluster_nt_score()`](https://giottosuite.com/dev/reference/load_niche_cluster_nt_score.md)
-  : load_niche_cluster_nt_score
-- [`cal_cell_niche_cluster_bin()`](https://giottosuite.com/dev/reference/cal_cell_niche_cluster_bin.md)
-  : cal_cell_niche_cluster_bin
-- [`load_nc_connectivity()`](https://giottosuite.com/dev/reference/load_nc_connectivity.md)
-  : load_nc_connectivity
-- [`plotCTCompositionInNicheCluster()`](https://giottosuite.com/dev/reference/plotCTCompositionInNicheCluster.md)
-  : plotCTCompositionInNicheCluster
-- [`plotCellTypeNTScore()`](https://giottosuite.com/dev/reference/plotCellTypeNTScore.md)
-  : plotCellTypeNTScore
-- [`plotSpatNicheClusterBin()`](https://giottosuite.com/dev/reference/plotSpatNicheClusterBin.md)
-  : plotSpatNicheClusterBin
-- [`plotSpatNicheClusterProb()`](https://giottosuite.com/dev/reference/plotSpatNicheClusterProb.md)
-  : plotSpatNicheClusterProb
-- [`plotNicheClusterConnectivity()`](https://giottosuite.com/dev/reference/plotNicheClusterConnectivity.md)
-  : plotNicheClusterConnectivity
 
 ## Auxiliary
 

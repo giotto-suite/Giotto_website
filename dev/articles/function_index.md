@@ -31,7 +31,6 @@ packages link to their own documentation site.
 | [`as.data.frame.giottoTree`](https://giottosuite.com/dev/reference/as.data.frame.giottoTree.md) | Splits of a cluster tree as a table |
 | [`binSpect`](https://giottosuite.com/dev/reference/binSpect.md) | binSpect |
 | [`binSpectMultiMatrix`](https://giottosuite.com/dev/reference/binSpectMultiMatrix.md) | binSpectMultiMatrix |
-| [`cal_cell_niche_cluster_bin`](https://giottosuite.com/dev/reference/cal_cell_niche_cluster_bin.md) | cal_cell_niche_cluster_bin |
 | [`calculateAffineMatrixFromLandmarks`](https://giottosuite.com/dev/reference/calculateAffineMatrixFromLandmarks.md) | Calculate an affine transformation matrix from two sets of landmarks |
 | [`calculateClusterTree`](https://giottosuite.com/dev/reference/calculateClusterTree.md) | calculateClusterTree |
 | [`calculateHVF`](https://giottosuite.com/dev/reference/calculateHVF.md) | calculateHVF |
@@ -136,7 +135,6 @@ packages link to their own documentation site.
 | [`getCellsFromPolygon`](https://giottosuite.com/dev/reference/getCellsFromPolygon.md) | Get cells located within the polygons area |
 | [`getClusterSimilarity`](https://giottosuite.com/dev/reference/getClusterSimilarity.md) | getClusterSimilarity |
 | [`getDendrogramSplits`](https://giottosuite.com/dev/reference/getDendrogramSplits.md) | getDendrogramSplits |
-| [`getONTraCv1Input`](https://giottosuite.com/dev/reference/getONTraCv1Input.md) | getONTraCv1Input |
 | [`heatmapCoexpression`](https://giottosuite.com/dev/reference/heatmapCoexpression.md) | Heatmap of spatial co-expression modules |
 | [`histThreshold`](https://giottosuite.com/dev/reference/histThreshold.md) | Threshold from a value histogram |
 | [`hmrfParam`](https://giottosuite.com/dev/reference/hmrfParam.md) | HMRF clustering parameters |
@@ -153,17 +151,11 @@ packages link to their own documentation site.
 | [`importXenium`](https://giottosuite.com/dev/reference/importXenium.md) | Import a 10X Xenium Assay |
 | [`insertCrossSectionFeatPlot3D`](https://giottosuite.com/dev/reference/insertCrossSectionFeatPlot3D.md) | insertCrossSectionFeatPlot3D |
 | [`insertCrossSectionSpatPlot3D`](https://giottosuite.com/dev/reference/insertCrossSectionSpatPlot3D.md) | insertCrossSectionSpatPlot3D |
-| [`installGiottoONTraCEnvironment`](https://giottosuite.com/dev/reference/installGiottoONTraCEnvironment.md) | installGiottoONTraCEnvironment |
 | [`interactiveLandmarkSelection`](https://giottosuite.com/dev/reference/interactiveLandmarkSelection.md) | Record landmarks by interactive selection |
 | [`interpolateFeature`](https://giottosuite.com/dev/reference/interpolateFeature.md) | Spatial feature interpolation |
 | [`jackstrawPlot`](https://giottosuite.com/dev/reference/jackstrawPlot.md) | jackstrawPlot |
 | [`labelTransfer`](https://giottosuite.com/dev/reference/labelTransfer.md) | Transfer labels/annotations between sets of data via similarity voting |
 | [`LeidenIgraphClusParam-class`](https://giottosuite.com/dev/reference/LeidenIgraphClusParam-class.md) | Leiden Clustering |
-| [`load_cell_niche_cluster_prob`](https://giottosuite.com/dev/reference/load_cell_niche_cluster_prob.md) | load_cell_niche_cluster_prob |
-| [`load_cell_NT_score`](https://giottosuite.com/dev/reference/load_cell_NT_score.md) | load_cell_NT_score |
-| [`load_nc_connectivity`](https://giottosuite.com/dev/reference/load_nc_connectivity.md) | load_nc_connectivity |
-| [`load_niche_cluster_nt_score`](https://giottosuite.com/dev/reference/load_niche_cluster_nt_score.md) | load_niche_cluster_nt_score |
-| [`loadOntraCResults`](https://giottosuite.com/dev/reference/loadOntraCResults.md) | loadOntraCResults |
 | [`LouvainIgraphClusParam-class`](https://giottosuite.com/dev/reference/LouvainIgraphClusParam-class.md) | Louvain Clustering |
 | [`LouvainMultinetClusParam-class`](https://giottosuite.com/dev/reference/LouvainMultinetClusParam-class.md) | Louvain Clustering |
 | [`makeSignMatrixDWLS`](https://giottosuite.com/dev/reference/makeSignMatrixDWLS.md) | Build a DWLS signature matrix from a Giotto object |
@@ -193,14 +185,12 @@ packages link to their own documentation site.
 | [`plotCCcomHeatmap`](https://giottosuite.com/dev/reference/plotCCcomHeatmap.md) | plotCCcomHeatmap |
 | [`plotCellProximityFeats`](https://giottosuite.com/dev/reference/plotCellProximityFeats.md) | plotCellProximityFeats |
 | [`plotCellProximityFeatSpot`](https://giottosuite.com/dev/reference/plotCellProximityFeatSpot.md) | plotCellProximityFeatSpot |
-| [`plotCellTypeNTScore`](https://giottosuite.com/dev/reference/plotCellTypeNTScore.md) | plotCellTypeNTScore |
 | [`plotCellTypesFromEnrichment`](https://giottosuite.com/dev/reference/plotCellTypesFromEnrichment.md) | plotCellTypesFromEnrichment |
 | [`plotCombineCCcom`](https://giottosuite.com/dev/reference/plotCombineCCcom.md) | plotCombineCCcom |
 | [`plotCombineCellCellCommunication`](https://giottosuite.com/dev/reference/plotCombineCellCellCommunication.md) | plotCombineCellCellCommunication |
 | [`plotCombineICF`](https://giottosuite.com/dev/reference/plotCombineICF.md) | plotCombineICF |
 | [`plotCombineInteractionChangedFeats`](https://giottosuite.com/dev/reference/plotCombineInteractionChangedFeats.md) | plotCombineInteractionChangedFeats |
 | [`plotCPF`](https://giottosuite.com/dev/reference/plotCPF.md) | plotCPF |
-| [`plotCTCompositionInNicheCluster`](https://giottosuite.com/dev/reference/plotCTCompositionInNicheCluster.md) | plotCTCompositionInNicheCluster |
 | [`plotDimCovariateCor`](https://giottosuite.com/dev/reference/plotDimCovariateCor.md) | Correlate reduced dimensions with cell covariates |
 | [`plotICF`](https://giottosuite.com/dev/reference/plotICF.md) | Plot interaction changed features |
 | [`plotICF_edgeicg`](https://giottosuite.com/dev/reference/plotICF_edgeicg.md) | Plots for edgeicg interaction-changed features |
@@ -210,12 +200,9 @@ packages link to their own documentation site.
 | [`plotInteractivePolygons`](https://giottosuite.com/dev/reference/plotInteractivePolygons.md) | Select image regions by plotting interactive polygons |
 | [`plotMotifEnrichment`](https://giottosuite.com/dev/reference/plotMotifEnrichment.md) | plotMotifEnrichment |
 | [`plotMotifGlyphs`](https://giottosuite.com/dev/reference/plotMotifGlyphs.md) | plotMotifGlyphs |
-| [`plotNicheClusterConnectivity`](https://giottosuite.com/dev/reference/plotNicheClusterConnectivity.md) | plotNicheClusterConnectivity |
 | [`plotPolygons`](https://giottosuite.com/dev/reference/plotPolygons.md) | Plot stored polygons |
 | [`plotRankSpatvsExpr`](https://giottosuite.com/dev/reference/plotRankSpatvsExpr.md) | plotRankSpatvsExpr |
 | [`plotRecovery`](https://giottosuite.com/dev/reference/plotRecovery.md) | plotRecovery |
-| [`plotSpatNicheClusterBin`](https://giottosuite.com/dev/reference/plotSpatNicheClusterBin.md) | plotSpatNicheClusterBin |
-| [`plotSpatNicheClusterProb`](https://giottosuite.com/dev/reference/plotSpatNicheClusterProb.md) | plotSpatNicheClusterProb |
 | [`preprocessImageToMatrix`](https://giottosuite.com/dev/reference/preprocessImageToMatrix.md) | Preprocess from image directory to the required matrix format for Image registration pipeline built on scikit-image |
 | [`process_param`](https://giottosuite.com/dev/reference/process_param.md) | Data Processing Parameter Classes |
 | [`processData`](https://giottosuite.com/dev/reference/processData.md) | Composable Data Processing |
@@ -240,7 +227,6 @@ packages link to their own documentation site.
 | [`runMisty`](https://giottosuite.com/dev/reference/runMisty.md) | Multiview spatial models of feature expression (MISTy) |
 | [`runNeighborhoodPCA`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md) | Neighborhood PCA (BANKSY embedding) |
 | [`runNMF`](https://giottosuite.com/dev/reference/runNMF.md) | Run Non-Negative Matrix Factorization |
-| [`runONTraCV1`](https://giottosuite.com/dev/reference/runONTraCV1.md) | runONTraCV1 |
 | [`runPCA`](https://giottosuite.com/dev/reference/runPCA.md) | runPCA |
 | [`runPCAprojection`](https://giottosuite.com/dev/reference/runPCAprojection.md) | runPCAprojection |
 | [`runPCAprojectionBatch`](https://giottosuite.com/dev/reference/runPCAprojectionBatch.md) | runPCAprojectionBatch |

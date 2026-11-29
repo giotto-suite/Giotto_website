@@ -68,7 +68,6 @@ files rather than copying them between R sessions.
 | [`doStardistSegmentation()`](https://giottosuite.com/dev/reference/doStardistSegmentation.md) | StarDist |
 | [`preprocessImageToMatrix()`](https://giottosuite.com/dev/reference/preprocessImageToMatrix.md), [`estimateAutomatedImageRegistrationWithSIFT()`](https://giottosuite.com/dev/reference/estimateAutomatedImageRegistrationWithSIFT.md) | scikit-image |
 | [`to_simple_tif()`](https://giotto-suite.github.io/GiottoClass/reference/to_simple_tif.html), [`tif_metadata()`](https://giotto-suite.github.io/GiottoClass/reference/tif_metadata.html) (for formats without XML metadata) | tifffile |
-| [`runONTraCV1()`](https://giottosuite.com/dev/reference/runONTraCV1.md) | ONTraC 1.x |
 | [`GiottoConnect::runScrublet()`](https://giotto-suite.github.io/GiottoConnect/reference/runScrublet.html) | Scrublet |
 | [`GiottoConnect::runONTraC()`](https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html) | ONTraC |
 

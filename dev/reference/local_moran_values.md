@@ -1,0 +1,74 @@
+# Local Moran's I from its building blocks
+
+The statistic and z-score of \[localAutoCorParam()\] for a block of
+cells, from the cells' values, their spatial lag (each cell's neighbour
+mean, the operator of \`GiottoClass::spatialSmoothParam(smoothing =
+1)\`) and per-feature power sums over all cells. Exported for backends
+that compute local Moran's I in windows of cells (GiottoDisk), so every
+backend uses the same formulas: those of \`spdep::localmoran(mlvar =
+TRUE)\`.
+
+## Usage
+
+``` r
+local_moran_values(
+  x,
+  lag,
+  sums,
+  n,
+  w2,
+  isolated = NULL,
+  variance = c("conditional", "total")
+)
+```
+
+## Arguments
+
+- x:
+
+  feature x cell matrix of values (a block of cells is fine)
+
+- lag:
+
+  matrix of the same shape: each cell's neighbour mean, with the
+  neighbours' weights normalized to sum to 1 per cell
+
+- sums:
+
+  per-feature power sums over all \`n\` cells, one row per row of \`x\`
+  in the same order: a data.frame with \`total_expr\`, \`sumsq\`,
+  \`sum3\`, \`sum4\`, as \`analyzeData(x, featStatsParam, groups =,
+  stats =)\` returns them for a single group
+
+- n:
+
+  number of cells the sums are taken over
+
+- w2:
+
+  per column of \`x\`, the sum of the cell's squared normalized
+  neighbour weights
+
+- isolated:
+
+  logical per column of \`x\`: cells without neighbours, which get
+  \`NA\`
+
+- variance:
+
+  \`"conditional"\` or \`"total"\` (see \[localAutoCorParam()\])
+
+## Value
+
+a list of two matrices shaped like \`x\`: \`statistic\` and \`z\`
+
+## Examples
+
+``` r
+x <- matrix(c(1, 2, 3, 4, 5, 6), nrow = 1)
+lag <- matrix(c(2, 2, 3, 4, 5, 5), nrow = 1)
+sums <- data.frame(total_expr = sum(x), sumsq = sum(x^2), sum3 = sum(x^3),
+    sum4 = sum(x^4))
+local_moran_values(x, lag, sums, n = 6, w2 = rep(0.5, 6),
+    isolated = rep(FALSE, 6))
+```
