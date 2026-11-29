@@ -1,6 +1,6 @@
 ---
-title: ""
-output: 
+title: "Giotto Suite ecosystem"
+output:
   html_document:
     number_sections: false
     toc: true
@@ -12,71 +12,170 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+Giotto Suite is a set of R packages for representing and analyzing spatial
+omics data. Each package has one job, so the suite can be extended without
+changing its core. This page introduces each package and what it is for.
 
-```{r, echo=FALSE, fig.align='center', out.width='100%'}
-knitr::include_graphics("images/ecosystem/modules.png")
-```
+<div class="eco">
+<div class="eco-layer">
+<div class="eco-label">Analysis</div>
+<div class="eco-row">
+<a class="eco-pkg eco-core" href="#giotto"><strong>Giotto</strong><span>readers and analysis workflows</span></a>
+<a class="eco-pkg" href="#giottolens"><strong>GiottoLens</strong><span>interactive viewer</span></a>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">Core tools</div>
+<div class="eco-row">
+<a class="eco-pkg eco-core" href="#giottoutils"><strong>GiottoUtils</strong><span>shared utilities and installer</span></a>
+<a class="eco-pkg eco-core" href="#giottoclass"><strong>GiottoClass</strong><span>the giotto object</span></a>
+<a class="eco-pkg eco-core" href="#giottovisuals"><strong>GiottoVisuals</strong><span>plotting</span></a>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">Scalability</div>
+<div class="eco-row">
+<a class="eco-pkg" href="#giottodisk"><strong>GiottoDisk</strong><span>larger-than-memory data</span></a>
+<a class="eco-pkg" href="#compiled-backends"><strong>GiottoKernels</strong><span>compiled kernels</span></a>
+<a class="eco-pkg" href="#compiled-backends"><strong>GiottoIngest</strong><span>fast import</span></a>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">Downstream analysis</div>
+<div class="eco-row">
+<a class="eco-pkg" href="#downstream-analysis"><strong>spatialDWLS</strong><span>deconvolution</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>spatialHMRF</strong><span>spatial domains</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>smotif</strong><span>spatial motifs</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>edgeICG</strong><span>interaction changed genes</span></a>
+<a class="eco-pkg" href="#downstream-analysis"><strong>lrmap</strong><span>ligand-receptor co-location</span></a>
+</div>
+</div>
+<div class="eco-layer">
+<div class="eco-label">Data and interoperability</div>
+<div class="eco-row">
+<a class="eco-pkg" href="#giottodata"><strong>GiottoData</strong><span>example datasets</span></a>
+<a class="eco-pkg" href="#giottoconnect"><strong>GiottoConnect</strong><span>other ecosystems and external tools</span></a>
+</div>
+</div>
+<p class="eco-legend"><span class="eco-swatch"></span> core packages, always installed</p>
+</div>
 
+The `disk_full` install on the [Installation](installation.html) page
+installs every package on this page except spatialHMRF, lrmap and the
+[experimental packages](#experimental-packages).
 
-Giotto Suite is a set of packages built to effectively represent and analyze spatial-omics data. The modular nature of these packages make it easy to extend and further build upon the ecosystem. This page introduces each of the modules and outlines their purposes.
-
-All modules on this page install together with the two commands on the
-[Installation](installation.html) page.
-
-
-# Core modules
-
-Giotto Suite's core modules are all installed by default. They do not usually need to be installed independently, unless a specific version is needed or trying out the modules's `dev` branch.
-
-
-## GiottoUtils
-
-[GiottoUtils](https://giotto-suite.github.io/GiottoUtils/) exports functionalities that are called internally by many of the other packages in the Giotto ecosystem. These range from things such as commonly used imports to pretty prints. Users should not need to directly interact with this package.
-
-## GiottoClass
-
-[GiottoClass](https://giotto-suite.github.io/GiottoClass/) contains the `giotto` object and subobject class definitions and frameworks. Functionalities relating to data ingestion, basic object creation, data access within the Giotto object, and spatial operations are all found here. This package is depended upon by Giotto and all its functions are available when Giotto is loaded. Applications of this framework and convenience functions for loading specific technologies are found in the Giotto package.
-
-
-## GiottoVisuals
-
-[GiottoVisuals](https://giotto-suite.github.io/GiottoVisuals/) contains the main visualization functions for Giotto Suite. These consist mainly of dimension reduction and spatial plots at both the aggreagated and subcellular level that are designed to work with the `giotto` class. Also found here are color scale helpers and plot output handlers.
-
+# Analysis
 
 ## Giotto
 
-[Giotto](https://giotto-suite.github.io/Giotto_website/) is the umbrella spatial-omics analysis toolbox built on top of the modules. Here you can find functionalities such as data processing, integration, spatial analyses, dimension reduction and clustering.
+[Giotto](https://giotto-suite.github.io/Giotto_website/) is the analysis
+package built on the others. It contains the readers for each technology and
+the analysis workflows: quality control, normalization, dimension reduction,
+clustering, spatial genes, spatial domains, cell type enrichment and
+deconvolution, and cell-cell interactions. Loading Giotto also loads the core
+tools below.
 
+## GiottoLens
 
-<br><br>
+[GiottoLens](https://github.com/giotto-suite/GiottoLens) is an interactive
+viewer for GiottoDisk-backed data. It shows every cell and transcript at full
+resolution in linked panels and talks to the R session in both directions:
+selections in the viewer come back to R, and R can drive the viewer. See the
+[GiottoLens tutorial](giottolens.html).
 
-# Add-on modules
+# Core tools
 
+The core tools are always installed and loaded together with Giotto. You only
+install one of them separately to test a specific version or its `dev`
+branch.
 
-# GiottoData
+## GiottoUtils
 
-[GiottoData](https://giotto-suite.github.io/GiottoData/) provides example mini `giotto` objects and subobjects created from different technologies for testing Giotto Suite's capabilities rapidly and streamlining the tutorial experience. It also provides functions for easy download and import of publicly available datasets, either curated for Giotto, or available through [SODB](https://gene.ai.tencent.com/SpatialOmics/).
+[GiottoUtils](https://giotto-suite.github.io/GiottoUtils/) provides the
+functions the other packages share internally, such as messages, argument
+checks and data wrangling helpers. It also contains `suite_install()`, which
+installs the suite. Otherwise you do not need to use it directly.
 
+## GiottoClass
 
-The scripts used to create both the mini giotto objects and mini objects are available in the repository so that we may extend and/or improve them and that you may utilize them for your own purposes!
+[GiottoClass](https://giotto-suite.github.io/GiottoClass/) defines the
+`giotto` object and its subobjects: expression, spatial locations, polygons,
+transcripts, images, networks and more. It contains object creation, data
+access and spatial operations such as aggregating transcripts into cells.
 
+## GiottoVisuals
 
+[GiottoVisuals](https://giotto-suite.github.io/GiottoVisuals/) contains the
+plotting functions: spatial, dimension reduction and expression plots, at
+both the cell and the transcript level, together with color scales and plot
+saving.
+
+# Scalability
 
 ## GiottoDisk
 
-[GiottoDisk](https://giotto-suite.github.io/GiottoDisk/) keeps datasets larger than memory on disk, from import to analysis: expression, polygons and transcripts are stored in a project folder and read in chunks, while the `giotto` object and the analysis functions stay the same.
+[GiottoDisk](https://giotto-suite.github.io/GiottoDisk/) keeps datasets
+larger than memory on disk, from import to analysis. Expression, polygons and
+transcripts are stored in a project folder and read in chunks, while the
+`giotto` object and the analysis functions stay the same. On
+[Browse datasets](datasets.html), filter on GiottoDisk for the tutorials that
+run full slides this way.
+
+## Compiled backends
+
+Optional Rust backends make some steps faster. Nothing requires them: every
+step has an R implementation, and installing a backend changes speed, not
+results.
+
+- [GiottoKernels](https://github.com/giotto-suite/GiottoKernels) holds the
+  inner loops of compute-heavy steps.
+- [GiottoIngest](https://github.com/giotto-suite/GiottoIngest) speeds up
+  importing vendor output into GiottoDisk.
+- [cosmxscan](https://github.com/drieslab/cosmxscan) reads CosMx count
+  matrices quickly.
+
+# Downstream analysis
+
+Some analysis methods live in their own packages, so they can be developed
+and cited on their own. You call them through Giotto functions and do not
+need to load them yourself.
+
+| Package | Method | Giotto function |
+|---|---|---|
+| [spatialDWLS](https://drieslab.github.io/spatialDWLS/) | cell type deconvolution | `runDWLSDeconv()` |
+| [spatialHMRF](https://github.com/drieslab/spatialHMRF) | spatial domains with a hidden Markov random field | `runHMRF()` |
+| [smotif](https://github.com/drieslab/smotif) | cell proximity and spatial motifs | `cellProximityMotifs()` |
+| [edgeicg](https://github.com/drieslab/edgeicg) | interaction changed genes (edgeICG) | `findInteractionChangedFeats()` |
+| [lrmap](https://github.com/drieslab/lrmap) | ligand-receptor co-location between cell types (in development) | `spatCellCellcom()` |
+
+spatialHMRF and lrmap are not part of the `disk_full` install yet. Install
+them with `pak::pak("drieslab/spatialHMRF")` and `pak::pak("drieslab/lrmap")`.
+
+# Data and interoperability
+
+## GiottoData
+
+[GiottoData](https://giotto-suite.github.io/GiottoData/) provides small
+example `giotto` objects from different technologies, used throughout the
+tutorials to try each step in seconds. It also downloads larger public
+datasets, either curated for Giotto or from
+[SODB](https://gene.ai.tencent.com/SpatialOmics/). The scripts that built the
+mini objects are in the repository, so you can reuse them.
 
 ## GiottoConnect
 
-[GiottoConnect](https://giotto-suite.github.io/GiottoConnect/) connects Giotto with other ecosystems and tools: it converts Seurat, AnnData (`.h5ad`) and SpatialExperiment objects to and from Giotto, and runs external methods such as SPARK-X, MAST, Scrublet, ONTraC, Banksy, BayesSpace, CellChat and nnSVG on a `giotto` object. Python tools install their own environment on first use (see [Python in Giotto Suite](python.html)).
+[GiottoConnect](https://giotto-suite.github.io/GiottoConnect/) connects Giotto
+with other ecosystems and tools. It converts Seurat, AnnData (`.h5ad`) and
+SpatialExperiment objects to and from Giotto, reads SpatialData, and runs
+external methods on a `giotto` object: SPARK-X, nnSVG, MAST, Scrublet, ONTraC,
+BANKSY, BayesSpace and CellChat. Python tools install their own environment
+on first use (see [Python in Giotto Suite](python.html)).
 
-## GiottoDB
+# Experimental packages
 
-[GiottoDB](https://github.com/giotto-suite/GiottoDB) is Giotto Suite's framework and structures for scalable data analysis using on-disk processing with databases. This package is still experimental and in development.
+These packages are in development and are not installed by default.
 
-
-
-
-
-
-
+- [GiottoDB](https://giotto-suite.github.io/GiottoDB/) explores on-disk
+  processing through databases.
+- [GiottoSeq](https://giotto-suite.github.io/GiottoSeq/) adds sequence-based
+  spatial omics analysis.
