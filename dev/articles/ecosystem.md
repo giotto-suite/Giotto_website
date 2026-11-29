@@ -39,8 +39,8 @@ core packages, always installed
 
 The `disk_full` install on the
 [Installation](https://giottosuite.com/dev/articles/installation.md)
-page installs every package on this page except spatialHMRF, lrmap and
-the [experimental packages](#experimental-packages).
+page installs every package on this page except lrmap and the
+[experimental packages](#experimental-packages).
 
 ## Analysis
 
@@ -130,8 +130,7 @@ and do not need to load them yourself.
 | [edgeicg](https://github.com/drieslab/edgeicg) | interaction changed genes (edgeICG) | [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md) |
 | [lrmap](https://github.com/drieslab/lrmap) | ligand-receptor co-location between cell types (in development) | [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md) |
 
-spatialHMRF and lrmap are not part of the `disk_full` install yet.
-Install them with `pak::pak("drieslab/spatialHMRF")` and
+lrmap is not part of the `disk_full` install yet. Install it with
 `pak::pak("drieslab/lrmap")`.
 
 ## Data and interoperability

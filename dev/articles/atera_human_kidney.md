@@ -8,8 +8,8 @@ kidney](https://www.10xgenomics.com/datasets/atera-wta-ffpe-human-nd-kidney)
 into an on-disk GiottoDisk project. It then filters, clusters and names
 the cells, and looks at the tissue’s spatial organization: spatially
 variable genes, co-expression modules, signature enrichment and the cell
-types that sit next to each other. The whole tutorial took about 17
-minutes with 8 parallel workers on a 128 GB computer, and about 33
+types that sit next to each other. The whole tutorial took about 13
+minutes with 8 parallel workers on a 128 GB computer, and about 20
 minutes in a simulated 16 GB setup with 4 workers. [Run time and
 memory](#run-time-and-memory) shows the time and memory of each step.
 
@@ -30,20 +30,18 @@ and every step below runs quickly on a personal computer. How quickly
 depends on the number of cores and the amount of memory available:
 GiottoDisk reads the data in pieces sized to the memory it finds free.
 
-*Hardware:* the analysis after reading runs on a computer with 16 GB of
-memory. Reading the data is the most demanding step, so more memory and
-cores help most there. See [Memory and window
+*Hardware:* the whole tutorial, reading included, runs on a computer
+with 16 GB of memory. Reading the data is the most demanding step, so
+more memory and cores help most there. See [Memory and window
 size](#memory-and-window-size) to check and adjust how much memory each
 step uses on your machine.
 
 ## 2 Installation
 
-### 2.1 Giotto extensions
-
 Install Giotto Suite once, as on the
 [Installation](https://giottosuite.com/dev/articles/installation.md)
-page. This includes GiottoDisk and the optional packages this tutorial
-uses.
+page. This includes GiottoDisk, the zarr reader for Atera output, and
+the optional packages this tutorial uses.
 
 ``` r
 
@@ -51,20 +49,6 @@ uses.
 install.packages("GiottoUtils",
     repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
 GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
-```
-
-### 2.2 Zarr readers
-
-Atera v1 output is a set of zipped zarr archives. GiottoDisk reads them
-with the help of *Rarr* (Bioconductor) and *zip*:
-
-``` r
-
-if (!requireNamespace("BiocManager", quietly = TRUE)) {
-    install.packages("BiocManager")
-}
-BiocManager::install("Rarr")
-install.packages("zip")
 ```
 
 Loading SedonaDB can print messages about PROJ or GDAL data directories
@@ -112,6 +96,10 @@ data would not fit in memory anyway.
 
 ``` r
 
+# let arrow return memory to the system after each step (about 8 GB less with
+# 8 workers); set it before arrow loads and before the workers start
+Sys.setenv(ARROW_DEFAULT_MEMORY_POOL = "system")
+
 library(arrow) # this must be libraried before terra or GiottoClass
 library(Giotto)
 library(GiottoDisk)
@@ -140,9 +128,9 @@ saved.*
 ``` r
 
 # declare a Giotto directory backend to use
-gdsrc <- GiottoDisk::sourceCreate(project_dir, type = "gDirSource")
+gdsrc <- sourceCreate(project_dir, type = "gDirSource")
 # point data content writes to the backend's artifact subdirectory
-GiottoDisk::setArtifactDumpDir(gdsrc)
+setArtifactDumpDir(gdsrc)
 ```
 
 [`createGiottoAteraObject()`](https://giottosuite.com/dev/reference/createGiottoAteraObject.md)
@@ -262,23 +250,23 @@ time and memory it took, and the window that fits the budget:
 ``` r
 
 pe <- getExpression(g, values = "raw", output = "exprObj")[]
-GiottoDisk::storeChunkProbe(pe, cells = 20000)
+storeChunkProbe(pe, cells = 20000)
 ```
 
     ── storeChunkProbe ──────────────────────────────────────────────────
        Store    : parquetExprStore, 18,049 features x 399,120 cells
        Probe    : 20,000 cells, 43,392,936 stored values
-       Measured : 1.9 s, 4,008 MB peak (92 bytes per value)
-       Budget   : 17,835 MB (0.25 of 71,468 MB free)
-       Window   : 131,269 cells fit the budget -> 4 windows,
-                  about 39 s to read the whole store once
+       Measured : 1.9 s, 3,313 MB peak (76 bytes per value)
+       Budget   : 18,545 MB (0.25 of 74,307 MB free)
+       Window   : 165,093 cells fit the budget -> 3 windows,
+                  about 37.9 s to read the whole store once
 
-       options(giottodisk.chunk_size = 131269) pins this window.
+       options(giottodisk.chunk_size = 165093) pins this window.
 
-This run had 71 GB free, so four windows cover all 399,120 cells. With 8
-GB free, the same store is read in about 19 windows of 21,000 cells. The
-time for one pass is scaled up from the probed window and is an upper
-bound, since a larger window reads faster per cell.
+This run had 74 GB free, so three windows cover all 399,120 cells. With
+8 GB free, the same store is read in about 23 windows of 17,500 cells.
+The time for one pass is scaled up from the probed window and is an
+upper bound, since a larger window reads faster per cell.
 
 Options that change the windows for the rest of the session. This
 tutorial ran with the defaults, shown in the comments; set only the ones
@@ -295,8 +283,8 @@ options(
 
 Lower `giottodisk.chunk_ram_frac` on a machine that is busy with other
 work. Pin `giottodisk.chunk_size` when the probe suggests a window you
-want to keep. `GiottoDisk::storeChunkInfo()` tabulates the calculated
-windows for several budgets without reading any data.
+want to keep. `storeChunkInfo()` tabulates the calculated windows for
+several budgets without reading any data.
 
 ## 7 Quality control and filtering
 
@@ -1059,14 +1047,14 @@ on the computer that built this page, an Apple M4 Max with 16 cores and
 128 GB of memory:
 
 - **8 workers, 128 GB:** the setup shown above, with the default window
-  settings. About 17 minutes in total.
+  settings. About 13 minutes in total.
 - **4 workers, 16 GB (simulated):** the same computer with 4 workers,
   and GiottoDisk told that only 16 GB is free, so it reads the data in
-  the smaller windows it would use on a smaller machine. About 33
+  the smaller windows it would use on a smaller machine. About 20
   minutes in total.
 
-Reading the data takes most of the extra time, 22 minutes instead of 6.
-The analysis after it takes about as long in both runs, 11 and 12
+Reading the data takes most of the extra time, 10 minutes instead of 3.
+The analysis after it takes about as long in both runs, 9 and 10
 minutes. Both runs gave identical results.
 
 ![](images/atera_human_kidney/26_runcost.png)
@@ -1083,18 +1071,18 @@ Time and memory per section
 
 | Section | Time, 8 workers | Memory, 8 workers | Time, 4 workers | Memory, 4 workers |
 |:---|---:|---:|---:|---:|
-| Read the data | 6.4 min | 25 GB | 22.0 min | 15 GB |
-| Save the first snapshot | 29 s | 26 GB | 27 s | 15 GB |
-| Aggregate transcripts | 1.9 min | 37 GB | 2.1 min | 17 GB |
-| QC and filtering | 21 s | 25 GB | 16 s | 16 GB |
-| Normalize, select features | 26 s | 25 GB | 26 s | 16 GB |
-| Dimension reduction | 1.2 min | 25 GB | 1.3 min | 17 GB |
-| Clustering | 1.2 min | 25 GB | 1.2 min | 15 GB |
-| Cell types | 49 s | 26 GB | 1.0 min | 16 GB |
-| Spatially variable genes | 52 s | 35 GB | 1.3 min | 19 GB |
-| Co-expression modules | 1.1 min | 27 GB | 1.1 min | 17 GB |
-| Spatial enrichment | 1.8 min | 35 GB | 1.6 min | 17 GB |
-| Cell-cell interactions | 47 s | 26 GB | 47 s | 15 GB |
+| Read the data | 3.2 min | 18 GB | 9.6 min | 9.3 GB |
+| Save the first snapshot | 7 s | 17 GB | 8 s | 9.3 GB |
+| Aggregate transcripts | 1.7 min | 30 GB | 1.9 min | 12 GB |
+| QC and filtering | 21 s | 18 GB | 17 s | 11 GB |
+| Normalize, select features | 17 s | 17 GB | 17 s | 12 GB |
+| Dimension reduction | 1.2 min | 17 GB | 1.1 min | 12 GB |
+| Clustering | 1.1 min | 17 GB | 1.1 min | 11 GB |
+| Cell types | 34 s | 17 GB | 53 s | 11 GB |
+| Spatially variable genes | 50 s | 26 GB | 1.3 min | 13 GB |
+| Co-expression modules | 1.1 min | 18 GB | 1.1 min | 12 GB |
+| Spatial enrichment | 1.6 min | 24 GB | 1.4 min | 12 GB |
+| Cell-cell interactions | 37 s | 18 GB | 36 s | 11 GB |
 
 ## 18 Session info
 
@@ -1105,7 +1093,7 @@ sessionInfo()
 
     R version 4.5.3 (2026-03-11)
     Platform: aarch64-apple-darwin20
-    Running under: macOS Tahoe 26.6.2
+    Running under: macOS Tahoe 26.7.3
 
     Matrix products: default
     BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
@@ -1121,46 +1109,45 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] GiottoDisk_0.0.0.6 Giotto_4.3.5       GiottoClass_0.7.26 arrow_23.0.1.2    
+    [1] GiottoDisk_0.0.0.8 Giotto_4.3.7       GiottoClass_0.8.0  arrow_23.0.1.2    
 
     loaded via a namespace (and not attached):
-      [1] smotifrs_0.2.0              filelock_1.0.3              tibble_3.3.1                R.oo_1.27.1                
-      [5] polyclip_1.10-7             lifecycle_1.0.5             httr2_1.3.0                 edgeR_4.8.2                
-      [9] doParallel_1.0.17           globals_0.19.1              processx_3.8.6              lattice_0.22-9             
-     [13] MASS_7.3-65                 backports_1.5.0             magrittr_2.0.4              limma_3.66.0               
-     [17] plotly_4.12.0               sass_0.4.10                 rmarkdown_2.31              jquerylib_0.1.4            
-     [21] yaml_2.3.12                 metapod_1.18.0              otel_0.2.0                  cowplot_1.2.0              
-     [25] DBI_1.3.0                   RColorBrewer_1.1-3          abind_1.4-8                 GenomicRanges_1.62.1       
-     [29] purrr_1.2.1                 R.utils_2.13.0              ggraph_2.2.2                BiocGenerics_0.56.0        
-     [33] tweenr_2.0.3                circlize_0.4.18             IRanges_2.44.0              S4Vectors_0.48.0           
-     [37] ggrepel_0.9.8               irlba_2.3.7                 listenv_0.10.1              future.mirai_1.0.0         
-     [41] terra_1.9-11                dqrng_0.4.1                 parallelly_1.47.0           colorRamp2_0.1.0           
-     [45] codetools_0.2-20            DelayedArray_0.36.0         scuttle_1.20.0              ggforce_0.5.0              
-     [49] shape_1.4.6.1               tidyselect_1.2.1            farver_2.1.2                ScaledMatrix_1.18.0        
-     [53] viridis_0.6.5               matrixStats_1.5.0           stats4_4.5.3                Seqinfo_1.0.0              
-     [57] duckdb_1.5.1                jsonlite_2.0.0              GetoptLong_1.1.1            BiocNeighbors_2.4.0        
-     [61] tidygraph_1.3.1             progressr_0.18.0            iterators_1.0.14            foreach_1.5.2              
-     [65] tools_4.5.3                 Rcpp_1.1.2                  glue_1.8.0                  gridExtra_2.3              
-     [69] SparseArray_1.10.9          smotif_0.2.0                xfun_0.62                   MatrixGenerics_1.22.0      
-     [73] Rarr_1.10.1                 dplyr_1.2.0                 withr_3.0.2                 fastmap_1.2.0              
-     [77] bluster_1.20.0              digest_0.6.39               rsvd_1.0.5                  R6_2.6.1                   
-     [81] colorspace_2.1-2            wk_0.9.5                    scattermore_1.2             gtools_3.9.5               
-     [85] dichromat_2.0-0.1           paws.storage_0.9.0          R.methodsS3_1.8.2           tidyr_1.3.2                
-     [89] generics_0.1.4              data.table_1.18.2.1         GiottoKernels_0.3.0         graphlayouts_1.2.3         
-     [93] httr_1.4.8                  htmlwidgets_1.6.4           S4Arrays_1.10.1             uwot_0.2.4                 
-     [97] pkgconfig_2.0.3             gtable_0.3.6                ComplexHeatmap_2.26.1       tilework_1.0.0             
-    [101] GiottoVisuals_0.2.16        S7_0.2.1                    SingleCellExperiment_1.32.0 XVector_0.50.0             
-    [105] geoarrow_0.4.4              htmltools_0.5.9             clue_0.3-68                 scales_1.4.0               
-    [109] Biobase_2.70.0              GiottoUtils_0.2.9           png_0.1-9                   SpatialExperiment_1.20.0   
-    [113] nanonext_1.10.3             sedonadb_0.5.0.9000         scran_1.38.1                geometry_0.5.2             
-    [117] knitr_1.51                  rjson_0.2.23                checkmate_2.3.4             magic_1.6-1                
-    [121] curl_7.0.0                  GlobalOptions_0.1.4         cachem_1.1.0                parallel_4.5.3             
-    [125] pillar_1.11.1               grid_4.5.3                  vctrs_0.7.2                 nanoarrow_0.9.0            
-    [129] BiocSingular_1.26.1         beachmat_2.26.0             cluster_2.1.8.2             evaluate_1.0.5             
-    [133] magick_2.9.1                cli_3.6.5                   locfit_1.5-9.12             compiler_4.5.3             
-    [137] rlang_1.3.0                 crayon_1.5.3                paws.common_0.8.9           future.apply_1.20.2        
-    [141] labeling_0.4.3              ps_1.9.1                    viridisLite_0.4.3           BiocParallel_1.44.0        
-    [145] assertthat_0.2.1            lazyeval_0.2.2              Matrix_1.7-5                RcppHNSW_0.6.0             
-    [149] bit64_4.6.0-1               future_1.70.0               ggplot2_4.0.2               statmod_1.5.2              
-    [153] SummarizedExperiment_1.40.0 mirai_2.7.3                 igraph_2.2.2                memoise_2.0.1              
-    [157] bslib_0.10.0                bit_4.6.0
+      [1] RColorBrewer_1.1-3          shape_1.4.6.1               wk_0.9.5                    jsonlite_2.0.0             
+      [5] magrittr_2.0.4              magick_2.9.1                farver_2.1.2                rmarkdown_2.31             
+      [9] GlobalOptions_0.1.4         vctrs_0.7.2                 memoise_2.0.1               GiottoUtils_0.2.12         
+     [13] terra_1.9-11                htmltools_0.5.9             S4Arrays_1.10.1             future.mirai_1.1.0         
+     [17] BiocNeighbors_2.4.0         blosc_0.1.2                 SparseArray_1.10.9          sass_0.4.10                
+     [21] parallelly_1.47.0           bslib_0.10.0                htmlwidgets_1.6.4           plotly_4.12.0              
+     [25] cachem_1.1.0                GiottoIngest_0.1.0          igraph_2.2.2                iterators_1.0.14           
+     [29] lifecycle_1.0.5             pkgconfig_2.0.3             rsvd_1.0.5                  Matrix_1.7-5               
+     [33] R6_2.6.1                    fastmap_1.2.0               clue_0.3-68                 magic_1.6-1                
+     [37] MatrixGenerics_1.22.0       future_1.70.0               digest_0.6.39               colorspace_2.1-2           
+     [41] S4Vectors_0.48.0            ps_1.9.1                    dqrng_0.4.1                 irlba_2.3.7                
+     [45] GenomicRanges_1.62.1        beachmat_2.26.0             labeling_0.4.3              progressr_0.18.0           
+     [49] httr_1.4.8                  polyclip_1.10-7             abind_1.4-8                 compiler_4.5.3             
+     [53] smotif_0.2.0                doParallel_1.0.17           bit64_4.6.0-1               withr_3.0.2                
+     [57] smotifrs_0.2.0              S7_0.2.1                    backports_1.5.0             BiocParallel_1.44.0        
+     [61] viridis_0.6.5               DBI_1.3.0                   ggforce_0.5.0               R.utils_2.13.0             
+     [65] duckdb_1.5.1                sedonadb_0.5.0.9000         MASS_7.3-65                 DelayedArray_0.36.0        
+     [69] rjson_0.2.23                bluster_1.20.0              gtools_3.9.5                GiottoVisuals_0.2.16       
+     [73] tools_4.5.3                 otel_0.2.0                  future.apply_1.20.2         R.oo_1.27.1                
+     [77] glue_1.8.0                  grid_4.5.3                  checkmate_2.3.4             cluster_2.1.8.2            
+     [81] generics_0.1.4              gtable_0.3.6                R.methodsS3_1.8.2           tidyr_1.3.2                
+     [85] data.table_1.18.2.1         metapod_1.18.0              BiocSingular_1.26.1         tidygraph_1.3.1            
+     [89] ScaledMatrix_1.18.0         XVector_0.50.0              BiocGenerics_0.56.0         tilework_1.0.0             
+     [93] foreach_1.5.2               ggrepel_0.9.8               pillar_1.11.1               limma_3.66.0               
+     [97] nanoarrow_0.9.0             RcppHNSW_0.6.0              circlize_0.4.18             dplyr_1.2.0                
+    [101] tweenr_2.0.3                lattice_0.22-9              bit_4.6.0                   tidyselect_1.2.1           
+    [105] ComplexHeatmap_2.26.1       locfit_1.5-9.12             SingleCellExperiment_1.32.0 scuttle_1.20.0             
+    [109] knitr_1.51                  gridExtra_2.3               IRanges_2.44.0              Seqinfo_1.0.0              
+    [113] edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2             stats4_4.5.3               
+    [117] xfun_0.57                   graphlayouts_1.2.3          Biobase_2.70.0              statmod_1.5.2              
+    [121] matrixStats_1.5.0           lazyeval_0.2.2              yaml_2.3.12                 GiottoKernels_0.3.0        
+    [125] evaluate_1.0.5              codetools_0.2-20            ggraph_2.2.2                tibble_3.3.1               
+    [129] colorRamp2_0.1.0            cli_3.6.5                   uwot_0.2.4                  geometry_0.5.2             
+    [133] processx_3.8.6              jquerylib_0.1.4             mirai_2.7.1                 dichromat_2.0-0.1          
+    [137] Rcpp_1.1.1                  globals_0.19.1              png_0.1-9                   nanonext_1.10.0            
+    [141] parallel_4.5.3              ggplot2_4.0.2               assertthat_0.2.1            scran_1.38.1               
+    [145] listenv_0.10.1              SpatialExperiment_1.20.0    viridisLite_0.4.3           scales_1.4.0               
+    [149] crayon_1.5.3                purrr_1.2.1                 GetoptLong_1.1.1            rlang_1.3.0                
+    [153] cowplot_1.2.0

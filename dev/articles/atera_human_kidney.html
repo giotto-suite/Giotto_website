@@ -272,8 +272,8 @@ Atera whole-transcriptome run of non-diseased human kidney</a> into an
 on-disk GiottoDisk project. It then filters, clusters and names the
 cells, and looks at the tissue’s spatial organization: spatially
 variable genes, co-expression modules, signature enrichment and the cell
-types that sit next to each other. The whole tutorial took about 17
-minutes with 8 parallel workers on a 128 GB computer, and about 33
+types that sit next to each other. The whole tutorial took about 13
+minutes with 8 parallel workers on a 128 GB computer, and about 20
 minutes in a simulated 16 GB setup with 4 workers. <a href="#run-time-and-memory">Run time and memory</a> shows the time and
 memory of each step.</p>
 <p>The data are the output of the commercial Atera instrument (Atera
@@ -290,9 +290,9 @@ that, the saved object reopens in seconds with
 personal computer. How quickly depends on the number of cores and the
 amount of memory available: GiottoDisk reads the data in pieces sized to
 the memory it finds free.</p>
-<p><em>Hardware:</em> the analysis after reading runs on a computer with
-16 GB of memory. Reading the data is the most demanding step, so more
-memory and cores help most there. See <a href="#memory-and-window-size">Memory and window size</a> to check and
+<p><em>Hardware:</em> the whole tutorial, reading included, runs on a
+computer with 16 GB of memory. Reading the data is the most demanding
+step, so more memory and cores help most there. See <a href="#memory-and-window-size">Memory and window size</a> to check and
 adjust how much memory each step uses on your machine.</p>
 </div>
 </div>
@@ -300,35 +300,17 @@ adjust how much memory each step uses on your machine.</p>
 <h2 id="installation">
 <span class="header-section-number">2</span> Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="section level3" number="2.1">
-<h3 id="giotto-extensions">
-<span class="header-section-number">2.1</span> Giotto
-extensions<a class="anchor" aria-label="anchor" href="#giotto-extensions"></a>
-</h3>
-<p>Install Giotto Suite once, as on the <a href="installation.html">Installation</a> page. This includes GiottoDisk
-and the optional packages this tutorial uses.</p>
+<p>Install Giotto Suite once, as on the <a href="installation.html">Installation</a> page. This includes
+GiottoDisk, the zarr reader for Atera output, and the optional packages
+this tutorial uses.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Install Giotto Suite once (see the Installation page)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"GiottoUtils"</span>,</span>
 <span>    repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://giotto-suite.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">GiottoUtils</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/suite_install.html" class="external-link">suite_install</a></span><span class="op">(</span>ref <span class="op">=</span> <span class="st">"disk_full"</span>, install_arrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3" number="2.2">
-<h3 id="zarr-readers">
-<span class="header-section-number">2.2</span> Zarr readers<a class="anchor" aria-label="anchor" href="#zarr-readers"></a>
-</h3>
-<p>Atera v1 output is a set of zipped zarr archives. GiottoDisk reads
-them with the help of <em>Rarr</em> (Bioconductor) and <em>zip</em>:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"BiocManager"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"Rarr"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"zip"</span><span class="op">)</span></span></code></pre></div>
 <p>Loading SedonaDB can print messages about PROJ or GDAL data
 directories it did not find. They do not affect the steps in this
 tutorial.</p>
-</div>
 </div>
 <div class="section level2" number="3">
 <h2 id="dataset-explanation">
@@ -386,8 +368,12 @@ anyway.</p>
 <h2 id="setup">
 <span class="header-section-number">4</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/apache/arrow/" class="external-link">arrow</a></span><span class="op">)</span> <span class="co"># this must be libraried before terra or GiottoClass</span></span>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># let arrow return memory to the system after each step (about 8 GB less with</span></span>
+<span><span class="co"># 8 workers); set it before arrow loads and before the workers start</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>ARROW_DEFAULT_MEMORY_POOL <span class="op">=</span> <span class="st">"system"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/apache/arrow/" class="external-link">arrow</a></span><span class="op">)</span> <span class="co"># this must be libraried before terra or GiottoClass</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">GiottoDisk</span><span class="op">)</span></span>
 <span></span>
@@ -412,14 +398,14 @@ writes of content such as expression matrices and spatial information
 directly at the backend. <em>This is mostly precautionary to avoid more
 work later that would have to pull scattered files into the backend when
 the object is saved.</em></p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># declare a Giotto directory backend to use</span></span>
-<span><span class="va">gdsrc</span> <span class="op">&lt;-</span> <span class="fu">GiottoDisk</span><span class="fu">::</span><span class="fu">sourceCreate</span><span class="op">(</span><span class="va">project_dir</span>, type <span class="op">=</span> <span class="st">"gDirSource"</span><span class="op">)</span></span>
+<span><span class="va">gdsrc</span> <span class="op">&lt;-</span> <span class="fu">sourceCreate</span><span class="op">(</span><span class="va">project_dir</span>, type <span class="op">=</span> <span class="st">"gDirSource"</span><span class="op">)</span></span>
 <span><span class="co"># point data content writes to the backend's artifact subdirectory</span></span>
-<span><span class="fu">GiottoDisk</span><span class="fu">::</span><span class="fu">setArtifactDumpDir</span><span class="op">(</span><span class="va">gdsrc</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">setArtifactDumpDir</span><span class="op">(</span><span class="va">gdsrc</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/createGiottoAteraObject.html">createGiottoAteraObject()</a></code> creates the Giotto object from
 the output folder and the backend.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># convenience function load defaults:</span></span>
 <span><span class="co"># * transcripts (qv &gt;= 20)</span></span>
 <span><span class="co"># * cell and nucleus polygons</span></span>
@@ -463,12 +449,12 @@ they stay out of the gene expression: negative control probes and
 codewords, unassigned codewords, genomic control probes (named
 <code>Intergenic_Region_*</code> in this panel) and a deprecated
 codeword.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># preview the cell polygons</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getPolygonInfo.html" class="external-link">getPolygonInfo</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"cell"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/01_poly.png" alt="" width="100%"></p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># transcript density</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getFeatureInfo.html" class="external-link">getFeatureInfo</a></span><span class="op">(</span><span class="va">g</span>, <span class="st">"rna"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -482,7 +468,7 @@ project directory. Save and load operations are faster than in-memory
 ones and can be treated as checkpoints. From here on,
 <code>loadGiotto(project_dir, name = "ingest")</code> reopens the object
 in seconds, so the reading above never has to be repeated.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># name param (optional) assigns the snapshot a name</span></span>
 <span><span class="co"># The return value is needed since saveGiotto makes changes during the write</span></span>
 <span><span class="co"># Either use the returned value or immediately load with `loadGiotto()`</span></span>
@@ -502,7 +488,7 @@ otherwise.
 <p><code>load_transcripts = FALSE</code> above skips reading the
 transcripts, which shortens the one-time reading step. It also means
 individual transcripts cannot be plotted or re-aggregated later.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/aggregateFeatures.html" class="external-link">aggregateFeatures</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"aggregated"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -519,26 +505,26 @@ on a server: a smaller machine reads more, smaller windows.</p>
 <p><code>storeChunkProbe()</code> reads one window on your machine and
 reports the time and memory it took, and the window that fits the
 budget:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getExpression.html" class="external-link">getExpression</a></span><span class="op">(</span><span class="va">g</span>, values <span class="op">=</span> <span class="st">"raw"</span>, output <span class="op">=</span> <span class="st">"exprObj"</span><span class="op">)</span><span class="op">[</span><span class="op">]</span></span>
-<span><span class="fu">GiottoDisk</span><span class="fu">::</span><span class="fu">storeChunkProbe</span><span class="op">(</span><span class="va">pe</span>, cells <span class="op">=</span> <span class="fl">20000</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">storeChunkProbe</span><span class="op">(</span><span class="va">pe</span>, cells <span class="op">=</span> <span class="fl">20000</span><span class="op">)</span></span></code></pre></div>
 <pre><code>── storeChunkProbe ──────────────────────────────────────────────────
    Store    : parquetExprStore, 18,049 features x 399,120 cells
    Probe    : 20,000 cells, 43,392,936 stored values
-   Measured : 1.9 s, 4,008 MB peak (92 bytes per value)
-   Budget   : 17,835 MB (0.25 of 71,468 MB free)
-   Window   : 131,269 cells fit the budget -&gt; 4 windows,
-              about 39 s to read the whole store once
+   Measured : 1.9 s, 3,313 MB peak (76 bytes per value)
+   Budget   : 18,545 MB (0.25 of 74,307 MB free)
+   Window   : 165,093 cells fit the budget -&gt; 3 windows,
+              about 37.9 s to read the whole store once
 
-   options(giottodisk.chunk_size = 131269) pins this window.</code></pre>
-<p>This run had 71 GB free, so four windows cover all 399,120 cells.
-With 8 GB free, the same store is read in about 19 windows of 21,000
+   options(giottodisk.chunk_size = 165093) pins this window.</code></pre>
+<p>This run had 74 GB free, so three windows cover all 399,120 cells.
+With 8 GB free, the same store is read in about 23 windows of 17,500
 cells. The time for one pass is scaled up from the probed window and is
 an upper bound, since a larger window reads faster per cell.</p>
 <p>Options that change the windows for the rest of the session. This
 tutorial ran with the defaults, shown in the comments; set only the ones
 you need:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span></span>
 <span>    giottodisk.chunk_ram_frac <span class="op">=</span> <span class="fl">0.1</span>,    <span class="co"># share of free RAM per window (0.25)</span></span>
 <span>    giottodisk.chunk_size     <span class="op">=</span> <span class="fl">20000</span>,  <span class="co"># pin the window, in cells (NULL)</span></span>
@@ -546,16 +532,16 @@ you need:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Lower <code>giottodisk.chunk_ram_frac</code> on a machine that is
 busy with other work. Pin <code>giottodisk.chunk_size</code> when the
-probe suggests a window you want to keep.
-<code>GiottoDisk::storeChunkInfo()</code> tabulates the calculated
-windows for several budgets without reading any data.</p>
+probe suggests a window you want to keep. <code>storeChunkInfo()</code>
+tabulates the calculated windows for several budgets without reading any
+data.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="quality-control-and-filtering">
 <span class="header-section-number">7</span> Quality control and
 filtering<a class="anchor" aria-label="anchor" href="#quality-control-and-filtering"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addStatistics.html">addStatistics</a></span><span class="op">(</span><span class="va">g</span>, expression_values <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
 <span><span class="va">cx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s cells | median %d counts, %d features per cell\n"</span>,</span>
@@ -565,7 +551,7 @@ filtering<a class="anchor" aria-label="anchor" href="#quality-control-and-filter
 <pre><code>399,120 cells | median 1550 counts, 1191 features per cell</code></pre>
 <p>A threshold of 50 detected genes removes only empty or fragmented
 outlines.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterGiotto.html">filterGiotto</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    expression_threshold   <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>    feat_det_in_min_cells  <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -583,7 +569,7 @@ outlines.</p>
 <span class="header-section-number">8</span> Normalize and select
 features<a class="anchor" aria-label="anchor" href="#normalize-and-select-features"></a>
 </h2>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normalizeGiotto.html">normalizeGiotto</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    scalefactor <span class="op">=</span> <span class="fl">1e4</span>,</span>
 <span>    logbase <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>,</span>
@@ -611,7 +597,7 @@ reduction<a class="anchor" aria-label="anchor" href="#dimension-reduction"></a>
 </h2>
 <p><code>scale_unit = TRUE</code> scales to unit variance on the fly, so
 no dense z-scored matrix is ever written.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runPCA.html">runPCA</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    feats_to_use <span class="op">=</span> <span class="st">"hvf"</span>,</span>
 <span>    ncp <span class="op">=</span> <span class="fl">50</span>,</span>
@@ -626,7 +612,7 @@ no dense z-scored matrix is ever written.</p>
 <p>The kNN network is built first. <code><a href="../reference/runUMAP.html">runUMAP()</a></code> reuses it
 instead of searching for neighbors again, which also makes the UMAP
 reproducible, and Leiden clusters on the same network.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dims_to_use</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">30</span> <span class="co"># use the top 30 PCs for UMAP and clustering</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createNearestNetwork.html" class="external-link">createNearestNetwork</a></span><span class="op">(</span><span class="va">g</span>,</span>
@@ -648,7 +634,7 @@ Setting dimension reduction [cell][rna] umap</code></pre>
 <h2 id="clustering">
 <span class="header-section-number">10</span> Clustering<a class="anchor" aria-label="anchor" href="#clustering"></a>
 </h2>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">leiden_res</span> <span class="op">&lt;-</span> <span class="fl">0.8</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/doLeidenCluster.html">doLeidenCluster</a></span><span class="op">(</span><span class="va">g</span>,</span>
@@ -665,11 +651,11 @@ Setting dimension reduction [cell][rna] umap</code></pre>
 <span><span class="co"># one color per cluster, shared by the plots below</span></span>
 <span><span class="va">clus_colors</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/getDistinctColors.html" class="external-link">getDistinctColors</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span><span class="op">)</span>, <span class="va">clusters</span><span class="op">)</span></span></code></pre></div>
 <pre><code>28 clusters at resolution 0.8</code></pre>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"clustered"</span><span class="op">)</span></span></code></pre></div>
 <p>The object is saved to the project directory and can be reloaded with
 <code>loadGiotto(project_dir, name = "clustered")</code>.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/plotUMAP.html" class="external-link">plotUMAP</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    cell_color <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
 <span>    color_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -678,7 +664,7 @@ Setting dimension reduction [cell][rna] umap</code></pre>
 <span>    point_size <span class="op">=</span> <span class="fl">0.1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/04_umap-leiden.png" alt="" width="100%"></p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    cell_color <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
 <span>    color_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -690,7 +676,7 @@ Setting dimension reduction [cell][rna] umap</code></pre>
 <p><img src="images/atera_human_kidney/05_centroids-global.png" alt="" width="100%"></p>
 <p>Establish an ROI around a group of glomeruli and get a zoomed in plot
 with the polygons.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">roi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6700</span>, <span class="fl">7700</span>, <span class="op">-</span><span class="fl">2300</span>, <span class="op">-</span><span class="fl">1300</span><span class="op">)</span> <span class="co"># xmin/xmax/ymin/ymax</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/crop.html" class="external-link">crop</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">roi</span>, view <span class="op">=</span> <span class="st">"roi"</span><span class="op">)</span></span>
 <span></span>
@@ -710,7 +696,7 @@ cluster markers<a class="anchor" aria-label="anchor" href="#cell-types-from-clus
 </h2>
 <p><code><a href="../reference/findMarkers_one_vs_all.html">findMarkers_one_vs_all()</a></code> ranks the genes that set each
 Leiden cluster apart from the others. The top eight per cluster:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findMarkers_one_vs_all.html">findMarkers_one_vs_all</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    method <span class="op">=</span> <span class="st">"scran"</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
@@ -777,7 +763,7 @@ macrophages (3) and mast cells (22).</li>
 <p><em>Leiden cluster numbers can change between package versions or
 numbers of workers. Check the markers before reusing this mapping on
 your own run.</em></p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cell_types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="st">"15"</span> <span class="op">=</span> <span class="st">"proximal tubule"</span>, <span class="st">"16"</span> <span class="op">=</span> <span class="st">"proximal tubule"</span>,</span>
 <span>    <span class="st">"17"</span> <span class="op">=</span> <span class="st">"proximal tubule"</span>, <span class="st">"18"</span> <span class="op">=</span> <span class="st">"proximal tubule"</span>,</span>
@@ -829,7 +815,7 @@ your own run.</em></p>
                       4083                       4024                       2968                       2930                       1953 
              Schwann cells               plasma cells                 mast cells 
                       1868                       1805                       1398</code></pre>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    cell_color <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    color_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -843,7 +829,7 @@ your own run.</em></p>
 endothelium (yellow), lined by parietal epithelial cells, among proximal
 tubules, thick ascending limbs and collecting ducts. A large T cell
 aggregate sits in the upper left.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    polygon_fill <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -854,7 +840,7 @@ aggregate sits in the upper left.</p>
 <p><img src="images/atera_human_kidney/08_roi-cell-types.png" alt="" width="100%"></p>
 <p>Zooming in on two glomeruli with the DAPI image (default)
 underneath:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    polygon_fill <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -867,7 +853,7 @@ underneath:</p>
 <span>    show_image <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/09_sissp-roi-refine.png" alt="" width="100%"></p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"annotated"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2" number="12">
@@ -878,7 +864,7 @@ genes<a class="anchor" aria-label="anchor" href="#spatially-variable-genes"></a>
 <p>A spatial network links each cell to its neighbors. The Delaunay
 network connects every cell to the cells that share an edge of the
 triangulation of the cell centers.</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createSpatialNetwork.html" class="external-link">createSpatialNetwork</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    method <span class="op">=</span> <span class="st">"Delaunay"</span>,</span>
 <span>    delaunay_method <span class="op">=</span> <span class="st">"delaunayn_geometry"</span>,</span>
@@ -888,7 +874,7 @@ triangulation of the cell centers.</p>
 between neighboring cells than expected by chance.
 <code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code> computes it for all 18,049 genes on the
 disk-backed expression.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">moran</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    method <span class="op">=</span> <span class="st">"moran"</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
@@ -911,7 +897,7 @@ disk-backed expression.</p>
 nephron: the collecting duct (AQP2, HSD11B2), the connecting and distal
 tubule (CALB1, SLC12A3), the thick ascending limb (UMOD, SLC12A1), the
 proximal tubule (ALDOB, CLTRN) and the glomeruli (FGF1, CLIC5).</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatFeatPlot2D.html" class="external-link">spatFeatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
 <span>    feats <span class="op">=</span> <span class="va">moran</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span>,</span>
@@ -932,7 +918,7 @@ modules<a class="anchor" aria-label="anchor" href="#spatial-co-expression-module
 with its neighbors’ in the spatial network, correlates the genes on
 these smoothed values, and clusters the correlation into modules. It
 runs on the 500 genes with the highest Moran’s I.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">spatial_genes</span> <span class="op">&lt;-</span> <span class="va">moran</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">500</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">coexpr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialCoexpression.html">spatialCoexpression</a></span><span class="op">(</span><span class="va">g</span>,</span>
@@ -959,12 +945,12 @@ runs on the 500 genes with the highest Moran’s I.</p>
 <p>The summary ranks the modules: a high <code>within_cor</code> and a
 low <code>between_cor</code> mean a module is coherent and distinct from
 the others.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/heatmapCoexpression.html">heatmapCoexpression</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">coexpr</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/12_coexpression-heatmap.png" alt="" width="100%"></p>
 <p>The genes that best represent each of the four top-ranked
 modules:</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">top_modules</span> <span class="op">&lt;-</span> <span class="va">coexpr</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">module</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span>
 <span><span class="va">coexpr</span><span class="op">$</span><span class="va">feats</span><span class="op">[</span><span class="va">module</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">top_modules</span><span class="op">]</span><span class="op">[</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">module</span>, <span class="va">top_modules</span><span class="op">)</span>, <span class="op">-</span><span class="va">module_cor</span><span class="op">)</span>,</span>
@@ -999,7 +985,7 @@ gluconeogenesis and organic anion transport (ALDOB, SLC5A12,
 SLC22A6).</p>
 <p>The same call with the default <code>return_gobject = TRUE</code>
 adds the module scores to the object, one per cell and module:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/spatialCoexpression.html">spatialCoexpression</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    feats <span class="op">=</span> <span class="va">spatial_genes</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
@@ -1008,7 +994,7 @@ adds the module scores to the object, one per cell and module:</p>
 <p>Each module’s color scale is capped at the 99th percentile of its
 non-zero scores, so a few high-scoring cells do not wash out the
 rest:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">module_scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getSpatialEnrichment.html" class="external-link">getSpatialEnrichment</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"spatial_module"</span>,</span>
 <span>    output <span class="op">=</span> <span class="st">"data.table"</span><span class="op">)</span></span>
 <span></span>
@@ -1034,7 +1020,7 @@ enrichment<a class="anchor" aria-label="anchor" href="#spatial-enrichment"></a>
 <p>PAGE scores each cell for a set of marker genes per cell type, here
 short signatures for the nephron segments and the main other cell types
 of the kidney.</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">signatures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    proximal_tubule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"LRP2"</span>, <span class="st">"CUBN"</span>, <span class="st">"SLC34A1"</span>, <span class="st">"SLC5A12"</span>, <span class="st">"ALDOB"</span>, <span class="st">"PCK1"</span><span class="op">)</span>,</span>
 <span>    loop_of_henle <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"UMOD"</span>, <span class="st">"SLC12A1"</span>, <span class="st">"KCNJ1"</span>, <span class="st">"CLDN16"</span>, <span class="st">"CASR"</span><span class="op">)</span>,</span>
@@ -1057,7 +1043,7 @@ of the kidney.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Each signature’s color scale is capped at the 1st and 99th percentile
 of its scores:</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">page_scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getSpatialEnrichment.html" class="external-link">getSpatialEnrichment</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"PAGE"</span>, output <span class="op">=</span> <span class="st">"data.table"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">sig</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"proximal_tubule"</span>, <span class="st">"loop_of_henle"</span>, <span class="st">"collecting_duct"</span>,</span>
@@ -1076,7 +1062,7 @@ of its scores:</p>
 <p><img src="images/atera_human_kidney/17_page-spatial.png" alt="" width="50%"><img src="images/atera_human_kidney/18_page-spatial.png" alt="" width="50%"><img src="images/atera_human_kidney/19_page-spatial.png" alt="" width="50%"><img src="images/atera_human_kidney/20_page-spatial.png" alt="" width="50%"><img src="images/atera_human_kidney/21_page-spatial.png" alt="" width="50%"><img src="images/atera_human_kidney/22_page-spatial.png" alt="" width="50%"></p>
 <p>To check the marker-based names against these independent gene sets,
 ask, for each signature, which cell type scores highest on average:</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">page_scores</span>, <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">cell_ID</span>, <span class="va">cell_type</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"cell_ID"</span><span class="op">)</span></span>
 <span><span class="va">scored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">signatures</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">page_mean</span> <span class="op">&lt;-</span> <span class="va">page</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="va">mean</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"cell_type"</span>, .SDcols <span class="op">=</span> <span class="va">scored</span><span class="op">]</span></span>
@@ -1107,7 +1093,7 @@ other way, by the best signature per cell type, would not work here.
 Cell types without a signature of their own, such as B cells or Schwann
 cells, are then assigned whichever signature they score least badly
 on.</p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"spatial"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2" number="15">
@@ -1119,14 +1105,14 @@ interactions<a class="anchor" aria-label="anchor" href="#cell-cell-interactions"
 neighbors in the spatial network more or less often than expected when
 the labels are shuffled. Pairs of neighbors (<code>size = 2</code>) give
 the classic proximity enrichment:</p>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cellProximityMotifs.html">cellProximityMotifs</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    size <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>    n_perm <span class="op">=</span> <span class="fl">1000L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotMotifEnrichment.html">plotMotifEnrichment</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">pairs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/23_motifs-pairs-plot.png" alt="" width="100%"></p>
 <p>Each cell type is most enriched next to its own kind, as expected for
@@ -1135,7 +1121,7 @@ of the most enriched pairs between two different types.</p>
 <p>Motifs of three cells (<code>size = 3</code>) with the conditional
 null hold the observed pairs fixed, so a triplet that is still enriched
 is enriched beyond what its pairs already explain:</p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">triplets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cellProximityMotifs.html">cellProximityMotifs</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
@@ -1158,7 +1144,7 @@ is enriched beyond what its pairs already explain:</p>
 10:                     size3_open_fibroblasts, MFAP5+-fibroblasts-fibroblasts      414   208.556 1.985078 0.00995318</code></pre>
 <p>In an open motif the first cell type listed is the center that links
 the other two. The glyphs draw the top-ranked triplets:</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotMotifGlyphs.html">plotMotifGlyphs</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">triplets</span>, cell_color_code <span class="op">=</span> <span class="va">type_colors</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/24_motifs-triplets-plot.png" alt="" width="100%"></p>
 <p>The top triplet is fibroblasts in a row, the large interstitial areas
@@ -1166,14 +1152,14 @@ of the section. The second is more specific: a proximal tubule cell
 between an injured, VCAM1+ tubule cell and a T cell, almost twice as
 often as its pairs predict. It marks where T cells sit against injured
 tubules:</p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/spatMotifPlot.html">spatMotifPlot</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    motif_id <span class="op">=</span> <span class="st">"size3_open_proximal tubule-proximal tubule, VCAM1+-T cells"</span>,</span>
 <span>    cluster_column <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/atera_human_kidney/25_motifs-spatial.png" alt="" width="100%"></p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"analyzed"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2" number="16">
@@ -1204,15 +1190,15 @@ cores and 128 GB of memory:</p>
 <ul>
 <li>
 <strong>8 workers, 128 GB:</strong> the setup shown above, with the
-default window settings. About 17 minutes in total.</li>
+default window settings. About 13 minutes in total.</li>
 <li>
 <strong>4 workers, 16 GB (simulated):</strong> the same computer
 with 4 workers, and GiottoDisk told that only 16 GB is free, so it reads
 the data in the smaller windows it would use on a smaller machine. About
-33 minutes in total.</li>
+20 minutes in total.</li>
 </ul>
-<p>Reading the data takes most of the extra time, 22 minutes instead of
-6. The analysis after it takes about as long in both runs, 11 and 12
+<p>Reading the data takes most of the extra time, 10 minutes instead of
+3. The analysis after it takes about as long in both runs, 9 and 10
 minutes. Both runs gave identical results.</p>
 <p><img src="images/atera_human_kidney/26_runcost.png" alt="" width="100%"></p>
 <p>Memory is what macOS counts for the R session and its workers
@@ -1241,87 +1227,87 @@ Time and memory per section
 <tbody>
 <tr class="odd">
 <td align="left">Read the data</td>
-<td align="right">6.4 min</td>
-<td align="right">25 GB</td>
-<td align="right">22.0 min</td>
-<td align="right">15 GB</td>
+<td align="right">3.2 min</td>
+<td align="right">18 GB</td>
+<td align="right">9.6 min</td>
+<td align="right">9.3 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Save the first snapshot</td>
-<td align="right">29 s</td>
-<td align="right">26 GB</td>
-<td align="right">27 s</td>
-<td align="right">15 GB</td>
+<td align="right">7 s</td>
+<td align="right">17 GB</td>
+<td align="right">8 s</td>
+<td align="right">9.3 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Aggregate transcripts</td>
+<td align="right">1.7 min</td>
+<td align="right">30 GB</td>
 <td align="right">1.9 min</td>
-<td align="right">37 GB</td>
-<td align="right">2.1 min</td>
-<td align="right">17 GB</td>
+<td align="right">12 GB</td>
 </tr>
 <tr class="even">
 <td align="left">QC and filtering</td>
 <td align="right">21 s</td>
-<td align="right">25 GB</td>
-<td align="right">16 s</td>
-<td align="right">16 GB</td>
+<td align="right">18 GB</td>
+<td align="right">17 s</td>
+<td align="right">11 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Normalize, select features</td>
-<td align="right">26 s</td>
-<td align="right">25 GB</td>
-<td align="right">26 s</td>
-<td align="right">16 GB</td>
+<td align="right">17 s</td>
+<td align="right">17 GB</td>
+<td align="right">17 s</td>
+<td align="right">12 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Dimension reduction</td>
 <td align="right">1.2 min</td>
-<td align="right">25 GB</td>
-<td align="right">1.3 min</td>
 <td align="right">17 GB</td>
+<td align="right">1.1 min</td>
+<td align="right">12 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Clustering</td>
-<td align="right">1.2 min</td>
-<td align="right">25 GB</td>
-<td align="right">1.2 min</td>
-<td align="right">15 GB</td>
+<td align="right">1.1 min</td>
+<td align="right">17 GB</td>
+<td align="right">1.1 min</td>
+<td align="right">11 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Cell types</td>
-<td align="right">49 s</td>
-<td align="right">26 GB</td>
-<td align="right">1.0 min</td>
-<td align="right">16 GB</td>
+<td align="right">34 s</td>
+<td align="right">17 GB</td>
+<td align="right">53 s</td>
+<td align="right">11 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Spatially variable genes</td>
-<td align="right">52 s</td>
-<td align="right">35 GB</td>
+<td align="right">50 s</td>
+<td align="right">26 GB</td>
 <td align="right">1.3 min</td>
-<td align="right">19 GB</td>
+<td align="right">13 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Co-expression modules</td>
 <td align="right">1.1 min</td>
-<td align="right">27 GB</td>
+<td align="right">18 GB</td>
 <td align="right">1.1 min</td>
-<td align="right">17 GB</td>
+<td align="right">12 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Spatial enrichment</td>
-<td align="right">1.8 min</td>
-<td align="right">35 GB</td>
 <td align="right">1.6 min</td>
-<td align="right">17 GB</td>
+<td align="right">24 GB</td>
+<td align="right">1.4 min</td>
+<td align="right">12 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Cell-cell interactions</td>
-<td align="right">47 s</td>
-<td align="right">26 GB</td>
-<td align="right">47 s</td>
-<td align="right">15 GB</td>
+<td align="right">37 s</td>
+<td align="right">18 GB</td>
+<td align="right">36 s</td>
+<td align="right">11 GB</td>
 </tr>
 </tbody>
 </table></details>
@@ -1330,11 +1316,11 @@ Time and memory per section
 <h2 id="session-info">
 <span class="header-section-number">18</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code>R version 4.5.3 (2026-03-11)
 Platform: aarch64-apple-darwin20
-Running under: macOS Tahoe 26.6.2
+Running under: macOS Tahoe 26.7.3
 
 Matrix products: default
 BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
@@ -1350,49 +1336,48 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] GiottoDisk_0.0.0.6 Giotto_4.3.5       GiottoClass_0.7.26 arrow_23.0.1.2    
+[1] GiottoDisk_0.0.0.8 Giotto_4.3.7       GiottoClass_0.8.0  arrow_23.0.1.2    
 
 loaded via a namespace (and not attached):
-  [1] smotifrs_0.2.0              filelock_1.0.3              tibble_3.3.1                R.oo_1.27.1                
-  [5] polyclip_1.10-7             lifecycle_1.0.5             httr2_1.3.0                 edgeR_4.8.2                
-  [9] doParallel_1.0.17           globals_0.19.1              processx_3.8.6              lattice_0.22-9             
- [13] MASS_7.3-65                 backports_1.5.0             magrittr_2.0.4              limma_3.66.0               
- [17] plotly_4.12.0               sass_0.4.10                 rmarkdown_2.31              jquerylib_0.1.4            
- [21] yaml_2.3.12                 metapod_1.18.0              otel_0.2.0                  cowplot_1.2.0              
- [25] DBI_1.3.0                   RColorBrewer_1.1-3          abind_1.4-8                 GenomicRanges_1.62.1       
- [29] purrr_1.2.1                 R.utils_2.13.0              ggraph_2.2.2                BiocGenerics_0.56.0        
- [33] tweenr_2.0.3                circlize_0.4.18             IRanges_2.44.0              S4Vectors_0.48.0           
- [37] ggrepel_0.9.8               irlba_2.3.7                 listenv_0.10.1              future.mirai_1.0.0         
- [41] terra_1.9-11                dqrng_0.4.1                 parallelly_1.47.0           colorRamp2_0.1.0           
- [45] codetools_0.2-20            DelayedArray_0.36.0         scuttle_1.20.0              ggforce_0.5.0              
- [49] shape_1.4.6.1               tidyselect_1.2.1            farver_2.1.2                ScaledMatrix_1.18.0        
- [53] viridis_0.6.5               matrixStats_1.5.0           stats4_4.5.3                Seqinfo_1.0.0              
- [57] duckdb_1.5.1                jsonlite_2.0.0              GetoptLong_1.1.1            BiocNeighbors_2.4.0        
- [61] tidygraph_1.3.1             progressr_0.18.0            iterators_1.0.14            foreach_1.5.2              
- [65] tools_4.5.3                 Rcpp_1.1.2                  glue_1.8.0                  gridExtra_2.3              
- [69] SparseArray_1.10.9          smotif_0.2.0                xfun_0.62                   MatrixGenerics_1.22.0      
- [73] Rarr_1.10.1                 dplyr_1.2.0                 withr_3.0.2                 fastmap_1.2.0              
- [77] bluster_1.20.0              digest_0.6.39               rsvd_1.0.5                  R6_2.6.1                   
- [81] colorspace_2.1-2            wk_0.9.5                    scattermore_1.2             gtools_3.9.5               
- [85] dichromat_2.0-0.1           paws.storage_0.9.0          R.methodsS3_1.8.2           tidyr_1.3.2                
- [89] generics_0.1.4              data.table_1.18.2.1         GiottoKernels_0.3.0         graphlayouts_1.2.3         
- [93] httr_1.4.8                  htmlwidgets_1.6.4           S4Arrays_1.10.1             uwot_0.2.4                 
- [97] pkgconfig_2.0.3             gtable_0.3.6                ComplexHeatmap_2.26.1       tilework_1.0.0             
-[101] GiottoVisuals_0.2.16        S7_0.2.1                    SingleCellExperiment_1.32.0 XVector_0.50.0             
-[105] geoarrow_0.4.4              htmltools_0.5.9             clue_0.3-68                 scales_1.4.0               
-[109] Biobase_2.70.0              GiottoUtils_0.2.9           png_0.1-9                   SpatialExperiment_1.20.0   
-[113] nanonext_1.10.3             sedonadb_0.5.0.9000         scran_1.38.1                geometry_0.5.2             
-[117] knitr_1.51                  rjson_0.2.23                checkmate_2.3.4             magic_1.6-1                
-[121] curl_7.0.0                  GlobalOptions_0.1.4         cachem_1.1.0                parallel_4.5.3             
-[125] pillar_1.11.1               grid_4.5.3                  vctrs_0.7.2                 nanoarrow_0.9.0            
-[129] BiocSingular_1.26.1         beachmat_2.26.0             cluster_2.1.8.2             evaluate_1.0.5             
-[133] magick_2.9.1                cli_3.6.5                   locfit_1.5-9.12             compiler_4.5.3             
-[137] rlang_1.3.0                 crayon_1.5.3                paws.common_0.8.9           future.apply_1.20.2        
-[141] labeling_0.4.3              ps_1.9.1                    viridisLite_0.4.3           BiocParallel_1.44.0        
-[145] assertthat_0.2.1            lazyeval_0.2.2              Matrix_1.7-5                RcppHNSW_0.6.0             
-[149] bit64_4.6.0-1               future_1.70.0               ggplot2_4.0.2               statmod_1.5.2              
-[153] SummarizedExperiment_1.40.0 mirai_2.7.3                 igraph_2.2.2                memoise_2.0.1              
-[157] bslib_0.10.0                bit_4.6.0</code></pre>
+  [1] RColorBrewer_1.1-3          shape_1.4.6.1               wk_0.9.5                    jsonlite_2.0.0             
+  [5] magrittr_2.0.4              magick_2.9.1                farver_2.1.2                rmarkdown_2.31             
+  [9] GlobalOptions_0.1.4         vctrs_0.7.2                 memoise_2.0.1               GiottoUtils_0.2.12         
+ [13] terra_1.9-11                htmltools_0.5.9             S4Arrays_1.10.1             future.mirai_1.1.0         
+ [17] BiocNeighbors_2.4.0         blosc_0.1.2                 SparseArray_1.10.9          sass_0.4.10                
+ [21] parallelly_1.47.0           bslib_0.10.0                htmlwidgets_1.6.4           plotly_4.12.0              
+ [25] cachem_1.1.0                GiottoIngest_0.1.0          igraph_2.2.2                iterators_1.0.14           
+ [29] lifecycle_1.0.5             pkgconfig_2.0.3             rsvd_1.0.5                  Matrix_1.7-5               
+ [33] R6_2.6.1                    fastmap_1.2.0               clue_0.3-68                 magic_1.6-1                
+ [37] MatrixGenerics_1.22.0       future_1.70.0               digest_0.6.39               colorspace_2.1-2           
+ [41] S4Vectors_0.48.0            ps_1.9.1                    dqrng_0.4.1                 irlba_2.3.7                
+ [45] GenomicRanges_1.62.1        beachmat_2.26.0             labeling_0.4.3              progressr_0.18.0           
+ [49] httr_1.4.8                  polyclip_1.10-7             abind_1.4-8                 compiler_4.5.3             
+ [53] smotif_0.2.0                doParallel_1.0.17           bit64_4.6.0-1               withr_3.0.2                
+ [57] smotifrs_0.2.0              S7_0.2.1                    backports_1.5.0             BiocParallel_1.44.0        
+ [61] viridis_0.6.5               DBI_1.3.0                   ggforce_0.5.0               R.utils_2.13.0             
+ [65] duckdb_1.5.1                sedonadb_0.5.0.9000         MASS_7.3-65                 DelayedArray_0.36.0        
+ [69] rjson_0.2.23                bluster_1.20.0              gtools_3.9.5                GiottoVisuals_0.2.16       
+ [73] tools_4.5.3                 otel_0.2.0                  future.apply_1.20.2         R.oo_1.27.1                
+ [77] glue_1.8.0                  grid_4.5.3                  checkmate_2.3.4             cluster_2.1.8.2            
+ [81] generics_0.1.4              gtable_0.3.6                R.methodsS3_1.8.2           tidyr_1.3.2                
+ [85] data.table_1.18.2.1         metapod_1.18.0              BiocSingular_1.26.1         tidygraph_1.3.1            
+ [89] ScaledMatrix_1.18.0         XVector_0.50.0              BiocGenerics_0.56.0         tilework_1.0.0             
+ [93] foreach_1.5.2               ggrepel_0.9.8               pillar_1.11.1               limma_3.66.0               
+ [97] nanoarrow_0.9.0             RcppHNSW_0.6.0              circlize_0.4.18             dplyr_1.2.0                
+[101] tweenr_2.0.3                lattice_0.22-9              bit_4.6.0                   tidyselect_1.2.1           
+[105] ComplexHeatmap_2.26.1       locfit_1.5-9.12             SingleCellExperiment_1.32.0 scuttle_1.20.0             
+[109] knitr_1.51                  gridExtra_2.3               IRanges_2.44.0              Seqinfo_1.0.0              
+[113] edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2             stats4_4.5.3               
+[117] xfun_0.57                   graphlayouts_1.2.3          Biobase_2.70.0              statmod_1.5.2              
+[121] matrixStats_1.5.0           lazyeval_0.2.2              yaml_2.3.12                 GiottoKernels_0.3.0        
+[125] evaluate_1.0.5              codetools_0.2-20            ggraph_2.2.2                tibble_3.3.1               
+[129] colorRamp2_0.1.0            cli_3.6.5                   uwot_0.2.4                  geometry_0.5.2             
+[133] processx_3.8.6              jquerylib_0.1.4             mirai_2.7.1                 dichromat_2.0-0.1          
+[137] Rcpp_1.1.1                  globals_0.19.1              png_0.1-9                   nanonext_1.10.0            
+[141] parallel_4.5.3              ggplot2_4.0.2               assertthat_0.2.1            scran_1.38.1               
+[145] listenv_0.10.1              SpatialExperiment_1.20.0    viridisLite_0.4.3           scales_1.4.0               
+[149] crayon_1.5.3                purrr_1.2.1                 GetoptLong_1.1.1            rlang_1.3.0                
+[153] cowplot_1.2.0</code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
