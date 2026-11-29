@@ -218,6 +218,8 @@ Requires GiottoClass 0.8.0.
 
 ### changes
 
+- scater, Seurat and STexampleData are no longer in Suggests; no Giotto
+  code used them.
 - Functions with a `cores` argument
   ([`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) and
   the other spatial gene methods, the Visium reader) set data.table

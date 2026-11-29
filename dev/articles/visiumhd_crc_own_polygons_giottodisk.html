@@ -271,7 +271,11 @@
 and sums them into polygons of your own: a segmentation you made,
 regions you drew, or any other set of shapes. It then filters,
 normalizes, clusters and plots the result in an on-disk GiottoDisk
-project.</p>
+project, names the clusters with marker gene signatures, re-aggregates
+the same bins into a hexagon grid, and estimates the cell type mix of
+each hexagon from the cells. The whole tutorial took about 5 minutes
+with 8 parallel workers; <a href="#run-time-and-memory">Run time and
+memory</a> shows the time and memory of each step.</p>
 <p>Here Space Ranger’s own cell segmentation stands in for “your
 polygons”, so the result can be checked against Space Ranger’s cell
 matrix. Two related tutorials start from the <a href="visiumhd_crc_cells_giottodisk.html">segmented cells</a> and from
@@ -329,7 +333,7 @@ tar -xzf Visium_HD_Human_Colon_Cancer_segmented_outputs.tar.gz</code></pre>
 <span></span>
 <span><span class="co"># parallel workers for writing the 2 um bins; each holds about as much</span></span>
 <span><span class="co"># memory as this R session, so use fewer on a laptop</span></span>
-<span><span class="fu">future</span><span class="fu">::</span><span class="fu">plan</span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu">future</span><span class="fu">::</span><span class="fu">plan</span><span class="op">(</span><span class="fu">future</span><span class="fu">::</span><span class="va">multisession</span>, workers <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
 <span><span class="co"># GiottoDisk sizes its working memory to a fraction of the free RAM (0.25 by</span></span>
 <span><span class="co"># default). Lower it on a busy machine; raise it on a dedicated one.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>giottodisk.chunk_ram_frac <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></code></pre></div>
@@ -449,7 +453,7 @@ in, and <code><a href="https://giotto-suite.github.io/GiottoClass/reference/over
 into a new expression matrix for the <code>cell</code> unit.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/calculateOverlap.html" class="external-link">calculateOverlap</a></span><span class="op">(</span><span class="va">g</span>, spat_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span><span class="op">)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/overlapToMatrix.html" class="external-link">overlapToMatrix</a></span><span class="op">(</span><span class="va">g</span>, poly_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span>, name <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/overlapToMatrix.html" class="external-link">overlapToMatrix</a></span><span class="op">(</span><span class="va">g</span>, spat_info <span class="op">=</span> <span class="st">"cell"</span>, feat_info <span class="op">=</span> <span class="st">"rna"</span>, name <span class="op">=</span> <span class="st">"raw"</span><span class="op">)</span></span>
 <span><span class="va">g</span></span></code></pre></div>
 <pre><code>An object of class giotto 
 &gt;Active spat_unit:  cell 
@@ -545,7 +549,7 @@ cluster<a class="anchor" aria-label="anchor" href="#normalize-reduce-and-cluster
 <span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/screePlot.html">screePlot</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span>, ncp <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/visiumhd_crc_own_polygons_giottodisk/03_normalize.png" alt="" width="100%"></p>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/04_normalize.png" alt="" width="100%"></p>
 <p>The kNN network is built first. <code><a href="../reference/runUMAP.html">runUMAP()</a></code> then reuses it
 instead of searching for neighbors again, and Leiden clusters on the
 same network.</p>
@@ -571,18 +575,18 @@ same network.</p>
 <span>    spat_unit <span class="op">=</span> <span class="st">"cell"</span>,</span>
 <span>    nn_network_to_use <span class="op">=</span> <span class="st">"kNN"</span>,</span>
 <span>    network_name <span class="op">=</span> <span class="st">"kNN.pca"</span>,</span>
-<span>    resolution <span class="op">=</span> <span class="fl">0.3</span>,</span>
+<span>    resolution <span class="op">=</span> <span class="fl">0.6</span>,</span>
 <span>    n_iterations <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>    objective_function <span class="op">=</span> <span class="st">"modularity"</span>,</span>
 <span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span><span class="op">)</span><span class="op">$</span><span class="va">leiden_clus</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu">GiottoUtils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/gtools/man/mixedsort.html" class="external-link">mixedsort</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span><span class="op">)</span><span class="op">$</span><span class="va">leiden_clus</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span>, <span class="st">"clusters\n"</span><span class="op">)</span></span>
 <span><span class="co"># one color per cluster, shared by the plots below</span></span>
 <span><span class="va">clus_colors</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/getDistinctColors.html" class="external-link">getDistinctColors</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">clusters</span><span class="op">)</span><span class="op">)</span>, <span class="va">clusters</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"clustered"</span><span class="op">)</span></span></code></pre></div>
-<pre><code>13 clusters
+<pre><code>21 clusters
   backend : `gDirSource`
   path    : path/to/visiumhd_crc_polygons_project</code></pre>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
@@ -594,7 +598,7 @@ same network.</p>
 <span>    point_border_stroke <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>    point_size <span class="op">=</span> <span class="fl">0.1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/visiumhd_crc_own_polygons_giottodisk/04_umap.png" alt="" width="100%"></p>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/05_umap.png" alt="" width="100%"></p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    spat_unit <span class="op">=</span> <span class="st">"cell"</span>,</span>
@@ -605,7 +609,7 @@ same network.</p>
 <span>    point_size <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>    background_color <span class="op">=</span> <span class="st">"black"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/visiumhd_crc_own_polygons_giottodisk/05_spatial.png" alt="" width="100%"></p>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/06_spatial.png" alt="" width="100%"></p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>    show_image <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -620,13 +624,109 @@ same network.</p>
 <span>    xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">roi_x</span> <span class="op">-</span> <span class="va">half</span>, <span class="va">roi_x</span> <span class="op">+</span> <span class="va">half</span><span class="op">)</span>,</span>
 <span>    ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">roi_y</span> <span class="op">-</span> <span class="va">half</span>, <span class="va">roi_y</span> <span class="op">+</span> <span class="va">half</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="images/visiumhd_crc_own_polygons_giottodisk/06_roi.png" alt="" width="100%"></p>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/07_roi.png" alt="" width="100%"></p>
 <p>The object is saved to the project directory and can be reloaded with
 <code>loadGiotto(project_dir, name = "clustered")</code>.</p>
+<p>The clustering uses the same settings as the <a href="visiumhd_crc_cells_giottodisk.html">segmented cells</a> tutorial.
+Because the polygons here are Space Ranger’s cells, it gives nearly the
+same clusters: an adjusted Rand index of 0.92 between the two, with 96%
+of the cells in the matching cluster. The rest differ because the
+neighbor search and Leiden start from random points.</p>
 </div>
 <div class="section level2" number="10">
+<h2 id="name-the-clusters-with-signatures">
+<span class="header-section-number">10</span> Name the clusters with
+signatures<a class="anchor" aria-label="anchor" href="#name-the-clusters-with-signatures"></a>
+</h2>
+<p>PAGE scores each cell for a short list of marker genes per cell type.
+The same signatures are used in the <a href="visiumhd_crc_cells_giottodisk.html">segmented cells</a> and <a href="visiumhd_crc_bins_giottodisk.html">8 µm bins</a> tutorials. Each
+cluster is named after the signature with the highest mean score in its
+cells, a quick first annotation that the deconvolution below uses. The
+scores are put on one scale first: signatures of rare cell types, such
+as mast cells, otherwise reach higher scores than the others.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">signatures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    tumor_epithelium <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CEACAM5"</span>, <span class="st">"CEACAM6"</span>, <span class="st">"EPCAM"</span>, <span class="st">"KRT20"</span>, <span class="st">"CDH17"</span>, <span class="st">"LGALS4"</span><span class="op">)</span>,</span>
+<span>    goblet           <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MUC2"</span>, <span class="st">"CLCA1"</span>, <span class="st">"SPINK4"</span>, <span class="st">"FCGBP"</span>, <span class="st">"ZG16"</span>, <span class="st">"TFF3"</span><span class="op">)</span>,</span>
+<span>    enterocyte       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CA1"</span>, <span class="st">"CA2"</span>, <span class="st">"SLC26A3"</span>, <span class="st">"GUCA2A"</span>, <span class="st">"AQP8"</span>, <span class="st">"CA4"</span><span class="op">)</span>,</span>
+<span>    fibroblast       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"COL1A1"</span>, <span class="st">"COL1A2"</span>, <span class="st">"COL3A1"</span>, <span class="st">"DCN"</span>, <span class="st">"LUM"</span>, <span class="st">"SFRP2"</span><span class="op">)</span>,</span>
+<span>    smooth_muscle    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DES"</span>, <span class="st">"ACTG2"</span>, <span class="st">"MYH11"</span>, <span class="st">"CNN1"</span>, <span class="st">"SYNPO2"</span><span class="op">)</span>,</span>
+<span>    endothelial      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PECAM1"</span>, <span class="st">"VWF"</span>, <span class="st">"CDH5"</span>, <span class="st">"PLVAP"</span>, <span class="st">"RAMP2"</span><span class="op">)</span>,</span>
+<span>    plasma_B         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"JCHAIN"</span>, <span class="st">"IGHA1"</span>, <span class="st">"MZB1"</span>, <span class="st">"IGKC"</span>, <span class="st">"CD79A"</span><span class="op">)</span>,</span>
+<span>    T_cell           <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CD3E"</span>, <span class="st">"CD3D"</span>, <span class="st">"CD2"</span>, <span class="st">"TRAC"</span>, <span class="st">"CD247"</span><span class="op">)</span>,</span>
+<span>    myeloid          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CD68"</span>, <span class="st">"CD163"</span>, <span class="st">"C1QA"</span>, <span class="st">"C1QB"</span>, <span class="st">"LYZ"</span>, <span class="st">"AIF1"</span><span class="op">)</span>,</span>
+<span>    mast             <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TPSAB1"</span>, <span class="st">"CPA3"</span>, <span class="st">"MS4A2"</span>, <span class="st">"KIT"</span>, <span class="st">"HDC"</span><span class="op">)</span>,</span>
+<span>    neutrophil       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S100A8"</span>, <span class="st">"S100A9"</span>, <span class="st">"CXCL8"</span>, <span class="st">"FCGR3B"</span>, <span class="st">"CSF3R"</span>, <span class="st">"G0S2"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">sign_matrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrichment_PAGE.html">makeSignMatrixPAGE</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">signatures</span><span class="op">)</span>, <span class="va">signatures</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrichment_PAGE.html">runPAGEEnrich</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    spat_unit <span class="op">=</span> <span class="st">"cell"</span>,</span>
+<span>    sign_matrix <span class="op">=</span> <span class="va">sign_matrix</span>,</span>
+<span>    expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
+<span>    min_overlap_genes <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page_scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getSpatialEnrichment.html" class="external-link">getSpatialEnrichment</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span>, name <span class="op">=</span> <span class="st">"PAGE"</span>,</span>
+<span>    output <span class="op">=</span> <span class="st">"data.table"</span><span class="op">)</span></span>
+<span><span class="va">scored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">page_scores</span><span class="op">)</span>, <span class="st">"cell_ID"</span><span class="op">)</span></span>
+<span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">page_scores</span>,</span>
+<span>    <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span><span class="op">)</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">cell_ID</span>, <span class="va">leiden_clus</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"cell_ID"</span><span class="op">)</span></span>
+<span><span class="co"># one scale for all signatures: z-score each one across the cells</span></span>
+<span><span class="va">page</span><span class="op">[</span>, <span class="op">(</span><span class="va">scored</span><span class="op">)</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, .SDcols <span class="op">=</span> <span class="va">scored</span><span class="op">]</span></span>
+<span><span class="va">page_mean</span> <span class="op">&lt;-</span> <span class="va">page</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="va">mean</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"leiden_clus"</span>, .SDcols <span class="op">=</span> <span class="va">scored</span><span class="op">]</span></span>
+<span><span class="va">page_mean</span><span class="op">[</span>, <span class="va">cell_type</span> <span class="op">:=</span> <span class="va">scored</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/maxCol.html" class="external-link">max.col</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">.SD</span><span class="op">)</span>, <span class="st">"first"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>    .SDcols <span class="op">=</span> <span class="va">scored</span><span class="op">]</span></span>
+<span><span class="va">cluster_types</span> <span class="op">&lt;-</span> <span class="va">page_mean</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">leiden_clus</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span><span class="va">leiden_clus</span>, <span class="va">cell_type</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">cluster_types</span></span>
+<span></span>
+<span><span class="va">cell_types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">page</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">cell_ID</span>, <span class="va">leiden_clus</span><span class="op">)</span><span class="op">]</span>, <span class="va">cluster_types</span>,</span>
+<span>    by <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html" class="external-link">addCellMetadata</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    spat_unit <span class="op">=</span> <span class="st">"cell"</span>,</span>
+<span>    new_metadata <span class="op">=</span> <span class="va">cell_types</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">cell_ID</span>, <span class="va">cell_type</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>    by_column <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    column_cell_ID <span class="op">=</span> <span class="st">"cell_ID"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co"># one color per cell type, shared by the plots below</span></span>
+<span><span class="va">type_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    tumor_epithelium <span class="op">=</span> <span class="st">"#d62728"</span>, goblet <span class="op">=</span> <span class="st">"#ff7f0e"</span>, enterocyte <span class="op">=</span> <span class="st">"#ffbb78"</span>,</span>
+<span>    fibroblast <span class="op">=</span> <span class="st">"#2ca02c"</span>, smooth_muscle <span class="op">=</span> <span class="st">"#98df8a"</span>, endothelial <span class="op">=</span> <span class="st">"#17becf"</span>,</span>
+<span>    plasma_B <span class="op">=</span> <span class="st">"#1f77b4"</span>, T_cell <span class="op">=</span> <span class="st">"#aec7e8"</span>, myeloid <span class="op">=</span> <span class="st">"#9467bd"</span>,</span>
+<span>    mast <span class="op">=</span> <span class="st">"#e377c2"</span>, neutrophil <span class="op">=</span> <span class="st">"#bcbd22"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<pre><code>    leiden_clus        cell_type
+          &lt;num&gt;           &lt;char&gt;
+ 1:           1 tumor_epithelium
+ 2:           2 tumor_epithelium
+ 3:           3       neutrophil
+ 4:           4 tumor_epithelium
+ 5:           5 tumor_epithelium
+ 6:           6      endothelial
+ 7:           7          myeloid
+ 8:           8 tumor_epithelium
+ 9:           9 tumor_epithelium
+10:          10 tumor_epithelium
+11:          11         plasma_B
+12:          12       fibroblast
+13:          13             mast
+14:          14 tumor_epithelium
+15:          15       neutrophil
+16:          16 tumor_epithelium
+17:          17 tumor_epithelium
+18:          18           goblet
+19:          19       enterocyte
+20:          20           goblet
+21:          21    smooth_muscle</code></pre>
+<p>Most clusters are tumor epithelium, as in the segmented cells
+tutorial. Each of the others matches one signature; the two neutrophil
+clusters correspond to the neutrophil clusters of the cluster tree
+there.</p>
+</div>
+<div class="section level2" number="11">
 <h2 id="re-aggregate-into-a-grid">
-<span class="header-section-number">10</span> Re-aggregate into a
+<span class="header-section-number">11</span> Re-aggregate into a
 grid<a class="anchor" aria-label="anchor" href="#re-aggregate-into-a-grid"></a>
 </h2>
 <p>Any set of polygons can be aggregated from the same 2 µm bins, not
@@ -637,12 +737,12 @@ size without reading the data again.</p>
 <p>Space Ranger records the pixel size, so the grid can be set in µm.
 <code>shape_size</code> is the width of one hexagon, in the same pixel
 units as the bins:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scalefactors</span> <span class="op">&lt;-</span> <span class="fu">jsonlite</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span></span>
 <span>    <span class="va">data_dir</span>, <span class="st">"binned_outputs"</span>, <span class="st">"square_002um"</span>, <span class="st">"spatial"</span>, <span class="st">"scalefactors_json.json"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">um_to_px</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">scalefactors</span><span class="op">$</span><span class="va">microns_per_pixel</span></span></code></pre></div>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bins_ext</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getFeatureInfo.html" class="external-link">getFeatureInfo</a></span><span class="op">(</span><span class="va">g</span>, feat_type <span class="op">=</span> <span class="st">"rna"</span>, return_giottoPoints <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">size_um</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -672,7 +772,7 @@ because the extent of <code>g</code> also covers the whole H&amp;E
 image.</p>
 <p>MUC2 in the cells and in both grids, in the zoom region from
 above:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">unit</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cell"</span>, <span class="st">"hex20"</span>, <span class="st">"hex50"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>,</span>
 <span>        show_image <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -691,15 +791,141 @@ above:</p>
 <span>        return_plot <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span>    <span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"MUC2,"</span>, <span class="va">unit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><img src="images/visiumhd_crc_own_polygons_giottodisk/07_grid-roi.png" alt="" width="100%"><img src="images/visiumhd_crc_own_polygons_giottodisk/08_grid-roi.png" alt="" width="100%"><img src="images/visiumhd_crc_own_polygons_giottodisk/09_grid-roi.png" alt="" width="100%"></p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/08_grid-roi.png" alt="" width="100%"><img src="images/visiumhd_crc_own_polygons_giottodisk/09_grid-roi.png" alt="" width="100%"><img src="images/visiumhd_crc_own_polygons_giottodisk/10_grid-roi.png" alt="" width="100%"></p>
+</div>
+<div class="section level2" number="12">
+<h2 id="deconvolve-the-grid">
+<span class="header-section-number">12</span> Deconvolve the
+grid<a class="anchor" aria-label="anchor" href="#deconvolve-the-grid"></a>
+</h2>
+<p>A 50 µm hexagon holds several cells. spatialDWLS estimates the share
+of each cell type in each hexagon from a reference: the mean expression
+of each cell type. Here the reference comes from the cells in the same
+object, named above, so no separate single-cell dataset is needed.
+<strong>If you use it, please cite the original paper:</strong> Dong and
+Yuan, <em>Genome Biology</em> 22, 145 (2021).</p>
+<p>The reference uses the signature genes. They are few, so their
+expression is read into memory; <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">expm1()</a></code> undoes the log of
+the normalized values. Cell types with less than 1% of the cells are
+left out: here that is the small enterocyte cluster, whose profile on
+these genes is too close to tumor epithelium for DWLS to tell them
+apart.</p>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cell_meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/pDataDT.html" class="external-link">pDataDT</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span><span class="op">)</span></span>
+<span><span class="va">type_share</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/proportions.html" class="external-link">prop.table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">cell_meta</span><span class="op">$</span><span class="va">cell_type</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ref_types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">type_share</span><span class="op">)</span><span class="op">[</span><span class="va">type_share</span> <span class="op">&gt;=</span> <span class="fl">0.01</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">sign_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">signatures</span><span class="op">[</span><span class="va">ref_types</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/fDataDT.html" class="external-link">fDataDT</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span><span class="op">)</span><span class="op">$</span><span class="va">feat_ID</span><span class="op">)</span></span>
+<span><span class="va">cell_expr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getExpression.html" class="external-link">getExpression</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"cell"</span>, values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
+<span>    output <span class="op">=</span> <span class="st">"exprObj"</span><span class="op">)</span><span class="op">[</span><span class="op">]</span></span>
+<span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/as.html" class="external-link">as</a></span><span class="op">(</span><span class="va">cell_expr</span><span class="op">[</span><span class="va">sign_genes</span>, <span class="op">]</span>, <span class="st">"dgCMatrix"</span><span class="op">)</span></span>
+<span><span class="va">ref</span><span class="op">@</span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">expm1</a></span><span class="op">(</span><span class="va">ref</span><span class="op">@</span><span class="va">x</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">ref_cell_types</span> <span class="op">&lt;-</span> <span class="va">cell_meta</span><span class="op">$</span><span class="va">cell_type</span><span class="op">[</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/row-plus-colnames-generic.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">ref</span><span class="op">)</span>, <span class="va">cell_meta</span><span class="op">$</span><span class="va">cell_ID</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">in_ref</span> <span class="op">&lt;-</span> <span class="va">ref_cell_types</span> <span class="op"><a href="https://rspatial.github.io/terra/reference/match.html" class="external-link">%in%</a></span> <span class="va">ref_types</span></span>
+<span><span class="va">dwls_matrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/makeSignMatrixDWLSfromMatrix.html">makeSignMatrixDWLSfromMatrix</a></span><span class="op">(</span><span class="va">ref</span><span class="op">[</span>, <span class="va">in_ref</span><span class="op">]</span>,</span>
+<span>    sign_gene <span class="op">=</span> <span class="va">sign_genes</span>,</span>
+<span>    cell_type_vector <span class="op">=</span> <span class="va">ref_cell_types</span><span class="op">[</span><span class="va">in_ref</span><span class="op">]</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>spatialDWLS first clusters the hexagons and uses the clusters to
+choose the likely cell types per hexagon, so the hexagons get their own
+quick clustering:</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calculateHVF.html">calculateHVF</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"hex50"</span>, method <span class="op">=</span> <span class="st">"cov_loess"</span>,</span>
+<span>    n_top_feats <span class="op">=</span> <span class="fl">2000</span>, show_plot <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runPCA.html">runPCA</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"hex50"</span>, feats_to_use <span class="op">=</span> <span class="st">"hvf"</span>, ncp <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/createNearestNetwork.html" class="external-link">createNearestNetwork</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"hex50"</span>, type <span class="op">=</span> <span class="st">"kNN"</span>,</span>
+<span>    dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">15</span>, k <span class="op">=</span> <span class="fl">15</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/doLeidenCluster.html">doLeidenCluster</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"hex50"</span>, nn_network_to_use <span class="op">=</span> <span class="st">"kNN"</span>,</span>
+<span>    network_name <span class="op">=</span> <span class="st">"kNN.pca"</span>, resolution <span class="op">=</span> <span class="fl">0.4</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runDWLSDeconv.html">runDWLSDeconv</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    spat_unit <span class="op">=</span> <span class="st">"hex50"</span>,</span>
+<span>    sign_matrix <span class="op">=</span> <span class="va">dwls_matrix</span>,</span>
+<span>    expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
+<span>    logbase <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, <span class="co"># normalizeGiotto() above used the natural log</span></span>
+<span>    cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">dwls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/getSpatialEnrichment.html" class="external-link">getSpatialEnrichment</a></span><span class="op">(</span><span class="va">g</span>, spat_unit <span class="op">=</span> <span class="st">"hex50"</span>, name <span class="op">=</span> <span class="st">"DWLS"</span>,</span>
+<span>    output <span class="op">=</span> <span class="st">"data.table"</span><span class="op">)</span></span>
+<span><span class="va">types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dwls</span><span class="op">)</span>, <span class="st">"cell_ID"</span><span class="op">)</span></span>
+<span><span class="va">dwls</span><span class="op">[</span>, <span class="va">top_type</span> <span class="op">:=</span> <span class="va">types</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/maxCol.html" class="external-link">max.col</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">.SD</span><span class="op">)</span>, <span class="st">"first"</span><span class="op">)</span><span class="op">]</span>, .SDcols <span class="op">=</span> <span class="va">types</span><span class="op">]</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html" class="external-link">addCellMetadata</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    spat_unit <span class="op">=</span> <span class="st">"hex50"</span>,</span>
+<span>    new_metadata <span class="op">=</span> <span class="va">dwls</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">cell_ID</span>, dwls_top <span class="op">=</span> <span class="va">top_type</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>    by_column <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    column_cell_ID <span class="op">=</span> <span class="st">"cell_ID"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co"># hexagons with too few counts get no estimate</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">dwls</span><span class="op">[[</span><span class="va">types</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="st">"of"</span>, <span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dwls</span><span class="op">)</span>, <span class="st">"hexagons without an estimate\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">dwls</span><span class="op">[</span>, <span class="va">..types</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<pre><code>408 of 21060 hexagons without an estimate
+tumor_epithelium       neutrophil      endothelial          myeloid         plasma_B       fibroblast             mast           goblet 
+           0.456            0.020            0.049            0.075            0.088            0.176            0.004            0.061 
+   smooth_muscle 
+           0.070</code></pre>
+<p>408 hexagons have too few counts for an estimate. Over the others,
+tumor epithelium makes up 46% of the average hexagon, close to its 44%
+share of the cells. The shares are per hexagon, not per cell, so areas
+with few cells weigh more than their cell count: fibroblasts make up 18%
+of the average hexagon, but 7% of the cells.</p>
+<p>Each hexagon colored by its largest cell type, next to the cells’
+types, in the zoom region:</p>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">unit</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cell"</span>, <span class="st">"hex50"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>        show_image <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>        feats <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>        show_polygon <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>        polygon_feat_type <span class="op">=</span> <span class="va">unit</span>,</span>
+<span>        polygon_fill <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">unit</span> <span class="op">==</span> <span class="st">"cell"</span><span class="op">)</span> <span class="st">"cell_type"</span> <span class="kw">else</span> <span class="st">"dwls_top"</span>,</span>
+<span>        polygon_fill_as_factor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>        polygon_fill_code <span class="op">=</span> <span class="va">type_colors</span>,</span>
+<span>        polygon_line_size <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>        polygon_alpha <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>        background_color <span class="op">=</span> <span class="st">"black"</span>,</span>
+<span>        xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">roi_x</span> <span class="op">-</span> <span class="va">half</span>, <span class="va">roi_x</span> <span class="op">+</span> <span class="va">half</span><span class="op">)</span>,</span>
+<span>        ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">roi_y</span> <span class="op">-</span> <span class="va">half</span>, <span class="va">roi_y</span> <span class="op">+</span> <span class="va">half</span><span class="op">)</span>,</span>
+<span>        show_plot <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>        return_plot <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="va">unit</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/11_dwls-roi.png" alt="" width="50%"><img src="images/visiumhd_crc_own_polygons_giottodisk/12_dwls-roi.png" alt="" width="50%"></p>
+<p>The share of tumor epithelium in each hexagon, over the whole
+section:</p>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    spat_unit <span class="op">=</span> <span class="st">"hex50"</span>,</span>
+<span>    spat_enr_names <span class="op">=</span> <span class="st">"DWLS"</span>,</span>
+<span>    cell_annotation_values <span class="op">=</span> <span class="st">"tumor_epithelium"</span>,</span>
+<span>    gradient_style <span class="op">=</span> <span class="st">"sequential"</span>,</span>
+<span>    point_size <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span>    point_border_stroke <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    background_color <span class="op">=</span> <span class="st">"black"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/13_dwls-tumor.png" alt="" width="100%"></p>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://giotto-suite.github.io/GiottoClass/reference/saveGiotto.html" class="external-link">saveGiotto</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"grid"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span>  <span class="va">backend</span> <span class="op">:</span> <span class="va">`gDirSource`</span></span>
 <span>  <span class="va">path</span>    <span class="op">:</span> <span class="va">path</span><span class="op">/</span><span class="va">to</span><span class="op">/</span><span class="va">visiumhd_crc_polygons_project</span></span></code></pre>
 </div>
-<div class="section level2" number="11">
+<div class="section level2" number="13">
+<h2 id="compare-with-the-other-visium-hd-tutorials">
+<span class="header-section-number">13</span> Compare with the other
+Visium HD tutorials<a class="anchor" aria-label="anchor" href="#compare-with-the-other-visium-hd-tutorials"></a>
+</h2>
+<p>The polygons here are Space Ranger’s cells, so the <a href="visiumhd_crc_cells_giottodisk.html">segmented cells</a> tutorial
+analyzes the same cells, names them with a cluster tree instead of the
+signatures, and goes on to spatial domains and cell-cell interactions.
+The <a href="visiumhd_crc_bins_giottodisk.html">8 µm bins</a> tutorial
+scores the same signatures on Space Ranger’s 8 µm grid. All three zoom
+into the same region, so their figures can be compared side by side.</p>
+</div>
+<div class="section level2" number="14">
 <h2 id="further-reading">
-<span class="header-section-number">11</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
+<span class="header-section-number">14</span> Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
 <ul>
 <li>
@@ -712,22 +938,91 @@ HD colorectal cancer tutorial</a>, which also finds spatially variable
 genes and co-expression modules on a hexagon grid</li>
 </ul>
 </div>
-<div class="section level2" number="12">
-<h2 id="session-info">
-<span class="header-section-number">12</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+<div class="section level2" number="15">
+<h2 id="run-time-and-memory">
+<span class="header-section-number">15</span> Run time and
+memory<a class="anchor" aria-label="anchor" href="#run-time-and-memory"></a>
 </h2>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<p>How long each section of this tutorial took and the most memory it
+used, on an Apple M4 Max with 16 cores and 128 GB of memory, with 8
+workers and GiottoDisk told that 64 GB is free, so it reads the data in
+the windows it would use on a 64 GB computer. About 5 minutes in
+total.</p>
+<p><img src="images/visiumhd_crc_own_polygons_giottodisk/14_runcost.png" alt="" width="100%"></p>
+<p>Memory is what macOS counts for the R session and its workers
+together (the Memory column of Activity Monitor), sampled once a second;
+each bar is the highest value during that section. The 64 GB is the
+memory GiottoDisk sizes its reads to; nothing caps the memory of the
+processes themselves. Fewer workers in <a href="#setup">Setup</a> lower
+it.</p>
+<details><summary>
+Time and memory per section
+</summary><table class="table">
+<thead><tr class="header">
+<th align="left">Section</th>
+<th align="right">Time</th>
+<th align="right">Memory</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Read the 2 µm bins</td>
+<td align="right">33 s</td>
+<td align="right">18 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Add your polygons</td>
+<td align="right">11 s</td>
+<td align="right">6.8 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Aggregate</td>
+<td align="right">24 s</td>
+<td align="right">12 GB</td>
+</tr>
+<tr class="even">
+<td align="left">QC and filtering</td>
+<td align="right">19 s</td>
+<td align="right">12 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Normalize, reduce, cluster</td>
+<td align="right">1.4 min</td>
+<td align="right">12 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Name the clusters</td>
+<td align="right">22 s</td>
+<td align="right">13 GB</td>
+</tr>
+<tr class="odd">
+<td align="left">Hexagon grid</td>
+<td align="right">34 s</td>
+<td align="right">13 GB</td>
+</tr>
+<tr class="even">
+<td align="left">Deconvolve the grid</td>
+<td align="right">58 s</td>
+<td align="right">7.6 GB</td>
+</tr>
+</tbody>
+</table></details>
+</div>
+<div class="section level2" number="16">
+<h2 id="session-info">
+<span class="header-section-number">16</span> Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+</h2>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code>R version 4.5.3 (2026-03-11)
 Platform: aarch64-apple-darwin20
-Running under: macOS Tahoe 26.6.2
+Running under: macOS Tahoe 26.7.3
 
 Matrix products: default
 BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
 LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 
 locale:
-[1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
 
 time zone: America/New_York
 tzcode source: internal
@@ -736,71 +1031,39 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] GiottoDisk_0.0.0.5 Giotto_4.3.3       GiottoClass_0.7.15 arrow_23.0.1.2    
+[1] GiottoDisk_0.0.0.8 Giotto_4.3.9       GiottoClass_0.8.0  arrow_26.0.1.1    
 
 loaded via a namespace (and not attached):
-  [1] DBI_1.3.0                   colorRamp2_0.1.0           
-  [3] gridExtra_2.3               rlang_1.3.0                
-  [5] magrittr_2.0.4              otel_0.2.0                 
-  [7] GiottoUtils_0.2.7           matrixStats_1.5.0          
-  [9] compiler_4.5.3              vctrs_0.7.2                
- [11] hdf5r_1.3.12                wk_0.9.5                   
- [13] pkgconfig_2.0.3             SpatialExperiment_1.20.0   
- [15] fastmap_1.2.0               dbplyr_2.5.2               
- [17] backports_1.5.0             magick_2.9.1               
- [19] XVector_0.50.0              labeling_0.4.3             
- [21] ggraph_2.2.2                rmarkdown_2.31             
- [23] purrr_1.2.1                 bit_4.6.0                  
- [25] bluster_1.20.0              xfun_0.57                  
- [27] cachem_1.1.0                beachmat_2.26.0            
- [29] jsonlite_2.0.0              blob_1.3.0                 
- [31] DelayedArray_0.36.0         BiocParallel_1.44.0        
- [33] tweenr_2.0.3                terra_1.9-11               
- [35] cluster_2.1.8.2             irlba_2.3.7                
- [37] parallel_4.5.3              R6_2.6.1                   
- [39] bslib_0.10.0                RColorBrewer_1.1-3         
- [41] parallelly_1.47.0           GenomicRanges_1.62.1       
- [43] jquerylib_0.1.4             scattermore_1.2            
- [45] Rcpp_1.1.1                  Seqinfo_1.0.0              
- [47] assertthat_0.2.1            SummarizedExperiment_1.40.0
- [49] knitr_1.51                  future.apply_1.20.2        
- [51] R.utils_2.13.0              IRanges_2.44.0             
- [53] Matrix_1.7-5                igraph_2.2.2               
- [55] tidyselect_1.2.1            dichromat_2.0-0.1          
- [57] abind_1.4-8                 yaml_2.3.12                
- [59] viridis_0.6.5               codetools_0.2-20           
- [61] listenv_0.10.1              lattice_0.22-9             
- [63] tibble_3.3.1                Biobase_2.70.0             
- [65] withr_3.0.2                 S7_0.2.1                   
- [67] evaluate_1.0.5              future_1.70.0              
- [69] polyclip_1.10-7             filelock_1.0.3             
- [71] pillar_1.11.1               MatrixGenerics_1.22.0      
- [73] checkmate_2.3.4             stats4_4.5.3               
- [75] plotly_4.12.0               generics_0.1.4             
- [77] RcppHNSW_0.6.0              S4Vectors_0.48.0           
- [79] ggplot2_4.0.2               scales_1.4.0               
- [81] globals_0.19.1              gtools_3.9.5               
- [83] glue_1.8.0                  lazyeval_0.2.2             
- [85] tools_4.5.3                 tilework_1.0.0             
- [87] GiottoVisuals_0.2.16        BiocNeighbors_2.4.0        
- [89] data.table_1.18.2.1         ScaledMatrix_1.18.0        
- [91] graphlayouts_1.2.3          tidygraph_1.3.1            
- [93] cowplot_1.2.0               grid_4.5.3                 
- [95] tidyr_1.3.2                 colorspace_2.1-2           
- [97] SingleCellExperiment_1.32.0 duckdb_1.5.1               
- [99] BiocSingular_1.26.1         ggforce_0.5.0              
-[101] rsvd_1.0.5                  cli_3.6.5                  
-[103] S4Arrays_1.10.1             viridisLite_0.4.3          
-[105] dplyr_1.2.0                 uwot_0.2.4                 
-[107] gtable_0.3.6                R.methodsS3_1.8.2          
-[109] sass_0.4.10                 digest_0.6.39              
-[111] progressr_0.18.0            BiocGenerics_0.56.0        
-[113] SparseArray_1.10.9          ggrepel_0.9.8              
-[115] rjson_0.2.23                htmlwidgets_1.6.4          
-[117] farver_2.1.2                R.oo_1.27.1                
-[119] memoise_2.0.1               htmltools_0.5.9            
-[121] lifecycle_1.0.5             httr_1.4.8                 
-[123] bit64_4.6.0-1               MASS_7.3-65</code></pre>
+  [1] DBI_1.3.0                   colorRamp2_0.1.0            rlang_1.3.0                 magrittr_2.0.5             
+  [5] otel_0.2.0                  GiottoUtils_0.2.12          matrixStats_1.5.0           compiler_4.5.3             
+  [9] vctrs_0.7.3                 hdf5r_1.3.12                quadprog_1.5-8              wk_0.9.5                   
+ [13] pkgconfig_2.0.3             SpatialExperiment_1.20.0    fastmap_1.2.0               dbplyr_2.5.2               
+ [17] backports_1.5.0             magick_2.9.1                XVector_0.50.0              labeling_0.4.3             
+ [21] rmarkdown_2.31              ps_1.9.1                    purrr_1.2.2                 bit_4.6.0                  
+ [25] xfun_0.57                   bluster_1.20.0              cachem_1.1.0                beachmat_2.26.0            
+ [29] jsonlite_2.0.0              blob_1.3.0                  DelayedArray_0.36.0         BiocParallel_1.44.0        
+ [33] terra_1.9-11                irlba_2.3.7                 parallel_4.5.3              cluster_2.1.8.2            
+ [37] R6_2.6.1                    bslib_0.10.0                RColorBrewer_1.1-3          parallelly_1.47.0          
+ [41] GenomicRanges_1.62.1        jquerylib_0.1.4             scattermore_1.2             Rcpp_1.1.1                 
+ [45] Seqinfo_1.0.0               assertthat_0.2.1            SummarizedExperiment_1.40.0 knitr_1.51                 
+ [49] future.apply_1.20.2         R.utils_2.13.0              IRanges_2.44.0              Matrix_1.7-5               
+ [53] igraph_2.3.4                tidyselect_1.2.1            dichromat_2.0-0.1           abind_1.4-8                
+ [57] yaml_2.3.12                 codetools_0.2-20            processx_3.8.6              listenv_0.10.1             
+ [61] lattice_0.22-9              tibble_3.3.1                withr_3.0.3                 Biobase_2.70.0             
+ [65] S7_0.2.1                    spatialDWLS_0.1.1           evaluate_1.0.5              future_1.70.0              
+ [69] pillar_1.11.1               MatrixGenerics_1.22.0       checkmate_2.3.4             stats4_4.5.3               
+ [73] GiottoKernels_0.3.0         dbscan_1.2.4                plotly_4.12.0               generics_0.1.4             
+ [77] RcppHNSW_0.6.0              nanoarrow_0.9.0             S4Vectors_0.48.0            ggplot2_4.0.2              
+ [81] scales_1.4.0                gtools_3.9.5                globals_0.19.1              glue_1.8.1                 
+ [85] lazyeval_0.2.2              tools_4.5.3                 GiottoVisuals_0.2.16        tilework_1.0.0             
+ [89] BiocNeighbors_2.4.0         data.table_1.18.6.1         ScaledMatrix_1.18.0         cowplot_1.2.0              
+ [93] grid_4.5.3                  tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0
+ [97] duckdb_1.5.1                BiocSingular_1.26.1         cli_3.6.6                   rsvd_1.0.5                 
+[101] S4Arrays_1.10.1             viridisLite_0.4.3           dplyr_1.2.0                 uwot_0.2.4                 
+[105] gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                 digest_0.6.39              
+[109] progressr_0.18.0            BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8              
+[113] rjson_0.2.23                htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                
+[117] htmltools_0.5.9             lifecycle_1.0.5             httr_1.4.8                  bit64_4.8.6</code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -286,7 +286,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="changes-4-3-9">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-9"></a></h3>
-<ul><li>Functions with a <code>cores</code> argument (<code><a href="../reference/binSpect.html">binSpect()</a></code> and the other spatial gene methods, the Visium reader) set data.table threads only while they run; they no longer change the session setting. Requires GiottoUtils 0.2.12.</li>
+<ul><li>scater, Seurat and STexampleData are no longer in Suggests; no Giotto code used them.</li>
+<li>Functions with a <code>cores</code> argument (<code><a href="../reference/binSpect.html">binSpect()</a></code> and the other spatial gene methods, the Visium reader) set data.table threads only while they run; they no longer change the session setting. Requires GiottoUtils 0.2.12.</li>
 <li>
 <code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> needs smotif and smotifrs 0.2.0 or later (both in Suggests, installed from GitHub); 0.1.0 fails on disk-backed objects.</li>
 <li>The CosMx reader reads the exprMat in batches of lines and parses only the rows of the requested <code>fovs</code>, so memory follows the selected cells instead of the whole slide (reading the 9-FOV breast subset: 3.0 instead of 7.3 GB). In-memory transcripts and polygons with <code>FOVs</code> are read the same way (one FOV of a 3.8 GB transcript file: 7.2 GB before).</li>
