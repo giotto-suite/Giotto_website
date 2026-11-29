@@ -7,8 +7,8 @@ cluster cells using a variety of different methods
 ``` r
 clusterCells(
   gobject,
-  cluster_method = c("leiden", "louvain_igraph", "louvain_multinet", "randomwalk",
-    "sNNclust", "kmeans", "hierarchical"),
+  cluster_method = c("leiden", "louvain_igraph", "randomwalk", "sNNclust", "kmeans",
+    "hierarchical"),
   name = "cluster_name",
   nn_network_to_use = "sNN",
   network_name = "sNN.pca",
@@ -21,8 +21,8 @@ clusterCells(
   pyth_louv_weight_col = NULL,
   python_louv_random = deprecated(),
   python_path = deprecated(),
-  louvain_gamma = 1,
-  louvain_omega = 1,
+  louvain_gamma = deprecated(),
+  louvain_omega = deprecated(),
   walk_steps = 4,
   walk_clusters = 10,
   walk_weights = NA,
@@ -112,13 +112,9 @@ clusterCells(
 
   deprecated.
 
-- louvain_gamma:
+- louvain_gamma, louvain_omega:
 
-  louvain param: gamma or resolution
-
-- louvain_omega:
-
-  louvain param: omega
+  deprecated: they were parameters of the removed multinet Louvain.
 
 - walk_steps:
 
@@ -227,7 +223,6 @@ Wrapper for the different clustering methods.
 ## See also
 
 [`doLeidenCluster`](https://giottosuite.com/dev/reference/doLeidenCluster.md),
-[`.doLouvainCluster_multinet`](https://giottosuite.com/dev/reference/dot-doLouvainCluster_multinet.md),
 [`doLouvainCluster`](https://giottosuite.com/dev/reference/doLouvainCluster.md),
 [`doRandomWalkCluster`](https://giottosuite.com/dev/reference/doRandomWalkCluster.md),
 [`doSNNCluster`](https://giottosuite.com/dev/reference/doSNNCluster.md),

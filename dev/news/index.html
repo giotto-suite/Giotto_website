@@ -236,6 +236,10 @@
 <li>
 <code>runPatternSimulation()</code> and <code>simulateOneGenePatternGiottoObject()</code> are retired. Planted spatial patterns with ground truth are planned for CellMix.</li>
 <li>
+<code>detectSpatialPatterns()</code> is removed, with <code>showPattern()</code>, <code>showPattern2D()</code>, <code>showPattern3D()</code>, <code>showPatternGenes()</code> and <code>selectPatternGenes()</code>; factoextra is no longer in Suggests. Use spatial co-expression modules (<code><a href="../reference/spatialCoexpression.html">spatialCoexpression()</a></code>) or the local statistics of <code><a href="../reference/runLocalAutoCor.html">runLocalAutoCor()</a></code> for spatial expression patterns.</li>
+<li>The multinet Louvain is removed: <code>clusterParam("louvain_multinet")</code> (<code>LouvainMultinetClusParam</code>), <code>cluster_method = "louvain_multinet"</code> of <code><a href="../reference/clusterCells.html">clusterCells()</a></code> and <code><a href="../reference/subClusterCells.html">subClusterCells()</a></code>, and <code>version = "multinet"</code> of <code><a href="../reference/doLouvainCluster.html">doLouvainCluster()</a></code> and <code><a href="../reference/subClusterCells.html">doLouvainSubCluster()</a></code>. Their <code>gamma</code> and <code>omega</code> (<code>louvain_gamma</code>, <code>louvain_omega</code>) arguments are deprecated; multinet is no longer in Suggests. Use the igraph Louvain or Leiden.</li>
+<li>The ArchR functions move to GiottoConnect: <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/createArchRProj.html" class="external-link">createArchRProj()</a></code> keeps its name and <code>createGiottoObjectfromArchR()</code> is now <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/archrToGiotto.html" class="external-link">GiottoConnect::archrToGiotto()</a></code>. ArchR is no longer in Suggests.</li>
+<li>
 <code>trendSceek()</code> is removed, and trendsceek is no longer in Suggests. Use <code><a href="../reference/binSpect.html">binSpect()</a></code> for spatially variable features.</li>
 <li>The legacy HMRF workflow is removed: <code>doHMRF()</code>, <code>initHMRF_V2()</code>, <code>doHMRF_V2()</code>, <code>addHMRF()</code>, <code>addHMRF_V2()</code>, <code>loadHMRF()</code>, <code>writeHMRFresults()</code>, <code>viewHMRFresults()</code> (and its <code>_V2</code>, <code>2D</code>, <code>3D</code> variants) and the spatial gene selectors <code>filterSpatialGenes()</code>, <code>chooseAvailableSpatialGenes()</code>, <code>checkAndFixSpatialGenes()</code>. Use <code><a href="../reference/runHMRF.html">runHMRF()</a></code>, which needs neither Python nor smfishHmrf, graphcoloring or tidygraph.</li>
 <li>
@@ -287,6 +291,8 @@
 <div class="section level3">
 <h3 id="changes-4-3-9">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-9"></a></h3>
 <ul><li>scater, Seurat and STexampleData are no longer in Suggests; no Giotto code used them.</li>
+<li>
+<code><a href="../reference/runMisty.html">runMisty()</a></code> draws its cross-validation folds without caret (no longer in Suggests); the folds are the same as before.</li>
 <li>Functions with a <code>cores</code> argument (<code><a href="../reference/binSpect.html">binSpect()</a></code> and the other spatial gene methods, the Visium reader) set data.table threads only while they run; they no longer change the session setting. Requires GiottoUtils 0.2.12.</li>
 <li>
 <code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> needs smotif and smotifrs 0.2.0 or later (both in Suggests, installed from GitHub); 0.1.0 fails on disk-backed objects.</li>
@@ -1201,7 +1207,7 @@
 </li>
 <li>New function <code><a href="../reference/doFeatureSetEnrichment.html">doFeatureSetEnrichment()</a></code> within <code>feature_set_enrichment.R</code> for GSEA analysis</li>
 <li>New function <code><a href="../reference/doGiottoClustree.html">doGiottoClustree()</a></code> within <code>clustering.R</code> for visualizations of leiden clusters at varying resolutions</li>
-<li>New <code><a href="../reference/createArchRProj.html">createArchRProj()</a></code> and <code>CreateGiottoObjectFromArchR()</code> functions to create a <code>giotto</code> object with ATAC or epigenetic features using the <em>ArchR</em> pipeline.</li>
+<li>New <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/createArchRProj.html" class="external-link">createArchRProj()</a></code> and <code>CreateGiottoObjectFromArchR()</code> functions to create a <code>giotto</code> object with ATAC or epigenetic features using the <em>ArchR</em> pipeline.</li>
 <li>New <code><a href="https://giotto-suite.github.io/GiottoClass/reference/giottoMasterToSuite.html" class="external-link">giottoMasterToSuite()</a></code> function to convert a <code>giotto</code> object created with the master version to a Giotto suite object.</li>
 <li>New <code><a href="../reference/readPolygonVizgenParquet.html">readPolygonVizgenParquet()</a></code> for updated parquet outputs</li>
 <li>Add <em>checkmate</em> to Imports for assertions checking</li>

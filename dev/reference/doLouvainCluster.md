@@ -9,15 +9,15 @@ doLouvainCluster(
   gobject,
   spat_unit = NULL,
   feat_type = NULL,
-  version = c("igraph", "multinet"),
+  version = "igraph",
   name = "louvain_clus",
   nn_network_to_use = "sNN",
   network_name = "sNN.pca",
   python_path = deprecated(),
   resolution = 1,
   weight_col = NULL,
-  gamma = 1,
-  omega = 1,
+  gamma = deprecated(),
+  omega = deprecated(),
   louv_random = deprecated(),
   return_gobject = TRUE,
   set_seed = TRUE,
@@ -43,8 +43,7 @@ doLouvainCluster(
 - version:
 
   implemented version of Louvain clustering to use: \`"igraph"\`
-  (\[igraph::cluster_louvain()\]) or \`"multinet"\` (generalized Louvain
-  of multinet)
+  (\[igraph::cluster_louvain()\])
 
 - name:
 
@@ -72,15 +71,9 @@ doLouvainCluster(
   \`\[igraph\]\` edge attribute with the weights; \`NULL\` (default)
   gives every edge weight 1
 
-- gamma:
+- gamma, omega:
 
-  \`\[multinet\]\` Resolution parameter for modularity in the
-  generalized louvain method, default = 1
-
-- omega:
-
-  \`\[multinet\]\` Inter-layer weight parameter in the generalized
-  louvain method, default = 1
+  deprecated: they were parameters of the removed multinet version.
 
 - louv_random:
 
@@ -109,10 +102,9 @@ giotto object with new clusters appended to cell metadata
 
 ## Details
 
-Louvain clustering using the igraph or multinet implementation of the
-louvain clustering algorithm. See \[LouvainIgraphClusParam-class\] and
-\[LouvainMultinetClusParam-class\] for the \[clusterData()\] params they
-use.
+Louvain clustering using the igraph implementation of the louvain
+clustering algorithm. See \[LouvainIgraphClusParam-class\] for the
+\[clusterData()\] param it uses.
 
 ## Examples
 

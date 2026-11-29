@@ -53,6 +53,31 @@ Requires GiottoClass 0.8.0.
 - `runPatternSimulation()` and `simulateOneGenePatternGiottoObject()`
   are retired. Planted spatial patterns with ground truth are planned
   for CellMix.
+- `detectSpatialPatterns()` is removed, with `showPattern()`,
+  `showPattern2D()`, `showPattern3D()`, `showPatternGenes()` and
+  `selectPatternGenes()`; factoextra is no longer in Suggests. Use
+  spatial co-expression modules
+  ([`spatialCoexpression()`](https://giottosuite.com/dev/reference/spatialCoexpression.md))
+  or the local statistics of
+  [`runLocalAutoCor()`](https://giottosuite.com/dev/reference/runLocalAutoCor.md)
+  for spatial expression patterns.
+- The multinet Louvain is removed: `clusterParam("louvain_multinet")`
+  (`LouvainMultinetClusParam`), `cluster_method = "louvain_multinet"` of
+  [`clusterCells()`](https://giottosuite.com/dev/reference/clusterCells.md)
+  and
+  [`subClusterCells()`](https://giottosuite.com/dev/reference/subClusterCells.md),
+  and `version = "multinet"` of
+  [`doLouvainCluster()`](https://giottosuite.com/dev/reference/doLouvainCluster.md)
+  and
+  [`doLouvainSubCluster()`](https://giottosuite.com/dev/reference/subClusterCells.md).
+  Their `gamma` and `omega` (`louvain_gamma`, `louvain_omega`) arguments
+  are deprecated; multinet is no longer in Suggests. Use the igraph
+  Louvain or Leiden.
+- The ArchR functions move to GiottoConnect:
+  [`createArchRProj()`](https://giotto-suite.github.io/GiottoConnect/reference/createArchRProj.html)
+  keeps its name and `createGiottoObjectfromArchR()` is now
+  [`GiottoConnect::archrToGiotto()`](https://giotto-suite.github.io/GiottoConnect/reference/archrToGiotto.html).
+  ArchR is no longer in Suggests.
 - `trendSceek()` is removed, and trendsceek is no longer in Suggests.
   Use [`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md)
   for spatially variable features.
@@ -220,6 +245,9 @@ Requires GiottoClass 0.8.0.
 
 - scater, Seurat and STexampleData are no longer in Suggests; no Giotto
   code used them.
+- [`runMisty()`](https://giottosuite.com/dev/reference/runMisty.md)
+  draws its cross-validation folds without caret (no longer in
+  Suggests); the folds are the same as before.
 - Functions with a `cores` argument
   ([`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) and
   the other spatial gene methods, the Visium reader) set data.table
@@ -2305,7 +2333,7 @@ too, and will ship from there under that version.
   within `clustering.R` for visualizations of leiden clusters at varying
   resolutions
 - New
-  [`createArchRProj()`](https://giottosuite.com/dev/reference/createArchRProj.md)
+  [`createArchRProj()`](https://giotto-suite.github.io/GiottoConnect/reference/createArchRProj.html)
   and `CreateGiottoObjectFromArchR()` functions to create a `giotto`
   object with ATAC or epigenetic features using the *ArchR* pipeline.
 - New

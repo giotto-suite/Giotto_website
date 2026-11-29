@@ -1,13 +1,13 @@
 # Function index
 
-Every exported function across the Giotto ecosystem — **884 entries**
+Every exported function across the Giotto ecosystem — **876 entries**
 across 7 packages. Use your browser’s find (Ctrl-F / Cmd-F) to jump to a
 name.
 
 Functions from `Giotto` link to this site. Functions from the other
 packages link to their own documentation site.
 
-## Giotto (269)
+## Giotto (261)
 
 | Function | Description |
 |----|----|
@@ -60,11 +60,9 @@ packages link to their own documentation site.
 | [`convertEnsemblToGeneSymbol`](https://giottosuite.com/dev/reference/convertEnsemblToGeneSymbol.md) | convertEnsemblToGeneSymbol |
 | [`create_crossSection_object`](https://giottosuite.com/dev/reference/create_crossSection_object.md) | create_crossSection_object |
 | [`create_screeplot`](https://giottosuite.com/dev/reference/create_screeplot.md) | create_screeplot |
-| [`createArchRProj`](https://giottosuite.com/dev/reference/createArchRProj.md) | Create an ArchR project and run LSI dimension reduction |
 | [`createCrossSection`](https://giottosuite.com/dev/reference/createCrossSection.md) | createCrossSection |
 | [`createGiottoAteraObject`](https://giottosuite.com/dev/reference/createGiottoAteraObject.md) | Create a Giotto object from Atera output |
 | [`createGiottoCosMxObject`](https://giottosuite.com/dev/reference/createGiottoCosMxObject.md) | Create Nanostring CosMx Giotto Object |
-| [`createGiottoObjectfromArchR`](https://giottosuite.com/dev/reference/createGiottoObjectfromArchR.md) | Create a Giotto object from an ArchR project |
 | [`createGiottoStereoSeqObject`](https://giottosuite.com/dev/reference/createGiottoStereoSeqObject.md) | Create Stereo-seq Giotto Object |
 | [`createGiottoStereoSeqObjectBin`](https://giottosuite.com/dev/reference/createGiottoStereoSeqObjectBin.md) | Create Stereo-seq Giotto Object from Square Bin Data |
 | [`createGiottoStereoSeqObjectCell`](https://giottosuite.com/dev/reference/createGiottoStereoSeqObjectCell.md) | Create Stereo-seq Giotto Object from Cell Bin Data |
@@ -81,7 +79,6 @@ packages link to their own documentation site.
 | [`crossSectionPlot3D`](https://giottosuite.com/dev/reference/crossSectionPlot3D.md) | crossSectionPlot3D |
 | [`deconv_dwls`](https://giottosuite.com/dev/reference/deconv_dwls.md) | spatialDWLS deconvolution |
 | [`deconv_param`](https://giottosuite.com/dev/reference/deconv_param.md) | Deconvolution params |
-| [`detectSpatialPatterns`](https://giottosuite.com/dev/reference/detectSpatialPatterns.md) | detectSpatialPatterns |
 | [`doCellposeSegmentation`](https://giottosuite.com/dev/reference/doCellposeSegmentation.md) | perform cellpose segmentation |
 | [`doCellSegmentation`](https://giottosuite.com/dev/reference/doCellSegmentation.md) | doCellSegmentation |
 | [`doClusterProjection`](https://giottosuite.com/dev/reference/doClusterProjection.md) | Projection of cluster labels |
@@ -240,13 +237,8 @@ packages link to their own documentation site.
 | [`scale_default`](https://giottosuite.com/dev/reference/scale_default.md) | Default Giotto Scaling |
 | [`scale_zscore`](https://giottosuite.com/dev/reference/scale_zscore.md) | Z Score Scaling |
 | [`screePlot`](https://giottosuite.com/dev/reference/screePlot.md) | screePlot |
-| [`selectPatternGenes`](https://giottosuite.com/dev/reference/selectPatternGenes.md) | selectPatternGenes |
 | [`showCellProportionSwitchedPie`](https://giottosuite.com/dev/reference/showCellProportionSwitchedPie.md) | showCellProportionSwitchedPie |
 | [`showCellProportionSwitchedSanKey`](https://giottosuite.com/dev/reference/showCellProportionSwitchedSanKey.md) | showCellProportionSwitchedSanKey |
-| [`showPattern`](https://giottosuite.com/dev/reference/showPattern.md) | showPattern |
-| [`showPattern2D`](https://giottosuite.com/dev/reference/showPattern2D.md) | showPattern2D |
-| [`showPattern3D`](https://giottosuite.com/dev/reference/showPattern3D.md) | showPattern3D |
-| [`showPatternGenes`](https://giottosuite.com/dev/reference/showPatternGenes.md) | showPatternGenes |
 | [`showPolygonSizeInfluence`](https://giottosuite.com/dev/reference/showPolygonSizeInfluence.md) | showPolygonSizeInfluence |
 | [`signPCA`](https://giottosuite.com/dev/reference/signPCA.md) | signPCA |
 | [`spatAutoCorParam`](https://giottosuite.com/dev/reference/spatAutoCorParam.md) | Spatial autocorrelation parameters |

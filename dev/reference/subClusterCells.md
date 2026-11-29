@@ -12,7 +12,7 @@ specific implementations.
 subClusterCells(
   gobject,
   name = "sub_clus",
-  cluster_method = c("leiden", "louvain_igraph", "louvain_multinet"),
+  cluster_method = c("leiden", "louvain_igraph"),
   cluster_column = NULL,
   selected_clusters = NULL,
   hvg_param = deprecated(),
@@ -31,8 +31,8 @@ subClusterCells(
   k_neighbors = 10,
   resolution = 1,
   n_iterations = 20,
-  gamma = 1,
-  omega = 1,
+  gamma = deprecated(),
+  omega = deprecated(),
   python_path = deprecated(),
   nn_network_to_use = "sNN",
   network_name = "sNN.pca",
@@ -73,7 +73,7 @@ doLeidenSubCluster(
 doLouvainSubCluster(
   gobject,
   name = "sub_louvain_clus",
-  version = c("igraph", "multinet"),
+  version = "igraph",
   cluster_column = NULL,
   selected_clusters = NULL,
   hvg_param = deprecated(),
@@ -91,8 +91,8 @@ doLouvainSubCluster(
   nn_param = list(dimensions_to_use = 1:20),
   k_neighbors = 10,
   resolution = 0.5,
-  gamma = 1,
-  omega = 1,
+  gamma = deprecated(),
+  omega = deprecated(),
   python_path = deprecated(),
   nn_network_to_use = "sNN",
   network_name = "sNN.pca",
@@ -113,8 +113,8 @@ doLouvainSubCluster(
 
 - cluster_method:
 
-  clustering method to use. Currently one of "leiden" (default),
-  "louvain_igraph", "louvain_multinet"
+  clustering method to use. Currently one of "leiden" (default) or
+  "louvain_igraph"
 
 - cluster_column:
 
@@ -168,7 +168,7 @@ doLouvainSubCluster(
 - pca_param:
 
   list of parameters for
-  [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md)
+  [`runPCA()`](https://rdrr.io/pkg/BiocSingular/man/runPCA.html)
 
 - nn_param:
 
@@ -188,13 +188,9 @@ doLouvainSubCluster(
 
   number of iterations to run the Leiden algorithm.
 
-- gamma:
+- gamma, omega:
 
-  gamma
-
-- omega:
-
-  omega
+  deprecated: they were parameters of the removed multinet Louvain.
 
 - python_path:
 
@@ -226,8 +222,7 @@ doLouvainSubCluster(
 
 - version:
 
-  version of Louvain algorithm to use. One of "igraph" or "multinet",
-  with the default being "igraph"
+  version of Louvain algorithm to use: "igraph"
 
 ## Value
 

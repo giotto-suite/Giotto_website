@@ -69,9 +69,6 @@ clusterParam(method, ...)
 - [`"louvain_igraph"`](https://giottosuite.com/dev/reference/LouvainIgraphClusParam-class.md) -
   Louvain clustering via igraph
 
-- [`"louvain_multinet"`](https://giottosuite.com/dev/reference/LouvainMultinetClusParam-class.md) -
-  generalized Louvain clustering with multinet
-
 ## See also
 
 [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
