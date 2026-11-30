@@ -201,15 +201,27 @@ genes.
 ## 8 Spatial domains
 
 Expression clusters group spots with a similar profile wherever they
-are. Spatial domains are regions of tissue. By default
+are. Spatial domains are regions of tissue.
 [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
 fits a hidden Markov random field (HMRF): it splits the spots into `k`
-domains by their expression, with a prior that neighbouring spots share
-a domain.
+domains, with a prior that neighbouring spots share a domain.
+
+HMRF works best on a few spatially informed values per spot. Here these
+are NMF factors of the most spatial genes from
+[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) above,
+made in a separate step and stored as a dimension reduction. Expression
+or enrichment scores can be given instead (`feats_to_use`,
+`spat_enr_name`).
 
 ``` r
 
-g <- findSpatialDomains(g, k = 5, name = "domain")
+# 10 NMF factors of the 200 most spatial genes
+g <- runNMF(g, feats_to_use = head(spatial_genes$feats, 200), k = 10,
+    seed_number = 1234, name = "nmf_spatial")
+
+# domains from those factors
+g <- findSpatialDomains(g, dim_reduction_to_use = "nmf",
+    dim_reduction_name = "nmf_spatial", k = 5, name = "domain")
 
 spatPlot2D(g, cell_color = "domain", show_image = TRUE, point_size = 2.5)
 ```

@@ -12,13 +12,17 @@ k-means start.
 The input is expression of the features in `feats_to_use`, a stored
 dimension reduction (`dim_reduction_to_use`), or a stored spatial
 enrichment (`spat_enr_name`). A few spatially informed values per cell
-make a fast and stable start, for example NMF factors of spatial genes
+make a fast and stable start, for example NMF factors or PCs of spatial
+genes
 ([`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md),
-then [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) on
-its top genes) or the module scores of
+then [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) or
+[`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md) on its top
+genes) or the module scores of
 [`spatialCoexpression()`](https://giottosuite.com/dev/reference/spatialCoexpression.md).
-These are separate steps, so any gene test, reduction or module method
-can feed HMRF. **If you use it, please cite the original paper** (see
+Fitting many features directly is slow: the time grows with the square
+of the number of features, and above 200 a warning says so. These are
+separate steps, so any gene test, reduction or module method can feed
+HMRF. **If you use it, please cite the original paper** (see
 References).
 
 ## Usage
@@ -106,9 +110,9 @@ runHMRF(
 
   see
   [`hmrfParam()`](https://giottosuite.com/dev/reference/hmrfParam.md);
-  `NULL` (default) uses `"none"` with a dimension reduction, `"feature"`
-  with `spat_enr_name` and `"cell"` with expression. PCs usually work
-  better scaled (`"feature"`), as the first PCs otherwise dominate.
+  `NULL` (default) uses `"feature"` with PCs (the first PCs would
+  otherwise dominate), `"none"` with another dimension reduction such as
+  NMF, `"feature"` with `spat_enr_name` and `"cell"` with expression.
 
 - nstart, seed, subsample, maxit, err, label_tol, n_icm:
 
@@ -155,16 +159,25 @@ fluorescence in situ hybridization data. *Nature Biotechnology* 36,
 
 ``` r
 g <- GiottoData::loadGiottoMini("visium")
-g <- runHMRF(g, feats_to_use = "hvf", k = 5, betas = c(0, 2),
-    nstart = 20)
 
-# on NMF factors of spatially variable genes
+# 1. spatially variable genes
 sv <- spatialAutoCor(g, method = "binspect", return_gobject = FALSE)
-g <- runNMF(g, feats_to_use = head(sv$feats, 200), k = 5,
-    name = "spatial_nmf", verbose = FALSE)
-g <- runHMRF(g, dim_reduction_to_use = "nmf",
-    dim_reduction_name = "spatial_nmf", k = 5, nstart = 20,
-    name = "hmrf_nmf")
+svg <- head(sv$feats, 1000)
+
+# 2. a dimension reduction of those genes
+g <- runNMF(g, feats_to_use = svg, k = 10, name = "nmf_svg",
+    verbose = FALSE)
+
+# 3. HMRF on that reduction, for a grid of k and beta
+g <- runHMRF(g, dim_reduction_to_use = "nmf", dim_reduction_name = "nmf_svg",
+    k = 5, betas = c(2, 5), nstart = 20, name = "hmrf_nmf")
+hmrfSummary(g, name = "hmrf_nmf")
+
+# or PCs of the same genes (fitted feature-scaled)
+g <- runPCA(g, feats_to_use = svg, ncp = 20, name = "pca_svg",
+    verbose = FALSE)
+g <- runHMRF(g, dim_reduction_to_use = "pca", dim_reduction_name = "pca_svg",
+    k = 5, betas = 2, nstart = 20, name = "hmrf_pca")
 
 # on spatial co-expression module scores
 sv <- spatialAutoCor(g, method = "moran", return_gobject = FALSE)

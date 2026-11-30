@@ -464,13 +464,22 @@ genes.</p>
 <span class="header-section-number">9</span> Spatial domains<a class="anchor" aria-label="anchor" href="#spatial-domains"></a>
 </h2>
 <p>Expression clusters group cells by type. Spatial domains are regions
-of tissue. By default <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> fits a hidden
-Markov random field (HMRF): it splits the cells into <code>k</code>
-domains by their expression, with a prior that neighbouring cells share
-a domain. Without highly variable genes, as here, it uses the whole gene
-panel.</p>
+of tissue. <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> fits a hidden Markov random
+field (HMRF): it splits the cells into <code>k</code> domains, with a
+prior that neighbouring cells share a domain.</p>
+<p>HMRF works best on a few spatially informed values per cell. Here
+these are NMF factors of the most spatial genes from
+<code><a href="../reference/binSpect.html">binSpect()</a></code> above, made in a separate step and stored as a
+dimension reduction. Expression or enrichment scores can be given
+instead (<code>feats_to_use</code>, <code>spat_enr_name</code>).</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSpatialDomains.html">findSpatialDomains</a></span><span class="op">(</span><span class="va">g</span>, k <span class="op">=</span> <span class="fl">5</span>, name <span class="op">=</span> <span class="st">"domain"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># 10 NMF factors of the 200 most spatial genes</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">200</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>    seed_number <span class="op">=</span> <span class="fl">1234</span>, name <span class="op">=</span> <span class="st">"nmf_spatial"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># domains from those factors</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSpatialDomains.html">findSpatialDomains</a></span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"nmf"</span>,</span>
+<span>    dim_reduction_name <span class="op">=</span> <span class="st">"nmf_spatial"</span>, k <span class="op">=</span> <span class="fl">5</span>, name <span class="op">=</span> <span class="st">"domain"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatInSituPlotPoints.html" class="external-link">spatInSituPlotPoints</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="cn">NULL</span>, show_image <span class="op">=</span> <span class="cn">TRUE</span>, image_name <span class="op">=</span> <span class="st">"dapi_z0"</span>,</span>
 <span>    show_polygon <span class="op">=</span> <span class="cn">TRUE</span>, polygon_fill <span class="op">=</span> <span class="st">"domain"</span>,</span>

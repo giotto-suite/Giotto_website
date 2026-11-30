@@ -257,10 +257,13 @@ the scores of [spatial co-expression
 modules](https://giottosuite.com/dev/articles/spatial_coexpression_modules.md).
 How the spatial genes are picked (binSpect, Moran’s I or Geary’s C; 500
 to 2,000 genes) changed the mean ARI by about 0.03. NMF factors are used
-as given (`zscore = "none"`, the default for a dimension reduction); PCs
-work better scaled, so that the first PCs do not dominate. More domains
-than layers (`k = 8` or `9`) split layers into patches rather than
-sharpen their borders (mean ARI 0.49 and 0.47).
+as given (`zscore = "none"`); PCs are scaled by default
+(`zscore = "feature"`), so that the first PCs do not dominate. Genes can
+also be fitted directly (`feats_to_use`), but the time grows with the
+square of their number, so
+[`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) warns
+above 200. More domains than layers (`k = 8` or `9`) split layers into
+patches rather than sharpen their borders (mean ARI 0.49 and 0.47).
 
 Choosing the BANKSY settings
 

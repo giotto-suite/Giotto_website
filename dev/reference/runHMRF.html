@@ -8,9 +8,11 @@ spatial enrichment of the same name. All beta share one k-means start.
 The input is expression of the features in feats_to_use, a stored
 dimension reduction (dim_reduction_to_use), or a stored spatial
 enrichment (spat_enr_name). A few spatially informed values per cell
-make a fast and stable start, for example NMF factors of spatial genes
-(spatialAutoCor(), then runNMF() on its top genes) or the module
-scores of spatialCoexpression(). These are separate steps, so any gene
+make a fast and stable start, for example NMF factors or PCs of spatial
+genes (spatialAutoCor(), then runNMF() or runPCA() on its top
+genes) or the module scores of spatialCoexpression().
+Fitting many features directly is slow: the time grows with the square of
+the number of features, and above 200 a warning says so. These are separate steps, so any gene
 test, reduction or module method can feed HMRF. If you use it, please
 cite the original paper (see References)."><meta property="og:description" content="Finds spatial domains with the hidden Markov random field model of Zhu et
 al. (2018) (see hmrfParam()) for one or more k and beta, so a range
@@ -21,9 +23,11 @@ spatial enrichment of the same name. All beta share one k-means start.
 The input is expression of the features in feats_to_use, a stored
 dimension reduction (dim_reduction_to_use), or a stored spatial
 enrichment (spat_enr_name). A few spatially informed values per cell
-make a fast and stable start, for example NMF factors of spatial genes
-(spatialAutoCor(), then runNMF() on its top genes) or the module
-scores of spatialCoexpression(). These are separate steps, so any gene
+make a fast and stable start, for example NMF factors or PCs of spatial
+genes (spatialAutoCor(), then runNMF() or runPCA() on its top
+genes) or the module scores of spatialCoexpression().
+Fitting many features directly is slow: the time grows with the square of
+the number of features, and above 200 a warning says so. These are separate steps, so any gene
 test, reduction or module method can feed HMRF. If you use it, please
 cite the original paper (see References)."><meta name="robots" content="noindex"><!-- Global site tag (gtag.js) - Google Analytics --><script async src="https://www.googletagmanager.com/gtag/js?id=G-2V1K0KPLJC"></script><script>
   window.dataLayer = window.dataLayer || [];
@@ -258,9 +262,11 @@ spatial enrichment of the same name. All <code>beta</code> share one k-means sta
 <p>The input is expression of the features in <code>feats_to_use</code>, a stored
 dimension reduction (<code>dim_reduction_to_use</code>), or a stored spatial
 enrichment (<code>spat_enr_name</code>). A few spatially informed values per cell
-make a fast and stable start, for example NMF factors of spatial genes
-(<code><a href="spatialAutoCor.html">spatialAutoCor()</a></code>, then <code><a href="runNMF.html">runNMF()</a></code> on its top genes) or the module
-scores of <code><a href="spatialCoexpression.html">spatialCoexpression()</a></code>. These are separate steps, so any gene
+make a fast and stable start, for example NMF factors or PCs of spatial
+genes (<code><a href="spatialAutoCor.html">spatialAutoCor()</a></code>, then <code><a href="runNMF.html">runNMF()</a></code> or <code><a href="runPCA.html">runPCA()</a></code> on its top
+genes) or the module scores of <code><a href="spatialCoexpression.html">spatialCoexpression()</a></code>.
+Fitting many features directly is slow: the time grows with the square of
+the number of features, and above 200 a warning says so. These are separate steps, so any gene
 test, reduction or module method can feed HMRF. <strong>If you use it, please
 cite the original paper</strong> (see References).</p>
     </div>
@@ -346,10 +352,10 @@ expression, e.g. the module scores of <code><a href="spatialCoexpression.html">s
 
 
 <dt id="arg-zscore">zscore<a class="anchor" aria-label="anchor" href="#arg-zscore"></a></dt>
-<dd><p>see <code><a href="hmrfParam.html">hmrfParam()</a></code>; <code>NULL</code> (default) uses <code>"none"</code> with
-a dimension reduction, <code>"feature"</code> with <code>spat_enr_name</code> and <code>"cell"</code>
-with expression. PCs usually work better scaled (<code>"feature"</code>), as the
-first PCs otherwise dominate.</p></dd>
+<dd><p>see <code><a href="hmrfParam.html">hmrfParam()</a></code>; <code>NULL</code> (default) uses <code>"feature"</code> with
+PCs (the first PCs would otherwise dominate), <code>"none"</code> with another
+dimension reduction such as NMF, <code>"feature"</code> with <code>spat_enr_name</code> and
+<code>"cell"</code> with expression.</p></dd>
 
 
 <dt id="arg-nstart-seed-subsample-maxit-err-label-tol-n-icm">nstart, seed, subsample, maxit, err, label_tol, n_icm<a class="anchor" aria-label="anchor" href="#arg-nstart-seed-subsample-maxit-err-label-tol-n-icm"></a></dt>
@@ -392,16 +398,25 @@ fluorescence in situ hybridization data. <em>Nature Biotechnology</em> 36,
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"visium"</span><span class="op">)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">runHMRF</span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="st">"hvf"</span>, k <span class="op">=</span> <span class="fl">5</span>, betas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>    nstart <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># on NMF factors of spatially variable genes</span></span>
+<span><span class="co"># 1. spatially variable genes</span></span>
 <span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"binspect"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">200</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>    name <span class="op">=</span> <span class="st">"spatial_nmf"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">runHMRF</span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"nmf"</span>,</span>
-<span>    dim_reduction_name <span class="op">=</span> <span class="st">"spatial_nmf"</span>, k <span class="op">=</span> <span class="fl">5</span>, nstart <span class="op">=</span> <span class="fl">20</span>,</span>
-<span>    name <span class="op">=</span> <span class="st">"hmrf_nmf"</span><span class="op">)</span></span>
+<span><span class="va">svg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 2. a dimension reduction of those genes</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="va">svg</span>, k <span class="op">=</span> <span class="fl">10</span>, name <span class="op">=</span> <span class="st">"nmf_svg"</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 3. HMRF on that reduction, for a grid of k and beta</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">runHMRF</span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"nmf"</span>, dim_reduction_name <span class="op">=</span> <span class="st">"nmf_svg"</span>,</span>
+<span>    k <span class="op">=</span> <span class="fl">5</span>, betas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span><span class="op">)</span>, nstart <span class="op">=</span> <span class="fl">20</span>, name <span class="op">=</span> <span class="st">"hmrf_nmf"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="hmrfSummary.html">hmrfSummary</a></span><span class="op">(</span><span class="va">g</span>, name <span class="op">=</span> <span class="st">"hmrf_nmf"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># or PCs of the same genes (fitted feature-scaled)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="runPCA.html">runPCA</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="va">svg</span>, ncp <span class="op">=</span> <span class="fl">20</span>, name <span class="op">=</span> <span class="st">"pca_svg"</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">runHMRF</span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"pca"</span>, dim_reduction_name <span class="op">=</span> <span class="st">"pca_svg"</span>,</span>
+<span>    k <span class="op">=</span> <span class="fl">5</span>, betas <span class="op">=</span> <span class="fl">2</span>, nstart <span class="op">=</span> <span class="fl">20</span>, name <span class="op">=</span> <span class="st">"hmrf_pca"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># on spatial co-expression module scores</span></span>
 <span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="spatialAutoCor.html">spatialAutoCor</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"moran"</span>, return_gobject <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>

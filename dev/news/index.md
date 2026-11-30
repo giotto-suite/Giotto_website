@@ -251,11 +251,27 @@ Requires GiottoClass 0.8.0.
 
 ### changes
 
+- `findSpatialDomains(method = "hmrf")` fits the input it is given and
+  stops with the steps when there is none, instead of falling back to
+  the HVFs or all features. The recommended input is made beforehand:
+  spatially variable genes
+  ([`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md)),
+  NMF factors or PCs of those
+  ([`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md),
+  [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md)), then
+  `dim_reduction_to_use`. BANKSY keeps the HVFs by default.
+- [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) scales
+  PCs per feature by default (`zscore = "feature"` with
+  `dim_reduction_to_use = "pca"`); other dimension reductions stay
+  unscaled.
+- [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) warns
+  when it fits more than 200 features directly: the time of a fit grows
+  with the square of the number of features.
 - [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
   defaults to `method = "hmrf"`, and its BANKSY method is now called
-  `"banksy"` (was `"neighborhood"`). With the default
-  `feats_to_use = "hvf"` and no `"hvf"` feature metadata column, it uses
-  all features instead of failing.
+  `"banksy"` (was `"neighborhood"`). BANKSY uses the HVFs by default, or
+  all features when there is no `"hvf"` feature metadata column, instead
+  of failing.
 - scater, Seurat and STexampleData are no longer in Suggests; no Giotto
   code used them.
 - [`runMisty()`](https://giottosuite.com/dev/reference/runMisty.md)
@@ -283,6 +299,16 @@ Requires GiottoClass 0.8.0.
 
 ### bug fixes
 
+- [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) works on
+  disk-backed (GiottoDisk) expression: the selected features are read
+  into memory before the factorization.
+- Giotto installs from source on Windows again. A leftover configure
+  script still set up the removed basilisk dependency and stopped the
+  install.
+- [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) and
+  [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+  report a missing spatialHMRF before reading the expression values, not
+  after.
 - [`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md),
   [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) and
   [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)

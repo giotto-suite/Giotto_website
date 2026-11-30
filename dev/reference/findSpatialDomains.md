@@ -13,10 +13,16 @@ One command for spatial domains, with two native methods:
   [`GiottoConnect::runBanksy()`](https://giotto-suite.github.io/GiottoConnect/reference/runBanksy.html)
   so the native and original BANKSY can be compared directly.
 
-With the default `feats_to_use = "hvf"` and no `"hvf"` column in the
-feature metadata (for example a gene panel without
-[`calculateHVF()`](https://giottosuite.com/dev/reference/calculateHVF.md)),
-all features are used.
+HMRF fits the input it is given, made in separate steps beforehand:
+usually a dimension reduction of spatially variable genes
+(`dim_reduction_to_use`; see the example), or a spatial enrichment
+(`spat_enr_name`), or the features in `feats_to_use` directly (slow with
+many features).
+
+BANKSY uses `feats_to_use`, by default the `"hvf"` features, or all
+features when the feature metadata has no `"hvf"` column (for example a
+gene panel without
+[`calculateHVF()`](https://giottosuite.com/dev/reference/calculateHVF.md)).
 
 **If you use them, please cite the original papers** (see the pages of
 [`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md)
@@ -30,7 +36,7 @@ findSpatialDomains(
   method = c("hmrf", "banksy"),
   spat_unit = NULL,
   feat_type = NULL,
-  feats_to_use = "hvf",
+  feats_to_use = NULL,
   dim_reduction_to_use = NULL,
   dim_reduction_name = NULL,
   spat_enr_name = NULL,
@@ -61,17 +67,15 @@ findSpatialDomains(
 
 - feats_to_use:
 
-  features: a character vector, a logical feature metadata column such
-  as `"hvf"`, or `NULL` for all features
+  features: a character vector or a logical feature metadata column such
+  as `"hvf"`; `NULL` (default) uses `"hvf"` for `"banksy"`
 
 - dim_reduction_to_use, dim_reduction_name:
 
-  `"hmrf"` only: a stored dimension reduction to fit instead of
-  expression, such as NMF factors of spatial genes
-  ([`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) on the
-  top genes of any
-  [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md)
-  method); more arguments of
+  `"hmrf"`: the stored dimension reduction to fit, e.g. `"nmf"` and the
+  name given to
+  [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md); more
+  arguments of
   [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md), e.g.
   `dimensions_to_use`, go through `...`
 
@@ -135,3 +139,21 @@ associated subpopulations by combining scRNAseq and sequential
 fluorescence in situ hybridization data. *Nature Biotechnology* 36,
 1183–1190 (2018).
 [doi:10.1038/nbt.4260](https://doi.org/10.1038/nbt.4260)
+
+## Examples
+
+``` r
+g <- GiottoData::loadGiottoMini("visium")
+
+# 1. spatially variable genes
+sv <- spatialAutoCor(g, method = "binspect", return_gobject = FALSE)
+
+# 2. NMF factors of those genes
+g <- runNMF(g, feats_to_use = head(sv$feats, 1000), k = 10,
+    name = "nmf_svg", verbose = FALSE)
+
+# 3. domains from those factors
+g <- findSpatialDomains(g, dim_reduction_to_use = "nmf",
+    dim_reduction_name = "nmf_svg", k = 5, nstart = 20)
+table(pDataDT(g)$spatial_domain)
+```
