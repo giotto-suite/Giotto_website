@@ -1123,17 +1123,32 @@ cells around them.
 [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) finds
 spatial domains with a hidden Markov random field: each cell’s domain
 depends on its own values and on the domains of its neighbors in the
-spatial network. The input here is the eleven PAGE scores per cell, a
-small and interpretable summary of the expression. `k` is the number of
-domains and `beta` how strongly neighbors pull a cell into their domain;
-`beta = 0` ignores the neighbors. One call fits the whole grid of
-settings. **If you use it, please cite the original paper:** Zhu et al.,
-*Nature Biotechnology* 36, 1183–1190 (2018).
+spatial network. HMRF works best on a few spatially informed values per
+cell, made in separate steps: here 10 NMF factors of the 1,000 genes
+with the highest Moran’s I above, stored as a dimension reduction. The
+PAGE scores (`spat_enr_name = "PAGE"`) or expression (`feats_to_use`)
+can be given instead. `k` is the number of domains and `beta` how
+strongly neighbors pull a cell into their domain; `beta = 0` ignores the
+neighbors. One call fits the whole grid of settings. **If you use it,
+please cite the original paper:** Zhu et al., *Nature Biotechnology* 36,
+1183–1190 (2018).
 
 ``` r
 
+# 10 NMF factors of the 1,000 most spatial genes; the selected genes are read
+# from the disk-backed expression
+g <- runNMF(g,
+    feats_to_use = head(moran$feats, 1000),
+    k = 10,
+    seed_number = 1234,
+    name = "nmf_spatial",
+    verbose = FALSE
+)
+
+# HMRF on those factors
 g <- runHMRF(g,
-    spat_enr_name = "PAGE",
+    dim_reduction_to_use = "nmf",
+    dim_reduction_name = "nmf_spatial",
     spatial_network_name = "Delaunay_network",
     k = c(6, 8),
     betas = c(0, 5, 10),
@@ -1142,23 +1157,23 @@ g <- runHMRF(g,
 hmrfSummary(g)
 ```
 
-           setting     k  beta   loglik confidence coherence smallest_domain iterations
-            <char> <num> <num>    <num>      <num>     <num>           <num>      <int>
-    1:  hmrf_k6_b0     6     0 -2109186  0.9541937 0.7569350      0.05903217          1
-    2:  hmrf_k6_b5     6     5  3796481  0.9947321 0.8722226      0.02918013         27
-    3: hmrf_k6_b10     6    10  9017648  0.9974341 0.9166054      0.03907596         10
-    4:  hmrf_k8_b0     8     0 -2068496  0.9467088 0.7147697      0.02448590          1
-    5:  hmrf_k8_b5     8     5  3420563  0.9939427 0.8814106      0.03296020         19
-    6: hmrf_k8_b10     8    10  8964181  0.9970070 0.9132139      0.02998003         11
+           setting     k  beta      loglik confidence coherence smallest_domain iterations
+            <char> <num> <num>       <num>      <num>     <num>           <num>      <int>
+    1:  hmrf_k6_b0     6     0 -10103365.2  0.9155366 0.6730366      0.08029107          1
+    2:  hmrf_k6_b5     6     5  -4592142.2  0.9940417 0.8901600      0.10691154         13
+    3: hmrf_k6_b10     6    10    983276.3  0.9970033 0.9054983      0.10713094         10
+    4:  hmrf_k8_b0     8     0  -9391831.4  0.9251986 0.4435554      0.04903121         51
+    5:  hmrf_k8_b5     8     5  -4624150.3  0.9929616 0.8771468      0.09673689         20
+    6: hmrf_k8_b10     8    10    820448.4  0.9956254 0.8898991      0.10202990         32
 
 [`hmrfSummary()`](https://giottosuite.com/dev/reference/hmrfSummary.md)
 compares the settings. `confidence` is the mean of each cell’s highest
 domain probability, `coherence` the share of neighboring cells that are
 in the same domain, and `smallest_domain` the share of cells in the
-smallest domain. Without the neighbors (`beta = 0`) about 70% of
-neighboring cells share a domain; with `beta = 10` more than 90% do,
-while every domain still holds about 3% of the cells or more. The plots
-compare `k = 8` without and with the neighbors:
+smallest domain. With `k = 8`, fewer than half of neighboring cells
+(44%) share a domain without the neighbors (`beta = 0`); with
+`beta = 10` 89% do, while every domain still holds about 10% of the
+cells or more. The plots compare `k = 8` without and with the neighbors:
 
 ``` r
 
@@ -1358,17 +1373,17 @@ Time and memory per section
 
 | Section                    |    Time | Memory |
 |:---------------------------|--------:|-------:|
-| Read the data              |    24 s |  19 GB |
-| Save the first snapshot    |     2 s | 9.7 GB |
-| QC and filtering           |     6 s | 9.7 GB |
-| Normalize, select features |     7 s | 9.4 GB |
-| Dimension reduction        |    11 s | 9.4 GB |
-| Clustering                 | 1.1 min | 9.5 GB |
-| Cell typing (cluster tree) |    34 s |  10 GB |
-| Cell type plots            |    46 s |  10 GB |
-| Spatially variable genes   |    25 s |  10 GB |
-| Spatial enrichment         |    35 s |  14 GB |
-| Spatial domains            | 1.6 min |  10 GB |
+| Read the data              |    24 s |  18 GB |
+| Save the first snapshot    |     2 s | 9.3 GB |
+| QC and filtering           |     5 s | 9.3 GB |
+| Normalize, select features |     7 s | 9.3 GB |
+| Dimension reduction        |     9 s | 9.2 GB |
+| Clustering                 |    60 s | 9.8 GB |
+| Cell typing (cluster tree) |    33 s |  10 GB |
+| Cell type plots            |    45 s |  10 GB |
+| Spatially variable genes   |    22 s |  10 GB |
+| Spatial enrichment         |    32 s |  15 GB |
+| Spatial domains            | 1.8 min |  15 GB |
 | Cell-cell interactions     |    18 s | 9.2 GB |
 
 ## 19 Session info
@@ -1411,24 +1426,24 @@ sessionInfo()
      [37] irlba_2.3.7                 GenomicRanges_1.62.1        beachmat_2.26.0             labeling_0.4.3             
      [41] progressr_0.18.0            httr_1.4.8                  abind_1.4-8                 compiler_4.5.3             
      [45] smotif_0.2.0                bit64_4.8.6                 withr_3.0.3                 smotifrs_0.2.0             
-     [49] S7_0.2.1                    backports_1.5.0             spatialHMRF_0.1.1           BiocParallel_1.44.0        
+     [49] S7_0.2.1                    backports_1.5.0             spatialHMRF_0.1.2           BiocParallel_1.44.0        
      [53] DBI_1.3.0                   R.utils_2.13.0              duckdb_1.5.1                MASS_7.3-65                
      [57] DelayedArray_0.36.0         rjson_0.2.23                bluster_1.20.0              gtools_3.9.5               
      [61] GiottoVisuals_0.2.16        tools_4.5.3                 otel_0.2.0                  future.apply_1.20.2        
      [65] R.oo_1.27.1                 glue_1.8.1                  grid_4.5.3                  checkmate_2.3.4            
      [69] cluster_2.1.8.2             generics_0.1.4              hdf5r_1.3.12                gtable_0.3.6               
-     [73] R.methodsS3_1.8.2           tidyr_1.3.2                 data.table_1.18.6.1         BiocSingular_1.26.1        
-     [77] ScaledMatrix_1.18.0         metapod_1.18.0              XVector_0.50.0              BiocGenerics_0.56.0        
-     [81] tilework_1.0.0              ggrepel_0.9.8               pillar_1.11.1               nanoarrow_0.9.0            
-     [85] RcppHNSW_0.6.0              limma_3.66.0                dplyr_1.2.0                 lattice_0.22-9             
-     [89] bit_4.6.0                   tidyselect_1.2.1            SingleCellExperiment_1.32.0 locfit_1.5-9.12            
-     [93] scuttle_1.20.0              knitr_1.51                  IRanges_2.44.0              Seqinfo_1.0.0              
-     [97] edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2             stats4_4.5.3               
-    [101] xfun_0.57                   Biobase_2.70.0              statmod_1.5.2               matrixStats_1.5.0          
-    [105] lazyeval_0.2.2              yaml_2.3.12                 GiottoKernels_0.3.0         evaluate_1.0.5             
-    [109] codetools_0.2-20            tibble_3.3.1                colorRamp2_0.1.0            cli_3.6.6                  
-    [113] uwot_0.2.4                  geometry_0.5.2              processx_3.8.6              jquerylib_0.1.4            
-    [117] dichromat_2.0-0.1           Rcpp_1.1.1                  globals_0.19.1              dbplyr_2.5.2               
-    [121] parallel_4.5.3              ggplot2_4.0.2               assertthat_0.2.1            scran_1.38.1               
-    [125] listenv_0.10.1              SpatialExperiment_1.20.0    viridisLite_0.4.3           scales_1.4.0               
-    [129] purrr_1.2.2                 rlang_1.3.0                 cowplot_1.2.0
+     [73] R.methodsS3_1.8.2           tidyr_1.3.2                 RcppML_0.3.7.1              data.table_1.18.6.1        
+     [77] BiocSingular_1.26.1         ScaledMatrix_1.18.0         metapod_1.18.0              XVector_0.50.0             
+     [81] BiocGenerics_0.56.0         tilework_1.0.0              ggrepel_0.9.8               pillar_1.11.1              
+     [85] nanoarrow_0.9.0             RcppHNSW_0.6.0              limma_3.66.0                dplyr_1.2.0                
+     [89] lattice_0.22-9              bit_4.6.0                   tidyselect_1.2.1            SingleCellExperiment_1.32.0
+     [93] locfit_1.5-9.12             scuttle_1.20.0              knitr_1.51                  IRanges_2.44.0             
+     [97] Seqinfo_1.0.0               edgeR_4.8.2                 SummarizedExperiment_1.40.0 scattermore_1.2            
+    [101] stats4_4.5.3                xfun_0.57                   Biobase_2.70.0              statmod_1.5.2              
+    [105] matrixStats_1.5.0           lazyeval_0.2.2              yaml_2.3.12                 GiottoKernels_0.3.0        
+    [109] evaluate_1.0.5              codetools_0.2-20            tibble_3.3.1                colorRamp2_0.1.0           
+    [113] cli_3.6.6                   uwot_0.2.4                  geometry_0.5.2              processx_3.8.6             
+    [117] jquerylib_0.1.4             dichromat_2.0-0.1           Rcpp_1.1.1                  globals_0.19.1             
+    [121] dbplyr_2.5.2                parallel_4.5.3              ggplot2_4.0.2               assertthat_0.2.1           
+    [125] scran_1.38.1                listenv_0.10.1              SpatialExperiment_1.20.0    viridisLite_0.4.3          
+    [129] scales_1.4.0                purrr_1.2.2                 rlang_1.3.0                 cowplot_1.2.0

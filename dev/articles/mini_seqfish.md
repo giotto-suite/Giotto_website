@@ -450,8 +450,12 @@ spatCellPlot(seqfish_mini,
 ## 12 Spatial HMRF domains
 
 Find spatial domains with a hidden Markov random field (HMRF). HMRF
-works best on a few spatially informed values per cell, here the
-co-expression module scores from above.
+works best on a few spatially informed values per cell, made in separate
+steps: here NMF factors of the most spatial genes from
+[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) above,
+stored as a dimension reduction. The co-expression module scores
+(`spat_enr_name = "spatial_module"`) or expression (`feats_to_use`) can
+be given instead.
 [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) fits
 several `betas` (the strength of the spatial smoothing) in one call;
 [`hmrfSummary()`](https://giottosuite.com/dev/reference/hmrfSummary.md)
@@ -462,8 +466,17 @@ tutorial for details.
 
 ``` r
 
+# 10 NMF factors of the top spatial genes
+seqfish_mini <- runNMF(seqfish_mini,
+                       feats_to_use = head(km_spatialfeats$feats, 200),
+                       k = 10,
+                       seed_number = 1234,
+                       name = "nmf_spatial")
+
+# HMRF on those factors
 seqfish_mini <- runHMRF(seqfish_mini,
-                        spat_enr_name = "spatial_module",
+                        dim_reduction_to_use = "nmf",
+                        dim_reduction_name = "nmf_spatial",
                         spatial_network_name = "Delaunay_network",
                         k = 9,
                         betas = c(0, 2, 5, 10))

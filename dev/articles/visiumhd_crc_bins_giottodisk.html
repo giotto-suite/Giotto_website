@@ -775,38 +775,54 @@ tumor on the left.</p>
 </h2>
 <p><code><a href="../reference/runHMRF.html">runHMRF()</a></code> finds spatial domains with a hidden Markov
 random field: each bin’s domain depends on its own values and on the
-domains of its neighbors in the spatial network. The input here is the
-eleven PAGE scores per bin. <code>k</code> is the number of domains and
-<code>beta</code> how strongly neighbors pull a bin into their domain;
-<code>beta = 0</code> ignores the neighbors. One call fits the whole
-grid of settings, the same grid as in the segmented cells tutorial.
-<strong>If you use it, please cite the original paper:</strong> Zhu et
-al., <em>Nature Biotechnology</em> 36, 1183–1190 (2018).</p>
+domains of its neighbors in the spatial network. HMRF works best on a
+few spatially informed values per bin, made in separate steps: here 10
+NMF factors of the 500 most spatial genes from <code><a href="../reference/binSpect.html">binSpect()</a></code>
+above, stored as a dimension reduction. The PAGE scores
+(<code>spat_enr_name = "PAGE"</code>) or expression
+(<code>feats_to_use</code>) can be given instead. <code>k</code> is the
+number of domains and <code>beta</code> how strongly neighbors pull a
+bin into their domain; <code>beta = 0</code> ignores the neighbors. One
+call fits the whole grid of settings, the same grid as in the segmented
+cells tutorial. <strong>If you use it, please cite the original
+paper:</strong> Zhu et al., <em>Nature Biotechnology</em> 36, 1183–1190
+(2018).</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runHMRF.html">runHMRF</a></span><span class="op">(</span><span class="va">g</span>,</span>
-<span>    spat_enr_name <span class="op">=</span> <span class="st">"PAGE"</span>,</span>
+<code class="sourceCode R"><span><span class="co"># 10 NMF factors of the 500 most spatial genes; the selected genes are read</span></span>
+<span><span class="co"># from the disk-backed expression</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    feats_to_use <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ranktest</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">500</span><span class="op">)</span>,</span>
+<span>    k <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>    seed_number <span class="op">=</span> <span class="fl">1234</span>,</span>
+<span>    name <span class="op">=</span> <span class="st">"nmf_spatial"</span>,</span>
+<span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># HMRF on those factors</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runHMRF.html">runHMRF</a></span><span class="op">(</span><span class="va">g</span>,</span>
+<span>    dim_reduction_to_use <span class="op">=</span> <span class="st">"nmf"</span>,</span>
+<span>    dim_reduction_name <span class="op">=</span> <span class="st">"nmf_spatial"</span>,</span>
 <span>    spatial_network_name <span class="op">=</span> <span class="st">"kNN_network"</span>,</span>
 <span>    k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">8</span><span class="op">)</span>,</span>
 <span>    betas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span>
 <span>    name <span class="op">=</span> <span class="st">"hmrf"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/hmrfSummary.html">hmrfSummary</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span></code></pre></div>
-<pre><code>       setting     k  beta   loglik confidence coherence smallest_domain iterations
-        &lt;char&gt; &lt;num&gt; &lt;num&gt;    &lt;num&gt;      &lt;num&gt;     &lt;num&gt;           &lt;num&gt;      &lt;int&gt;
-1:  hmrf_k6_b0     6     0 -4306766  0.9660201 0.7263060      0.06802353          1
-2:  hmrf_k6_b5     6     5 29878121  0.9979856 0.9170878      0.06598909         15
-3: hmrf_k6_b10     6    10 64719976  0.9983328 0.9293343      0.05489581         22
-4:  hmrf_k8_b0     8     0 -4262049  0.9410845 0.6989837      0.04738204          1
-5:  hmrf_k8_b5     8     5 30136339  0.9981216 0.9351422      0.02588574         11
-6: hmrf_k8_b10     8    10 65786141  0.9985280 0.9475471      0.02278706         10</code></pre>
+<pre><code>       setting     k  beta    loglik confidence coherence smallest_domain iterations
+        &lt;char&gt; &lt;num&gt; &lt;num&gt;     &lt;num&gt;      &lt;num&gt;     &lt;num&gt;           &lt;num&gt;      &lt;int&gt;
+1:  hmrf_k6_b0     6     0 -11609221  0.8788231 0.6591552      0.07148764          1
+2:  hmrf_k6_b5     6     5  23554270  0.9971653 0.9309948      0.06407004         20
+3: hmrf_k6_b10     6    10  59404681  0.9986005 0.9524462      0.05436369          9
+4:  hmrf_k8_b0     8     0 -10846371  0.9224926 0.6338307      0.05293830          1
+5:  hmrf_k8_b5     8     5  24400938  0.9964446 0.9048550      0.05640027         35
+6: hmrf_k8_b10     8    10  58901328  0.9984813 0.9370575      0.04530272         11</code></pre>
 <p><code><a href="../reference/hmrfSummary.html">hmrfSummary()</a></code> compares the settings.
 <code>confidence</code> is the mean of each bin’s highest domain
 probability, <code>coherence</code> the share of neighboring bins that
 are in the same domain, and <code>smallest_domain</code> the share of
-bins in the smallest domain. With <code>k = 8</code>, about 70% of
-neighboring bins share a domain without the neighbors
-(<code>beta = 0</code>) and 95% with <code>beta = 10</code>. The plots
-compare the two:</p>
+bins in the smallest domain. With <code>k = 8</code>, 63% of neighboring
+bins share a domain without the neighbors (<code>beta = 0</code>) and
+94% with <code>beta = 10</code>. The plots compare the two:</p>
 <div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one color per domain, shared by the plots below</span></span>
 <span><span class="va">hmrf_colors</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoUtils/reference/getDistinctColors.html" class="external-link">getDistinctColors</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span></span>
@@ -904,27 +920,27 @@ Time and memory per section
 <tr class="odd">
 <td align="left">Read the data</td>
 <td align="right">19 s</td>
-<td align="right">16 GB</td>
+<td align="right">18 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Save the first snapshot</td>
 <td align="right">3 s</td>
-<td align="right">9.6 GB</td>
+<td align="right">9.7 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">QC and filtering</td>
 <td align="right">3 s</td>
-<td align="right">9.6 GB</td>
+<td align="right">9.7 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Normalize, select features</td>
 <td align="right">8 s</td>
-<td align="right">9.6 GB</td>
+<td align="right">9.7 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Dimension reduction</td>
 <td align="right">10 s</td>
-<td align="right">9.4 GB</td>
+<td align="right">9.6 GB</td>
 </tr>
 <tr class="even">
 <td align="left">Clustering</td>
@@ -938,13 +954,13 @@ Time and memory per section
 </tr>
 <tr class="even">
 <td align="left">Spatial enrichment</td>
-<td align="right">53 s</td>
+<td align="right">52 s</td>
 <td align="right">16 GB</td>
 </tr>
 <tr class="odd">
 <td align="left">Spatial domains</td>
-<td align="right">2.9 min</td>
-<td align="right">13 GB</td>
+<td align="right">2.6 min</td>
+<td align="right">14 GB</td>
 </tr>
 </tbody>
 </table></details>
@@ -999,14 +1015,15 @@ loaded via a namespace (and not attached):
  [81] nanoarrow_0.9.0             S4Vectors_0.48.0            ggplot2_4.0.2               scales_1.4.0               
  [85] gtools_3.9.5                globals_0.19.1              glue_1.8.1                  lazyeval_0.2.2             
  [89] tools_4.5.3                 GiottoVisuals_0.2.16        tilework_1.0.0              BiocNeighbors_2.4.0        
- [93] data.table_1.18.6.1         ScaledMatrix_1.18.0         cowplot_1.2.0               grid_4.5.3                 
- [97] tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0 BiocSingular_1.26.1        
-[101] cli_3.6.6                   rsvd_1.0.5                  spatialHMRF_0.1.1           S4Arrays_1.10.1            
-[105] viridisLite_0.4.3           ComplexHeatmap_2.26.1       dplyr_1.2.0                 uwot_0.2.4                 
-[109] gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                 digest_0.6.39              
-[113] BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8               rjson_0.2.23               
-[117] htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                 htmltools_0.5.9            
-[121] lifecycle_1.0.5             httr_1.4.8                  GlobalOptions_0.1.4         bit64_4.8.6</code></pre>
+ [93] data.table_1.18.6.1         ScaledMatrix_1.18.0         RcppML_0.3.7.1              cowplot_1.2.0              
+ [97] grid_4.5.3                  tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0
+[101] BiocSingular_1.26.1         cli_3.6.6                   rsvd_1.0.5                  spatialHMRF_0.1.2          
+[105] S4Arrays_1.10.1             viridisLite_0.4.3           ComplexHeatmap_2.26.1       dplyr_1.2.0                
+[109] uwot_0.2.4                  gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                
+[113] digest_0.6.39               BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8              
+[117] rjson_0.2.23                htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                
+[121] htmltools_0.5.9             lifecycle_1.0.5             httr_1.4.8                  GlobalOptions_0.1.4        
+[125] bit64_4.8.6</code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

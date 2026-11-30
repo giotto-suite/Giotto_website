@@ -588,17 +588,34 @@ the left.
 [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) finds
 spatial domains with a hidden Markov random field: each bin’s domain
 depends on its own values and on the domains of its neighbors in the
-spatial network. The input here is the eleven PAGE scores per bin. `k`
-is the number of domains and `beta` how strongly neighbors pull a bin
-into their domain; `beta = 0` ignores the neighbors. One call fits the
-whole grid of settings, the same grid as in the segmented cells
+spatial network. HMRF works best on a few spatially informed values per
+bin, made in separate steps: here 10 NMF factors of the 500 most spatial
+genes from
+[`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md) above,
+stored as a dimension reduction. The PAGE scores
+(`spat_enr_name = "PAGE"`) or expression (`feats_to_use`) can be given
+instead. `k` is the number of domains and `beta` how strongly neighbors
+pull a bin into their domain; `beta = 0` ignores the neighbors. One call
+fits the whole grid of settings, the same grid as in the segmented cells
 tutorial. **If you use it, please cite the original paper:** Zhu et al.,
 *Nature Biotechnology* 36, 1183–1190 (2018).
 
 ``` r
 
+# 10 NMF factors of the 500 most spatial genes; the selected genes are read
+# from the disk-backed expression
+g <- runNMF(g,
+    feats_to_use = head(ranktest$feats, 500),
+    k = 10,
+    seed_number = 1234,
+    name = "nmf_spatial",
+    verbose = FALSE
+)
+
+# HMRF on those factors
 g <- runHMRF(g,
-    spat_enr_name = "PAGE",
+    dim_reduction_to_use = "nmf",
+    dim_reduction_name = "nmf_spatial",
     spatial_network_name = "kNN_network",
     k = c(6, 8),
     betas = c(0, 5, 10),
@@ -607,22 +624,22 @@ g <- runHMRF(g,
 hmrfSummary(g)
 ```
 
-           setting     k  beta   loglik confidence coherence smallest_domain iterations
-            <char> <num> <num>    <num>      <num>     <num>           <num>      <int>
-    1:  hmrf_k6_b0     6     0 -4306766  0.9660201 0.7263060      0.06802353          1
-    2:  hmrf_k6_b5     6     5 29878121  0.9979856 0.9170878      0.06598909         15
-    3: hmrf_k6_b10     6    10 64719976  0.9983328 0.9293343      0.05489581         22
-    4:  hmrf_k8_b0     8     0 -4262049  0.9410845 0.6989837      0.04738204          1
-    5:  hmrf_k8_b5     8     5 30136339  0.9981216 0.9351422      0.02588574         11
-    6: hmrf_k8_b10     8    10 65786141  0.9985280 0.9475471      0.02278706         10
+           setting     k  beta    loglik confidence coherence smallest_domain iterations
+            <char> <num> <num>     <num>      <num>     <num>           <num>      <int>
+    1:  hmrf_k6_b0     6     0 -11609221  0.8788231 0.6591552      0.07148764          1
+    2:  hmrf_k6_b5     6     5  23554270  0.9971653 0.9309948      0.06407004         20
+    3: hmrf_k6_b10     6    10  59404681  0.9986005 0.9524462      0.05436369          9
+    4:  hmrf_k8_b0     8     0 -10846371  0.9224926 0.6338307      0.05293830          1
+    5:  hmrf_k8_b5     8     5  24400938  0.9964446 0.9048550      0.05640027         35
+    6: hmrf_k8_b10     8    10  58901328  0.9984813 0.9370575      0.04530272         11
 
 [`hmrfSummary()`](https://giottosuite.com/dev/reference/hmrfSummary.md)
 compares the settings. `confidence` is the mean of each bin’s highest
 domain probability, `coherence` the share of neighboring bins that are
 in the same domain, and `smallest_domain` the share of bins in the
-smallest domain. With `k = 8`, about 70% of neighboring bins share a
-domain without the neighbors (`beta = 0`) and 95% with `beta = 10`. The
-plots compare the two:
+smallest domain. With `k = 8`, 63% of neighboring bins share a domain
+without the neighbors (`beta = 0`) and 94% with `beta = 10`. The plots
+compare the two:
 
 ``` r
 
@@ -718,15 +735,15 @@ Time and memory per section
 
 | Section                    |    Time | Memory |
 |:---------------------------|--------:|-------:|
-| Read the data              |    19 s |  16 GB |
-| Save the first snapshot    |     3 s | 9.6 GB |
-| QC and filtering           |     3 s | 9.6 GB |
-| Normalize, select features |     8 s | 9.6 GB |
-| Dimension reduction        |    10 s | 9.4 GB |
+| Read the data              |    19 s |  18 GB |
+| Save the first snapshot    |     3 s | 9.7 GB |
+| QC and filtering           |     3 s | 9.7 GB |
+| Normalize, select features |     8 s | 9.7 GB |
+| Dimension reduction        |    10 s | 9.6 GB |
 | Clustering                 | 2.2 min |  11 GB |
 | Spatially variable genes   | 1.1 min |  12 GB |
-| Spatial enrichment         |    53 s |  16 GB |
-| Spatial domains            | 2.9 min |  13 GB |
+| Spatial enrichment         |    52 s |  16 GB |
+| Spatial domains            | 2.6 min |  14 GB |
 
 ## 16 Session info
 
@@ -779,11 +796,12 @@ sessionInfo()
      [81] nanoarrow_0.9.0             S4Vectors_0.48.0            ggplot2_4.0.2               scales_1.4.0               
      [85] gtools_3.9.5                globals_0.19.1              glue_1.8.1                  lazyeval_0.2.2             
      [89] tools_4.5.3                 GiottoVisuals_0.2.16        tilework_1.0.0              BiocNeighbors_2.4.0        
-     [93] data.table_1.18.6.1         ScaledMatrix_1.18.0         cowplot_1.2.0               grid_4.5.3                 
-     [97] tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0 BiocSingular_1.26.1        
-    [101] cli_3.6.6                   rsvd_1.0.5                  spatialHMRF_0.1.1           S4Arrays_1.10.1            
-    [105] viridisLite_0.4.3           ComplexHeatmap_2.26.1       dplyr_1.2.0                 uwot_0.2.4                 
-    [109] gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                 digest_0.6.39              
-    [113] BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8               rjson_0.2.23               
-    [117] htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                 htmltools_0.5.9            
-    [121] lifecycle_1.0.5             httr_1.4.8                  GlobalOptions_0.1.4         bit64_4.8.6
+     [93] data.table_1.18.6.1         ScaledMatrix_1.18.0         RcppML_0.3.7.1              cowplot_1.2.0              
+     [97] grid_4.5.3                  tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0
+    [101] BiocSingular_1.26.1         cli_3.6.6                   rsvd_1.0.5                  spatialHMRF_0.1.2          
+    [105] S4Arrays_1.10.1             viridisLite_0.4.3           ComplexHeatmap_2.26.1       dplyr_1.2.0                
+    [109] uwot_0.2.4                  gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                
+    [113] digest_0.6.39               BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8              
+    [117] rjson_0.2.23                htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                
+    [121] htmltools_0.5.9             lifecycle_1.0.5             httr_1.4.8                  GlobalOptions_0.1.4        
+    [125] bit64_4.8.6
