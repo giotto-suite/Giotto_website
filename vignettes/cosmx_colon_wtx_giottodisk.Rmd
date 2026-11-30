@@ -36,7 +36,8 @@ This tutorial builds a disk-backed Giotto object from the full slide of the
 about half a million cells, and takes it through
 quality control, clustering and cell type annotation without holding the
 expression matrix in memory. It then finds spatially variable genes, groups
-them into spatial co-expression modules and scores curated tissue programs.
+them into spatial co-expression modules, scores curated tissue programs and
+tests which cell types sit next to each other more often than by chance.
 The result is a cell-type map of the whole slide, together with maps of where
 each gene module and tissue program is active. For the same specimen at a size
 that runs anywhere, see the one-FOV
@@ -1101,14 +1102,108 @@ knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/23_programs-highest-p
 g_cosmx <- saveGiotto(g_cosmx, name = "programs", overwrite = TRUE, verbose = FALSE)
 ```
 
+# Spatial neighborhood composition
+
+Each cell is linked to its 20 nearest neighbors in space, and
+`cellProximityMotifs()` compares the number of contacts between each pair of
+cell types (`size = 2`) against a null where the labels are shuffled. The
+network is stored in the vault as an edge store, which the motif counts stream
+from. See the [Atera breast cancer tutorial](atera_human_breast_cancer.html)
+for larger motifs.
+
+```{r spatnet, eval = FALSE}
+g_cosmx <- createSpatialNetwork(g_cosmx, name = "knn_network",
+                                method = "kNN", k = 20, verbose = FALSE)
+
+proximity <- cellProximityMotifs(
+  g_cosmx,
+  cluster_column       = "cell_type_broad",
+  spatial_network_name = "knn_network",
+  size                 = 2,
+  n_perm               = 1000,
+  seed_number          = SEED)
+
+head(proximity[order(-z), .(motif_id, observed, expected, fold, p_adj)], 10)
+```
+
+```
+motif_id                                                observed  expected    fold       p_adj    
+size2_edge_myofibroblast_SMC-myofibroblast_SMC          323267    69478.673   4.652751   0.0021229
+size2_edge_tumor-tumor                                  648140    248547.989  2.607706   0.0021229
+size2_edge_epithelial_colonocyte-epithelial_colonocyte  118683    13887.111   8.546270   0.0021229
+size2_edge_epithelial_secretory-epithelial_secretory    133630    17626.531   7.581185   0.0021229
+size2_edge_immune_granulocyte-immune_granulocyte        49947     4079.152    12.244457  0.0021229
+size2_edge_immune_plasma-immune_plasma                  93991     14710.876   6.389218   0.0021229
+size2_edge_immune_nk_t-immune_nk_t                      70463     12003.680   5.870116   0.0021229
+size2_edge_fibroblast_CAF-fibroblast_CAF                268611    113774.551  2.360906   0.0021229
+size2_edge_immune_mixed-immune_mixed                    50533     10513.348   4.806556   0.0021229
+size2_edge_epithelial_colonocyte-epithelial_secretory   75417     31291.187   2.410167   0.0021229
+```
+
+```{r save-proximity, results="hide", warning=FALSE, message=FALSE, eval = FALSE}
+g_cosmx <- saveGiotto(g_cosmx, name = "proximity", overwrite = TRUE, verbose = FALSE)
+```
+
+```{r cp-motifs, fig.cap="Enriched and depleted cell type pairs against the shuffled null.", fig.width=9, fig.height=6, eval = FALSE}
+plotMotifEnrichment(g_cosmx, proximity)
+```
+
+```{r cp-motifs-fig, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/24_cp-motifs.png")
+```
+
+Pairs of the same cell type fill the top of this ranking: cells mostly sit
+next to their own kind. Leaving those out shows which different cell types
+meet more often than by chance, ranked by adjusted p-value and then by `z`.
+
+```{r motif-pairs, eval = FALSE}
+mixed_pairs <- proximity[vapply(color_tuple, function(x) x[1] != x[2], logical(1))][order(p_adj, -z)]
+head(mixed_pairs[, .(motif_id, observed, expected, fold, z, p_adj)], 10)
+```
+
+```
+motif_id                                               observed  expected    fold      z          p_adj    
+size2_edge_epithelial_colonocyte-epithelial_secretory  75417     31291.187   2.410167  267.22503  0.0021229
+size2_edge_epithelial_secretory-immune_plasma          68961     32209.981   2.140982  218.56318  0.0021229
+size2_edge_myofibroblast_SMC-neural_nerve              63534     31165.648   2.038591  208.20141  0.0021229
+size2_edge_endothelial-pericyte                        19330     5526.496    3.497695  188.04140  0.0021229
+size2_edge_fibroblast_CAF-immune_myeloid               157018    110210.094  1.424715  154.81295  0.0021229
+size2_edge_immune_granulocyte-immune_mixed             29454     13102.237   2.248013  151.12093  0.0021229
+size2_edge_immune_mixed-immune_plasma                  46997     24880.223   1.888930  150.67329  0.0021229
+size2_edge_epithelial_colonocyte-immune_plasma         47072     28580.310   1.647008  112.86113  0.0021229
+size2_edge_immune_myeloid-myofibroblast_SMC            112421    86135.960   1.305158  96.23601   0.0021229
+size2_edge_ambient_immunoglobulin-QC_lowdetection      18269     11138.445   1.640175  71.28972   0.0021229
+```
+
+The first pair, colonocytes next to secretory epithelial cells, sits mostly in
+the band of epithelium along the top of the section.
+
+```{r motif-spatial, fig.cap="Where the first pair of the table above occurs: the cells of each contact, over all other cells (grey).", fig.width=9, fig.height=7, eval = FALSE}
+top_pair <- mixed_pairs$motif_id[1]
+# every contact as a point (by default at most 20,000, drawn as a density surface)
+spatMotifPlot(g_cosmx, motif_id = top_pair,
+              cluster_column       = "cell_type_broad",
+              spatial_network_name = "knn_network",
+              size                 = 2,
+              max_per_class        = 1e6,
+              density_threshold    = 1e6,
+              point_size           = 0.3,
+              save_param = list(save_name = "motif_spatial_top_pair"))
+```
+
+```{r motif-spatial-fig, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/25_motif-spatial.png")
+```
+
 **Each snapshot saved in this tutorial can be reloaded by name:** `ingest`,
-`pca`, `processed`, `annotated`, `svg`, `coexpression` and `programs`. A
+`pca`, `processed`, `annotated`, `svg`, `coexpression`, `programs` and
+`proximity`. A
 snapshot records only the R-side object; the matrix, polygons and networks stay
 as parquet in the vault, so a reload re-attaches them rather than rebuilding.
 
 ```{r reload, eval = FALSE}
 # uncomment below to reload the last snapshot
-# g_cosmx <- loadGiotto(VAULT, name = "programs", verbose = FALSE)
+# g_cosmx <- loadGiotto(VAULT, name = "proximity", verbose = FALSE)
 ```
 
 # Further reading
@@ -1129,18 +1224,18 @@ and peak memory of each section were measured in two setups:
   GiottoDisk was told only the memory a 16 GB laptop has free, and the run
   would have been stopped past 16 GB. About 13 minutes in total.
 
-Reading the data takes 1.4 and 1.5 minutes: the expression file is one
+Reading the data takes 1.3 and 1.4 minutes: the expression file is one
 compressed stream, read from start to end by a single process. Clustering
-takes 2.6 minutes in both. Most of the extra time in the 16 GB setup is in the
-spatially variable genes, 2.9 minutes instead of 1.3, and in the cell type
-annotation, 1.1 minutes instead of 29 s. Peak memory is 14 GB with 4 workers,
-while the data are read, and 12 GB with 2. Both runs gave
+takes 2.4 minutes in both. Most of the extra time in the 16 GB setup is in the
+spatially variable genes, 2.7 minutes instead of 1.2, and in the cell type
+annotation, 1.0 minute instead of 26 s. Peak memory is 14 GB with 4 workers
+and 11 GB with 2, both while the data are read. Both runs gave
 identical results. A 16 GB computer usually has about 12 GB free once the
 system and other programs are running, so expect the later sections to be
 slower there while the system swaps or compresses memory.
 
 ```{r run-cost-fig, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/24_run-cost.png")
+knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/26_run-cost.png")
 ```
 
 Memory is the physical memory of the R session and its parallel workers
@@ -1153,17 +1248,18 @@ the highest value during that section.
 | Section | Time, 64 GB | Peak memory, 64 GB | Time, 16 GB | Peak memory, 16 GB |
 |---|---:|---:|---:|---:|
 | Packages and setup | 6 s | 2 GB | 6 s | 1 GB |
-| Read the data | 1.4 min | 14 GB | 1.5 min | 11 GB |
-| Quality control and filtering | 19 s | 4 GB | 20 s | 4 GB |
-| Normalization and feature selection | 14 s | 3 GB | 16 s | 3 GB |
-| Dimension reduction | 24 s | 8 GB | 24 s | 8 GB |
-| Clustering | 2.6 min | 10 GB | 2.6 min | 9 GB |
-| Cell type annotation | 29 s | 8 GB | 1.1 min | 9 GB |
-| Cell types in the tissue | 1.3 min | 7 GB | 1.3 min | 10 GB |
-| Spatially variable genes | 1.3 min | 11 GB | 2.9 min | 8 GB |
-| Spatial co-expression | 59 s | 11 GB | 1.3 min | 10 GB |
-| Tissue programs | 1.7 min | 13 GB | 1.4 min | 12 GB |
-| **Total** | **10.9 min** | **14 GB** | **13.1 min** | **12 GB** |
+| Read the data | 1.3 min | 14 GB | 1.4 min | 11 GB |
+| Quality control and filtering | 19 s | 3 GB | 19 s | 3 GB |
+| Normalization and feature selection | 14 s | 3 GB | 14 s | 3 GB |
+| Dimension reduction | 23 s | 7 GB | 23 s | 6 GB |
+| Clustering | 2.4 min | 9 GB | 2.4 min | 9 GB |
+| Cell type annotation | 26 s | 6 GB | 1.0 min | 6 GB |
+| Cell types in the tissue | 1.2 min | 7 GB | 1.2 min | 7 GB |
+| Spatially variable genes | 1.2 min | 11 GB | 2.7 min | 8 GB |
+| Spatial co-expression | 55 s | 10 GB | 1.2 min | 10 GB |
+| Tissue programs | 1.6 min | 13 GB | 1.4 min | 9 GB |
+| Spatial neighborhood composition | 33 s | 12 GB | 34 s | 10 GB |
+| **Total** | **10.8 min** | **14 GB** | **13.0 min** | **11 GB** |
 
 </details>
 
@@ -1221,50 +1317,51 @@ loaded via a namespace (and not attached):
  [41] beachmat_2.28.0             labeling_0.4.3             
  [43] progressr_1.1.0             httr_1.4.9                 
  [45] polyclip_1.10-7             abind_1.4-8                
- [47] compiler_4.6.1              doParallel_1.0.17          
- [49] bit64_4.8.6                 withr_3.0.3                
- [51] S7_1.0.0                    backports_1.5.1            
- [53] BiocParallel_1.46.0         viridis_0.6.5              
- [55] ggforce_0.5.0               R.utils_2.13.0             
- [57] MASS_7.3-65                 DelayedArray_0.38.2        
- [59] rjson_0.2.23                cosmxscan_0.1.0            
- [61] bluster_1.22.0              gtools_3.9.5               
- [63] GiottoVisuals_0.2.16        tools_4.6.1                
- [65] otel_0.3.0                  future.apply_1.21.0        
- [67] R.oo_1.27.1                 glue_1.8.1                 
- [69] dbscan_1.3.0                grid_4.6.1                 
- [71] checkmate_2.3.4             cluster_2.1.8.2            
- [73] generics_0.1.4              gtable_0.3.6               
- [75] R.methodsS3_1.8.2           tidyr_1.3.2                
- [77] BiocSingular_1.28.1         tidygraph_1.3.1            
- [79] ScaledMatrix_1.20.0         metapod_1.20.0             
- [81] XVector_0.52.0              BiocGenerics_0.58.1        
- [83] tilework_1.0.0.9000         foreach_1.5.2              
- [85] ggrepel_0.9.8               pillar_1.11.1              
- [87] nanoarrow_0.9.0             RcppHNSW_0.7.0             
- [89] limma_3.68.5                circlize_0.4.18            
- [91] dplyr_1.2.1                 tweenr_2.0.3               
- [93] lattice_0.22-9              bit_4.6.0                  
- [95] tidyselect_1.2.1            ComplexHeatmap_2.28.0      
- [97] SingleCellExperiment_1.34.0 locfit_1.5-9.12            
- [99] scuttle_1.22.0              knitr_1.52                 
-[101] gridExtra_2.3.1             IRanges_2.46.0             
-[103] Seqinfo_1.2.0               edgeR_4.10.7               
-[105] SummarizedExperiment_1.42.0 scattermore_1.2            
-[107] stats4_4.6.1                xfun_0.62                  
-[109] graphlayouts_1.2.5          Biobase_2.72.0             
-[111] statmod_1.5.2               matrixStats_1.5.0          
-[113] yaml_2.3.12                 GiottoKernels_0.3.0        
-[115] evaluate_1.0.5              codetools_0.2-20           
-[117] ggraph_2.2.2                tibble_3.3.1               
-[119] colorRamp2_0.1.1            cli_3.6.6                  
-[121] uwot_0.2.5                  geometry_0.5.2             
-[123] jquerylib_0.1.4             Rcpp_1.1.2                 
-[125] globals_0.20.0              png_0.1-9                  
-[127] parallel_4.6.1              ggplot2_4.0.4              
-[129] assertthat_0.2.1            scran_1.40.0               
-[131] listenv_1.1.0               viridisLite_0.4.3          
-[133] scales_1.4.0                crayon_1.5.3               
-[135] purrr_1.2.2                 GetoptLong_1.1.1           
-[137] rlang_1.3.0                 cowplot_1.2.0
+ [47] compiler_4.6.1              smotif_0.2.0               
+ [49] doParallel_1.0.17           bit64_4.8.6                
+ [51] withr_3.0.3                 smotifrs_0.2.0             
+ [53] S7_1.0.0                    backports_1.5.1            
+ [55] BiocParallel_1.46.0         viridis_0.6.5              
+ [57] ggforce_0.5.0               R.utils_2.13.0             
+ [59] MASS_7.3-65                 DelayedArray_0.38.2        
+ [61] rjson_0.2.23                cosmxscan_0.1.0            
+ [63] bluster_1.22.0              gtools_3.9.5               
+ [65] GiottoVisuals_0.2.16        tools_4.6.1                
+ [67] otel_0.3.0                  future.apply_1.21.0        
+ [69] R.oo_1.27.1                 glue_1.8.1                 
+ [71] dbscan_1.3.0                grid_4.6.1                 
+ [73] checkmate_2.3.4             cluster_2.1.8.2            
+ [75] generics_0.1.4              gtable_0.3.6               
+ [77] R.methodsS3_1.8.2           tidyr_1.3.2                
+ [79] BiocSingular_1.28.1         tidygraph_1.3.1            
+ [81] ScaledMatrix_1.20.0         metapod_1.20.0             
+ [83] XVector_0.52.0              BiocGenerics_0.58.1        
+ [85] tilework_1.0.0.9000         foreach_1.5.2              
+ [87] ggrepel_0.9.8               pillar_1.11.1              
+ [89] nanoarrow_0.9.0             RcppHNSW_0.7.0             
+ [91] limma_3.68.5                circlize_0.4.18            
+ [93] dplyr_1.2.1                 tweenr_2.0.3               
+ [95] lattice_0.22-9              bit_4.6.0                  
+ [97] tidyselect_1.2.1            ComplexHeatmap_2.28.0      
+ [99] SingleCellExperiment_1.34.0 locfit_1.5-9.12            
+[101] scuttle_1.22.0              knitr_1.52                 
+[103] gridExtra_2.3.1             IRanges_2.46.0             
+[105] Seqinfo_1.2.0               edgeR_4.10.7               
+[107] SummarizedExperiment_1.42.0 scattermore_1.2            
+[109] stats4_4.6.1                xfun_0.62                  
+[111] graphlayouts_1.2.5          Biobase_2.72.0             
+[113] statmod_1.5.2               matrixStats_1.5.0          
+[115] yaml_2.3.12                 GiottoKernels_0.3.0        
+[117] evaluate_1.0.5              codetools_0.2-20           
+[119] ggraph_2.2.2                tibble_3.3.1               
+[121] colorRamp2_0.1.1            cli_3.6.6                  
+[123] uwot_0.2.5                  geometry_0.5.2             
+[125] jquerylib_0.1.4             Rcpp_1.1.2                 
+[127] globals_0.20.0              png_0.1-9                  
+[129] parallel_4.6.1              ggplot2_4.0.4              
+[131] assertthat_0.2.1            scran_1.40.0               
+[133] listenv_1.1.0               viridisLite_0.4.3          
+[135] scales_1.4.0                crayon_1.5.3               
+[137] purrr_1.2.2                 GetoptLong_1.1.1           
+[139] rlang_1.3.0                 cowplot_1.2.0
 ```
