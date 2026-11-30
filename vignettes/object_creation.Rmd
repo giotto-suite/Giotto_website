@@ -156,7 +156,7 @@ tile <- sprintf(
 )
 
 knitr::asis_output(paste0(
-    '<div class="gallery-small"">',
+    '<div class="gallery-small">',
     '<a href="obj_create_sc.html" class="tile">',
         tile[[1L]],
     '</a>',
@@ -174,16 +174,94 @@ knitr::asis_output(paste0(
 
 
 
-# Convenience functions for specific platforms
+# Convenience functions
 
-There are also several convenience functions we provide for loading in data from popular platforms. These functions take care of reading the expected output folder structures, auto-detecting where needed data items are, formatting items for ingestion, then object creation. These technologies also have expanded tutorials under the examples tab.
+Giotto Suite provides functions that create a `giotto` object directly from
+the output folder of a platform, from another analysis ecosystem, or from an
+example dataset. They find the files in the expected folder structure, read
+them in the right format and create the object in one call.
 
+## Spatial platforms
+
+Each platform has a `createGiotto*Object()` function that returns a `giotto`
+object, and an `import*()` function that returns a reader. The reader loads
+single parts (transcripts, polygons, expression, images, metadata) and creates
+the object with its `create_gobject()` function, so you can change how each
+part is read.
+
+| Platform | Create the object | Reader | Tutorials |
+|:---------|:------------------|:-------|:----------|
+| 10x Visium | `createGiottoVisiumObject()` | `importVisium()` | [mouse brain](visium_mouse_brain.html), [CytAssist lung cancer](visium_cytassist_lungcancer.html) |
+| 10x Visium HD | `createGiottoVisiumHDObjectBin()`, `createGiottoVisiumHDObjectCell()`, `createGiottoVisiumHDObject()` | `importVisiumHD()` | [8 µm bins](visiumhd_crc_bins_giottodisk.html), [segmented cells](visiumhd_crc_cells_giottodisk.html), [own polygons](visiumhd_crc_own_polygons_giottodisk.html) |
+| 10x Xenium | `createGiottoXeniumObject()` | `importXenium()` | [human breast cancer](xenium_human_breast_cancer_giottodisk.html) |
+| 10x Atera | `createGiottoAteraObject()` | `importAtera()` | [human kidney](atera_human_kidney.html), [human breast cancer](atera_human_breast_cancer.html) |
+| NanoString CosMx | `createGiottoCosMxObject()` | `importCosMx()` | [pancreas](cosmx_pancreas.html), [colon WTX](cosmx_colon_wtx_giottodisk.html), [reader walkthrough](import_utilities.html) |
+| Vizgen MERSCOPE | `createGiottoMerscopeObject()` | `importMerscope()` | [human colon cancer](merscope_human_colon_cancer_giottodisk.html) |
+| STOmics Stereo-seq | `createGiottoStereoSeqObjectBin()`, `createGiottoStereoSeqObjectCell()`, `createGiottoStereoSeqObject()` | `importStereoSeq()` | [importer](stereoseq_importer.html), [testis bins](stereoseq_testis_bins_giottodisk.html), [testis cells](stereoseq_testis_cells_giottodisk.html) |
+
+```{r, eval = FALSE}
+library(Giotto)
+
+g <- createGiottoXeniumObject("path/to/xenium_outs")
+
+# or part by part through the reader
+xen <- importXenium("path/to/xenium_outs")
+tx <- xen$load_transcripts()
+g <- xen$create_gobject()
 ```
-createGiottoVisiumObject()
-createGiottoVisiumHDObject()
-createGiottoXeniumObject()
-createGiottoCosMxObject()
+
+## Large datasets on disk
+
+With [GiottoDisk](https://github.com/giotto-suite/GiottoDisk) installed, the
+same functions create an object whose data stay on disk: pass a project
+created with `sourceCreate()` as `backend`. The object works with the same
+downstream functions, and memory use stays bounded however large the dataset
+is. All platforms above support it, and `importH5adDisk()` reads an `.h5ad`
+file onto disk.
+
+```{r, eval = FALSE}
+library(Giotto)
+library(GiottoDisk)
+
+src <- sourceCreate("path/to/project_dir")
+g <- createGiottoXeniumObject("path/to/xenium_outs", backend = src)
 ```
+
+## Other analysis ecosystems
+
+[GiottoConnect](https://github.com/giotto-suite/GiottoConnect) converts objects
+from and to other ecosystems.
+
+| Ecosystem | To Giotto | From Giotto | Tutorial |
+|:----------|:----------|:------------|:---------|
+| AnnData (scanpy, squidpy) | `anndataToGiotto()` | `giottoToAnnData()` | [AnnData](interoperability_anndata.html) |
+| Seurat | `seuratToGiotto()` | `giottoToSeurat()` | [Seurat](interoperability_seurat.html) |
+| SpatialExperiment | `spatialExperimentToGiotto()` | `giottoToSpatialExperiment()` | [SpatialExperiment](interoperability_spatialexperiment.html) |
+| SpatialData | `spatialdataToGiotto()` | | [SpatialData](interoperability_spatialdata.html) |
+| ArchR | `archrToGiotto()` | | |
+
+## Example datasets
+
+[GiottoData](https://github.com/giotto-suite/GiottoData) contains small
+example objects for many platforms, ready for analysis. `loadGiottoMini()`
+loads one, for example `loadGiottoMini("visium")` or
+`loadGiottoMini("vizgen")`; see `?loadGiottoMini` for the full list.
+
+## Reading single data types
+
+For a custom object, these functions read single data types in the format
+`createGiottoObject()` and `createGiottoObjectSubcellular()` expect:
+
+- **Expression:** `readExprMatrix()`, `get10Xmatrix()`, `get10Xmatrix_h5()`
+- **Points:** `createGiottoPoints()`
+- **Polygons:** `createGiottoPolygonsFromMask()`,
+  `createGiottoPolygonsFromGeoJSON()`, `createGiottoPolygonsFromDfr()`,
+  and for Vizgen `readPolygonVizgenParquet()` and `readPolygonFilesVizgenHDF5()`
+- **Images:** `createGiottoLargeImage()`, `createGiottoLargeImageList()`,
+  `read10xAffineImage()` (10x images with an alignment matrix)
+
+See [generic piecewise object assembly](obj_create_mod.html) for how they fit
+together.
 
 
 # Customizing the Giotto Object
@@ -193,8 +271,8 @@ By providing values to other `createGiottoObject()` or `createGiottoObjectSubcel
 - **Cell** or **feature (gene) metadata**: see
     [addCellMetadata](https://giotto-suite.github.io/GiottoClass/reference/addCellMetadata.html) and
     [addFeatMetadata](https://giotto-suite.github.io/GiottoClass/reference/addFeatMetadata.html)
-- **Spatial networks** or **grids**: see [Visualizations](./visualizations.html)
-- **Dimension reduction**: see [Clustering](./dimension_reduction.html)
+- **Spatial networks**: see [Spatial networks](./networks.html)
+- **Dimension reduction**: see [Dimension reduction](./dimension_reduction.html)
 - **Images**: see [createGiottoLargeImage](https://giotto-suite.github.io/GiottoClass/reference/createGiottoLargeImage.html)
 - **giottoInstructions**: see [Create and change Giotto instructions](instructions.html) 
 
