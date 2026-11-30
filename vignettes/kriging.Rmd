@@ -21,20 +21,13 @@ Kriging is a spatial interpolation technique that estimates unknown values at sp
 # Setup and load Giotto
 
 ```{r, eval=FALSE}
-# Ensure Giotto Suite is installed
-if(!"Giotto" %in% installed.packages()) {
-  pak::pkg_install("giotto-suite/Giotto")
-}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
+
 
 library(Giotto)
-
-# Ensure the Python environment for Giotto has been installed
-genv_exists <- checkGiottoEnvironment()
-
-if(!genv_exists){
-  # The following command need only be run once to install the Giotto environment
-  installGiottoEnvironment()
-}
 ```
 
 # Download the dataset
@@ -82,8 +75,7 @@ We need to identify genes to be used for interpolation. This works best with gen
 ```{r, eval=FALSE}
 ranktest <- binSpect(g, 
     bin_method = "rank",
-    calc_hub = TRUE, 
-    hub_min_int = 5,
+
     spatial_network_name = "spatial_network"
 )
 

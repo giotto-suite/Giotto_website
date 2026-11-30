@@ -17,7 +17,7 @@ For troubleshooting help, see this [page](troubleshooting.html)
 # Installation
 
 - [How do I install an R package for the first time?](installation.html)
-- [Can I install Python components manually?](configuration.html)
+- [How does Giotto use Python?](python.html)
 
 # Usage
 
@@ -75,17 +75,14 @@ Checkout the following for more spatial-omics data:
 Use `getSpatialDataset()` from GiottoData:
 
 ```{r, eval=FALSE}
-# Ensure Giotto Suite is installed
-if(!"Giotto" %in% installed.packages()) {
-  pak::pkg_install("giotto-suite/Giotto")
-}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
+
 
 library(Giotto)
 
-# Ensure Giotto Data is installed
-if(!"GiottoData" %in% installed.packages()) {
-  pak::pkg_install("giotto-suite/GiottoData")
-}
 
 library(GiottoData)
 

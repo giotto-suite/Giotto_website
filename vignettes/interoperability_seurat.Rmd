@@ -27,6 +27,14 @@ result can be used on each side. For analysis in either package, see their own
 tutorials.
 
 ```{r, eval=FALSE}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
+install.packages("Seurat")
+```
+
+```{r, eval=FALSE}
 library(Giotto)
 library(GiottoConnect)
 library(Seurat)
@@ -44,7 +52,7 @@ brainG <- seuratToGiotto(brain)
 brainG
 ```
 
-```{r, eval=FALSE}
+```
 An object of class giotto 
 >Active spat_unit:  cell 
 >Active feat_type:  rna 
@@ -72,7 +80,7 @@ estimated, such as the micron-per-pixel scale:
 mappingProvenance(brainG)$losses
 ```
 
-```{r, eval=FALSE}
+```
   part_id                      kind field
 1    locs recovered_from_parameters units
                                                                 note   source
@@ -105,7 +113,7 @@ brain2 <- giottoToSeurat(brainG)
 brain2
 ```
 
-```{r, eval=FALSE}
+```
 An object of class Seurat 
 31053 features across 2696 samples within 1 assay 
 Active assay: rna (31053 features, 0 variable features)
@@ -135,7 +143,7 @@ part:
 readbackCheck(brainG, brain2)
 ```
 
-```{r, eval=FALSE}
+```
 <giottoReadback> PASS: 28 MATCH, 0 DECLARED, 0 UNDECLARED
 ```
 

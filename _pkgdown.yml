@@ -73,12 +73,18 @@ navbar:
       menu:
       - text: Giotto Installation
         href: articles/installation.html
+      - text: Python in Giotto Suite
+        href: articles/python.html
       - text: Giotto Ecosystem
         href: articles/ecosystem.html
       - text: Giotto Class Structure
         href: articles/structure.html
       - text: General Giotto Workflow
         href: articles/general_workflow.html
+      - text: "  Workflow: grid and spot-based"
+        href: articles/general_workflow_grid.html
+      - text: "  Workflow: in situ imaging-based"
+        href: articles/general_workflow_insitu.html
       - text: Giotto Core Functions
         href: articles/core_functions.html
       - text: FAQs
@@ -114,8 +120,6 @@ navbar:
         href: articles/instructions.html
       - text: Technology-specific importers
         href: articles/import_utilities.html
-      - text: Giotto configuration
-        href: articles/configuration.html
       - text: -------
       - text: Pre-processing
       - text: Feature aggregation
@@ -160,6 +164,8 @@ navbar:
       - text: Cell-cell interactions
       - text: Interaction-changed features
         href: articles/interaction_changed_features.html
+      - text: Ligand-receptor co-location
+        href: articles/ligand_receptor.html
       - text: -------
       - text: Visualization
       - text: Visualizations
@@ -329,9 +335,12 @@ articles:
   - datasets
   - tutorials
   - installation
+  - python
   - ecosystem
   - structure
   - general_workflow
+  - general_workflow_grid
+  - general_workflow_insitu
   - core_functions
   - faqs
   - github_issues
@@ -350,7 +359,6 @@ articles:
   - create_simulated_object
   - instructions
   - import_utilities
-  - configuration
 
 - title: Pre-processing
   desc: <span id="pre-processing"></span>Aggregation, filtering, normalization and scaling.
@@ -385,10 +393,11 @@ articles:
   - spatial_domains
 
 - title: Cell-cell interactions
-  desc: <span id="cell-cell-interactions"></span>How cell types change each other's expression.
+  desc: <span id="cell-cell-interactions"></span>Ligand-receptor co-location and how cell types change each other's expression.
   navbar: ~
   contents:
   - interaction_changed_features
+  - ligand_receptor
 
 - title: Visualization
   desc: <span id="visualization"></span>Plotting spatial and expression data.
@@ -418,8 +427,6 @@ articles:
   navbar: ~
   contents:
   - interactive_selection
-  - interactive_giotto_vitessceR
-  - interactive_selection_cosmx
   - giottolens
 
 - title: Saving and loading
@@ -434,7 +441,6 @@ articles:
   navbar: ~
   contents:
   - interoperability_anndata
-  - bento
   - ontrac
   - integrate_misty_analysis
   - interoperability_spatialexperiment
@@ -578,7 +584,6 @@ reference:
   - readPolygonFilesVizgen
   - readPolygonFilesVizgenHDF5
   - readPolygonVizgenParquet
-  - getGEFtxCoords
 - title: Images
   desc: Functions to work with images for a Giotto object.
 - contents:
@@ -632,8 +637,6 @@ reference:
   - createGiottoVisiumHDObjectCell
   - createGiottoXeniumObject
   - GiottoClass::createGiottoObjectSubcellular
-  - createGiottoObjectfromArchR
-  - createArchRProj
   - importAtera
   - importCosMx
   - importMerscope
@@ -714,10 +717,6 @@ reference:
   - GiottoClass::showGiottoSpatNetworks
   - GiottoClass::showGrids
   - GiottoClass::showNetworks
-  - showPattern
-  - showPattern2D
-  - showPattern3D
-  - showPatternGenes
 - title: Data Processing
   desc: Data Processing Functions
 - contents:
@@ -802,7 +801,6 @@ reference:
   - clusterCells
   - doLeidenCluster
   - doLeidenClusterIgraph
-  - doLeidenClusterPython
   - doLouvainCluster
   - doKmeans
   - doHclust
@@ -822,9 +820,7 @@ reference:
   - GiottoConnect::runBanksy
   - sweepClusterK
   - LeidenIgraphClusParam-class
-  - LeidenPythonClusParam-class
-  - LouvainCommunityClusParam-class
-  - LouvainMultinetClusParam-class
+  - LouvainIgraphClusParam-class
   - NNClusParam-class
   - clusterData
   - clusterParam
@@ -837,8 +833,7 @@ reference:
   - findGiniMarkers_one_vs_all
   - findScranMarkers
   - findScranMarkers_one_vs_all
-  - findMastMarkers
-  - findMastMarkers_one_vs_all
+  - GiottoConnect::runMAST
   - markers_gini
   - markers_scran
   - findClusterTreeMarkers
@@ -858,9 +853,6 @@ reference:
   - enrich_hyper
   - createSpatialGenomicsObject
   - doFeatureSetEnrichment
-  - selectPatternGenes
-  - silhouetteRank
-  - silhouetteRankTest
 - title: Spatial Deconvolution
   desc: Algorithms to perform spatial deconvolution based on gene signatures or single-cell RNAseq information. DWLS runs through the [spatialDWLS](https://drieslab.github.io/spatialDWLS/) package.
 - contents:
@@ -893,25 +885,25 @@ reference:
   - spatialAutoCorGlobalLocal
   - spatAutoCorParam
   - spatAutoCorParam-class
+  - runLocalAutoCor
+  - localAutoCorClusters
+  - local_moran_values
+  - local_getis_ord_values
+  - local_autocor_values
+  - localAutoCorParam
+  - localAutoCorParam-class
   - spdepAutoCorr
   - binSpectSingleMatrix
   - binSpectSingle
   - binSpectMultiMatrix
   - binSpectMulti
   - binSpect
-  - trendSceek
-  - spark
-- title: Simulate Spatial Expression Patterns
-  desc: Function to simulate a user-defined pattern using the full complexity of the different gene distributions.
-- contents:
-  - simulateOneGenePatternGiottoObject
-  - runPatternSimulation
+  - GiottoConnect::runSparkX
 - title: Spatial Co-Expression Modules
   desc: Method to detect spatially co-expressed feature modules.
 - contents:
   - spatialCoexpression
   - heatmapCoexpression
-  - detectSpatialPatterns
 - title: Hidden Markov Random Field (HMRF)
   desc: Functions to identify spatial domains with HMRF.
 - contents:
@@ -1050,6 +1042,9 @@ reference:
   - combCCcom
   - exprCellCellcom
   - spatCellCellcom
+  - ccc_param
+  - ccc_lrmap
+  - plotLRmap
   - plotCCcomDotplot
   - plotRankSpatvsExpr
   - plotRecovery
@@ -1090,7 +1085,7 @@ reference:
 - title: Doublet Detection
   desc: Function to detect doublets in raw expression data.
 - contents:
-  - doScrubletDetect
+  - GiottoConnect::runScrublet
 - title: Interactive Visualizations
   desc:
 - contents:
@@ -1114,30 +1109,12 @@ reference:
   - GiottoConnect::giottoToSpatialExperiment
   - GiottoConnect::anndataToGiotto
   - GiottoConnect::giottoToAnnData
-  - giottoToAnndataZarr
   - GiottoClass::giottoMasterToSuite
   - convertEnsemblToGeneSymbol
 - title: Kriging
   desc:
 - contents:
   - interpolateFeature
-- title: ONTraC integration
-  desc: Functions to interact with ONTraC.
-- contents:
-  - installGiottoONTraCEnvironment
-  - runONTraCV1
-  - getONTraCv1Input
-  - loadOntraCResults
-  - load_cell_NT_score
-  - load_cell_niche_cluster_prob
-  - load_niche_cluster_nt_score
-  - cal_cell_niche_cluster_bin
-  - load_nc_connectivity
-  - plotCTCompositionInNicheCluster
-  - plotCellTypeNTScore
-  - plotSpatNicheClusterBin
-  - plotSpatNicheClusterProb
-  - plotNicheClusterConnectivity
 - title: Auxiliary
   desc: Auxiliary functions.
 - contents:
@@ -1147,4 +1124,8 @@ reference:
 - contents:
   - writeChatGPTqueryDEG
 
-
+redirects:
+  - ["articles/configuration.html", "articles/python.html"]
+  - ["articles/interactive_giotto_vitessceR.html", "articles/index.html"]
+  - ["articles/interactive_selection_cosmx.html", "articles/index.html"]
+  - ["articles/bento.html", "articles/index.html"]

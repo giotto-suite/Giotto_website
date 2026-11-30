@@ -65,18 +65,7 @@ activate that python env.
 ```{r, eval=FALSE}
 library(Giotto)
 
-# Ensure Giotto can access a python env
-genv_exists <- checkGiottoEnvironment()
-if(!genv_exists){
-  # The following command need only be run once to 
-  # install a default Giotto environment
-  installGiottoEnvironment()
-}
-
 # set specific python path to use or python environment name
-# leaving NULL will use default (see ?set_giotto_python_path())
-python_path <- NULL
-set_giotto_python_path(python_path = python_path)
 ```
 
 Check for presence of _tifffile_ and _imagecodecs_ in selected python env then
@@ -291,8 +280,7 @@ instrs = createGiottoInstructions(
     save_dir = results_folder,
     save_plot = TRUE,
     show_plot = FALSE,
-    return_plot = FALSE,
-    python_path = python_path
+    return_plot = FALSE
 )
 
 # These feat_type and split_keyword settings are specific to
@@ -1041,8 +1029,9 @@ knitr::include_graphics("images/janesick_sc/2_mito.png")
 
 ```{r, eval=FALSE}
 # doublets removal
-sc <- doScrubletDetect(sc, return_gobject = TRUE, seed = 0)
-ggplot(spatValues(sc, feats = "doublet_scores"), aes(x = "cells", y = doublet_scores)) + geom_violin()
+sc <- GiottoConnect::runScrublet(sc,
+    param = GiottoConnect::scrubletParam(seed = 0))
+ggplot(spatValues(sc, feats = "scrublet_score"), aes(x = "cells", y = scrublet_score)) + geom_violin()
 ```
 
 ```{r, echo=FALSE, out.width="40%"}
@@ -1050,7 +1039,7 @@ knitr::include_graphics("images/janesick_sc/3_doublet.png")
 ```
 
 ```{r, eval=FALSE}
-sc <- subset(sc, subset = doublet == FALSE) # remove 130 cells
+sc <- subset(sc, subset = scrublet_doublet == FALSE) # remove 130 cells
 ```
 
 **Process Data**

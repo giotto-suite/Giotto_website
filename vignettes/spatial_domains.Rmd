@@ -21,11 +21,11 @@ knitr::opts_chunk$set(eval = FALSE, fig.align = "center")
 Spatial domains are regions of tissue with a shared expression profile.
 `findSpatialDomains()` finds them with two native methods:
 
-- `"neighborhood"`: the BANKSY embedding (Singhal et al. 2024), each spot's
+- `"hmrf"` (the default): the hidden Markov random field (Zhu et al. 2018),
+  a Gaussian mixture with a prior that neighbouring spots share a domain;
+- `"banksy"`: the BANKSY embedding (Singhal et al. 2024), each spot's
   expression together with its neighbours' mean and gradient, clustered with
-  Leiden;
-- `"hmrf"`: the hidden Markov random field (Zhu et al. 2018), a Gaussian
-  mixture with a prior that neighbouring spots share a domain.
+  Leiden.
 
 This tutorial runs them on the human dorsolateral prefrontal cortex (DLPFC)
 slice 151673 (Visium, Maynard et al. 2021) and compares them with its manual
@@ -42,6 +42,13 @@ four steps, to show what each spatial ingredient adds:
 The counts come from the spatialLIBD bucket; the spot positions, image and
 layer annotation from the [HumanPilot](https://github.com/LieberInstitute/HumanPilot)
 repository.
+
+```{r install}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
+```
 
 ```{r}
 library(Giotto)
@@ -182,7 +189,7 @@ g <- calculateHVF(g, expression_values = "medlib", method = "var",
     n_top_feats = 2000, HVFname = "hvf_medlib")
 g <- createSpatialNetwork(g, method = "kNN", k = 18, name = "kNN18")
 
-g <- findSpatialDomains(g, method = "neighborhood",
+g <- findSpatialDomains(g, method = "banksy",
     expression_values = "medlib", feats_to_use = "hvf_medlib",
     lambda = 0.2, npcs = 20, k_neighbors = 50,
     spatial_network_name = "kNN18", resolution = 0.5, name = "banksy")

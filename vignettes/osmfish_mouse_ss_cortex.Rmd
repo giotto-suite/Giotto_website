@@ -30,23 +30,11 @@ vignette: >
 # Set up Giotto environment
 
 ```{r, eval=FALSE}
-# Ensure Giotto Suite and GiottoData, a small, helper module for tutorials, are installed.
-pkgs <- c("Giotto", "GiottoData")
-need_install <- pkgs[sapply(pkgs, function(pkg) !requireNamespace(pkg, quietly = TRUE))]
-
-if (length(need_install) > 0L) {
-  if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
-  pak::pak(sprintf("giotto-suite/%s", need_install))
-}
-
-# Ensure the Python environment for Giotto has been installed.
-genv_exists <- Giotto::checkGiottoEnvironment()
-if(!genv_exists){
-  # The following command need only be run once to install the Giotto environment.
-  Giotto::installGiottoEnvironment()
-}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 ```
-
 
 ```{r, eval=FALSE}
 library(Giotto)
@@ -58,13 +46,12 @@ results_folder <- "/path/to/results/"
 # Optional: Specify a path to a Python executable within a conda or miniconda 
 # environment. If set to NULL (default), the Python executable within the previously
 # installed Giotto environment will be used.
-python_path <- NULL # alternatively, "/local/python/path/python" if desired.
 ```
 
 
 # Dataset download
 
-The osmFISH data to run this tutorial can be found [here](https://github.com/giotto-suite/spatial-datasets/tree/master/data/2018_osmFISH_SScortex). Alternatively you can use the **getSpatialDataset** to automatically download this dataset like we do in this example; to download the data used to create the Giotto Object below, please ensure that
+The osmFISH data to run this tutorial can be found [here](https://github.com/drieslab/spatial-datasets/tree/master/data/2018_osmFISH_SScortex). Alternatively you can use the **getSpatialDataset** to automatically download this dataset like we do in this example; to download the data used to create the Giotto Object below, please ensure that
 [wget](https://www.gnu.org/software/wget/?) is installed locally.
 
 
@@ -84,8 +71,7 @@ getSpatialDataset(dataset = "osmfish_SS_cortex",
 instructions <- createGiottoInstructions(save_plot = TRUE, 
                                          show_plot = FALSE,
                                          return_plot = FALSE,
-                                         save_dir = results_folder,
-                                         python_path = python_path)
+                                         save_dir = results_folder)
 
 expr_path <- file.path(results_folder, "osmFISH_prep_expression.txt")
 loc_path <- file.path(results_folder, "osmFISH_prep_cell_coordinates.txt")
@@ -137,11 +123,6 @@ norm_genes_cells <- Giotto::createExprObj(norm_genes_cells,
 osm_test <- setGiotto(osm_test, 
                       x = norm_genes_cells)
 
-## add a python path
-x <- createGiottoInstructions()
-osm_test <- changeGiottoInstructions(osm_test,
-                                     params = "python_path",
-                                     new_values = x$python_path)
 
 ## add gene & cell statistics
 osm_test <- addStatistics(gobject = osm_test)
@@ -538,13 +519,12 @@ spatPlot2D(gobject = osm_test,
 ```{r, eval=FALSE}
 # km binarization
 km_spatialfeats <- binSpect(osm_test, 
-                            calc_hub = TRUE, 
-                            hub_min_int = 5,
+
                             bin_method = "kmeans")
 
 spatDimFeatPlot2D(osm_test, 
                   expression_values = "scaled",
-                  feats = km_spatialgenes$feats[1:3], 
+                  feats = km_spatialfeats$feats[1:3], 
                   plot_alignment = "horizontal",
                   spat_point_shape = "no_border",
                   dim_point_shape = "no_border",
@@ -558,45 +538,24 @@ spatDimFeatPlot2D(osm_test,
 
 # Cell-cell preferential proximity
 
+`cellProximityMotifs()` counts how often two cell types are neighbors in the
+spatial network, against the counts expected when the labels are shuffled.
+Pairs of neighbors (`size = 2`) give the proximity enrichment; see the
+[Atera breast cancer tutorial](atera_human_breast_cancer.html) for larger
+motifs.
+
 ```{r, eval=FALSE}
 ## calculate frequently seen proximities
-cell_proximities <- cellProximityEnrichment(gobject = osm_test,
-                                            cluster_column = "ClusterName",
-                                            number_of_simulations = 1000)
-## barplot
-cellProximityBarplot(gobject = osm_test, 
-                     CPscore = cell_proximities, 
-                     min_orig_ints = 25, 
-                     min_sim_ints = 25,
-                     save_param = list(save_name = "12_a_barplot_cell_cell_enrichment"))
+cell_proximities <- cellProximityMotifs(gobject = osm_test,
+                                        cluster_column = "ClusterName",
+                                        size = 2L,
+                                        n_perm = 1000L)
+head(cell_proximities[order(-z), .(motif_id, observed, expected, fold, p_adj)], 10)
+
+plotMotifEnrichment(gobject = osm_test,
+                    motif_result = cell_proximities,
+                    save_param = list(save_name = "12_a_motif_enrichment"))
 ```
-
-![](images/osmfish_mouse_ss_cortex/12_a_barplot_cell_cell_enrichment.png)
-
-```{r, eval=FALSE}
-## heatmap
-cellProximityHeatmap(gobject = osm_test, 
-                     CPscore = cell_proximities, 
-                     order_cell_types = TRUE, 
-                     scale = TRUE,
-                     color_breaks = c(-1.5, 0, 1.5), 
-                     color_names = c("blue", "white", "red"),
-                     save_param = list(save_name = "12_b_heatmap_cell_cell_enrichment", 
-                      unit = "in"))
-```
-
-![](images/osmfish_mouse_ss_cortex/12_b_heatmap_cell_cell_enrichment.png)
-
-```{r, eval=FALSE}
-## network
-cellProximityNetwork(gobject = osm_test, 
-                     CPscore = cell_proximities, 
-                     remove_self_edges = FALSE, 
-                     only_show_enrichment_edges = TRUE,
-                     save_param = list(save_name = "12_c_network_cell_cell_enrichment"))
-```
-
-![](images/osmfish_mouse_ss_cortex/12_c_network_cell_cell_enrichment.png)
 
 ```{r, eval=FALSE}
 ## visualization

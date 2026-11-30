@@ -31,8 +31,12 @@ knitr::opts_chunk$set(eval = FALSE)
 This tutorial reads the 10x Atera whole-transcriptome preview dataset of human
 invasive breast carcinoma into an on-disk GiottoDisk project. It then filters,
 clusters and names the cells, and looks at the tissue's spatial organization:
-spatially variable genes, co-expression modules, signature enrichment and the
-cell types that sit next to each other.
+spatially variable genes, co-expression modules, signature enrichment, the
+cell types that sit next to each other and the ligand-receptor signals between
+them. The whole tutorial took about 20 minutes with 8 parallel workers, in a
+setup where GiottoDisk was told that 32 GB of memory is free.
+[Run time and memory](#run-time-and-memory) shows the time and memory of each
+step.
 
 The ingestion loads the individual transcripts and aggregates them into cells.
 Both steps can be skipped in favor of the qv >= 20 expression matrix that 10x
@@ -41,51 +45,22 @@ provides.
 *Note that currently transcript loading is needed for GiottoLens compatibility,
 but this is expected to change in the future.*
 
-# Install extra packages
+# Installation
 
 ## Giotto extensions
 
-This tutorial uses GiottoDisk for on-disk processing. These are preview dev
-builds off the dev and gsource Giotto package branches. If GiottoDisk has not
-been installed yet, use the following:
+Install Giotto Suite once, as on the [Installation](installation.html) page.
+This includes GiottoDisk and the optional packages this tutorial uses.
 
 ```{r install-giottodisk}
-# GiottoDisk install; also installs arrow (with zstd support) and tilework
-remotes::install_github("giotto-suite/GiottoUtils", ref = "dev")
-GiottoUtils::suite_install("GiottoDisk", install_arrow = TRUE)
-# Optional for matrix maths speedup:
-install.packages("GiottoKernels",
-    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org")
-)
-```
-
-## _SedonaDB_ and _DuckDB_ installation
-
-GiottoDisk runs spatial joins, such as the aggregation of transcripts into
-cells below, in SedonaDB when it is installed, and in DuckDB otherwise. Both
-are optional; without them it falls back to tiled terra operations, which are
-much slower at this scale.
-
-```{r install-spatial-engines}
-install.packages("sedonadb",
-    repos = c("https://apache.r-universe.dev", "https://cloud.r-project.org")
-)
-install.packages("duckdb")
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 ```
 
 Loading SedonaDB can print messages about PROJ or GDAL data directories it did
 not find. They do not affect the steps in this tutorial.
-
-## _smotif_ installation
-
-The cell-cell interaction section at the end uses smotif and its Rust backend
-smotifrs to count cell type motifs:
-
-```{r install-smotif}
-install.packages(c("smotif", "smotifrs"),
-    repos = c("https://drieslab.r-universe.dev", "https://cloud.r-project.org")
-)
-```
 
 # Dataset explanation
 
@@ -132,6 +107,10 @@ below takes another 26 GB.
 This workflow uses the on-disk backend from GiottoDisk.
 
 ```{r libs}
+# let arrow return memory to the system after each step (about 8 GB less with
+# 8 workers); set it before arrow loads and before the workers start
+Sys.setenv(ARROW_DEFAULT_MEMORY_POOL = "system")
+
 library(arrow) # this must be libraried before terra or GiottoClass
 library(Giotto)
 library(GiottoDisk)
@@ -144,8 +123,7 @@ future::plan(future.mirai::mirai_multisession, workers = 8)
 ```
 
 The timings quoted below come from a run with 8 workers on an Apple silicon
-Mac. Reading the transcripts was the most memory-intensive step of ingestion,
-at about 24 GB.
+Mac; [Run time and memory](#run-time-and-memory) lists them per step.
 
 # Read the data
 
@@ -997,10 +975,125 @@ spatMotifPlot(g,
 knitr::include_graphics("images/atera_human_breast_cancer/16_motif_spatial.png")
 ```
 
+## Ligand-receptor pairs
+
+Motifs show which cell types are neighbors. `spatCellCellcom()` asks which
+ligand-receptor pairs between them are supported by where the cells are: do
+the sender cells that express the ligand sit closer to the receiver cells that
+express the receptor than the two cell types do anyway? The default method,
+lrmap, tests this for touching cells (`contact`), a 25 µm neighborhood
+(`paracrine`) and a 150 µm niche (`niche`), after removing the transcripts that
+leak between touching cells.
+
+The ligand-receptor pairs come from CellPhoneDB v5. If you use them, please
+cite CellPhoneDB ([Troulé et al. 2025](https://doi.org/10.1038/s41596-024-01137-1)).
+
+<details>
+<summary>Build the CellPhoneDB ligand-receptor table</summary>
+
+```{r cellphonedb}
+cpdb <- "https://raw.githubusercontent.com/ventolab/cellphonedb-data/v5.0.0/data/"
+inter <- data.table::fread(paste0(cpdb, "interaction_input.csv"))
+complex <- data.table::fread(paste0(cpdb, "complex_input.csv"))
+genes <- data.table::fread(paste0(cpdb, "gene_input.csv"))
+
+# protein (UniProt) and complex names to gene symbols
+u2g <- genes[!duplicated(uniprot), setNames(gene_name, uniprot)]
+cx_genes <- complex[, paste(na.omit(u2g[unlist(.SD)]), collapse = "_"),
+    by = complex_name, .SDcols = paste0("uniprot_", 1:5)]
+part2g <- c(u2g, setNames(cx_genes$V1, cx_genes$complex_name))
+
+lr_table <- inter[directionality == "Ligand-Receptor", .(
+    ligand = data.table::fifelse(partner_a %in% names(u2g),
+        u2g[partner_a], partner_a),
+    receptor = data.table::fifelse(partner_b %in% names(u2g),
+        u2g[partner_b], partner_b),
+    ligand_subunits = part2g[partner_a],
+    receptor_subunits = part2g[partner_b]
+)]
+lr_table <- lr_table[nzchar(ligand_subunits) & nzchar(receptor_subunits)]
+```
+
+</details>
+
+It tests every sender cell type, receiver cell type and pair, in about 7
+minutes for the whole section:
+
+```{r lrmap}
+lr_res <- spatCellCellcom(g,
+    cluster_column = "cell_type",
+    lr_table = lr_table,
+    param = cccParam("lrmap", threads = 4)
+)
+# a call: adjusted p below 0.05 and at least 1.25 times the shifted senders
+lr_calls <- lr_res[p.adj_type < 0.05 & fold_type >= 1.25]
+lr_calls[, .N, by = scale]
+```
+
+```
+       scale     N
+      <char> <int>
+1:   contact   155
+2: paracrine   261
+3:     niche   217
+```
+
+```{r lrmap-top}
+lr_calls[order(p.adj_type),
+    .(LR_comb, lig_cell_type, rec_cell_type, scale,
+        fold = round(fold_type, 1), q = signif(p.adj_type, 2))][1:10]
+```
+
+```
+                        LR_comb       lig_cell_type       rec_cell_type     scale  fold       q
+                         <char>              <char>              <char>    <char> <num>   <num>
+ 1:                  RSPO1-LGR6 luminal progenitors myoepithelial cells paracrine   9.5 1.6e-16
+ 2:            BMP7-BMR1B_AVR2A         fibroblasts myoepithelial cells paracrine   3.2 4.5e-16
+ 3:   TNC-integrin_a8b1_complex myoepithelial cells                CAFs   contact   2.6 4.1e-14
+ 4:  MMP2-integrin_aVb3_complex   endothelial cells myoepithelial cells   contact   3.5 4.1e-14
+ 5:           BMP7-BMPR1B_BMPR2         fibroblasts myoepithelial cells paracrine   2.8 4.7e-14
+ 6: THBS1-integrin_a3b1_complex myoepithelial cells                CAFs   contact   2.3 6.3e-14
+ 7:                    EGF-EGFR luminal progenitors myoepithelial cells paracrine   4.6 2.9e-13
+ 8:                  CCL22-CCR4         macrophages             T cells paracrine   4.7 1.2e-12
+ 9:                    GAS6-AXL myoepithelial cells         macrophages   contact   3.0 4.6e-12
+10:   TNC-integrin_aVb6_complex                CAFs myoepithelial cells   contact   4.3 7.2e-12
+```
+
+```{r lrmap-overview}
+plotLRmapOverview(g, lr_res)
+```
+
+```{r lrmap-overview-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/atera_human_breast_cancer/17_lrmap_overview.png")
+```
+
+Most of the signals involve the ducts. Myoepithelial cells exchange ligands
+with the luminal progenitors inside the ducts (RSPO1-LGR6, EGF-EGFR) and with
+the stroma around them: BMP7 from fibroblasts, tenascin C and TGFB3 to
+integrins with CAFs.
+
+```{r lrmap-pair}
+plotLRmapPair(g, lr_res,
+    sender = "macrophages", receiver = "T cells",
+    ligand = "CCL22", receptor = "CCR4",
+    scale = "paracrine"
+)
+```
+
+```{r lrmap-pair-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/atera_human_breast_cancer/18_lrmap_pair.png")
+```
+
+Among the immune signals, macrophages expressing CCL22 sit next to T cells
+expressing its receptor CCR4 more than the two cell types do on average. The
+[Ligand-receptor co-location](ligand_receptor.html) tutorial explains the test
+and the result columns and compares the calls with expression alone.
+
 ## Interaction-changed features
 
-Motifs show which cell types sit together. `findInteractionChangedFeats()`
-asks whether that changes their expression: for each pair of cell types, which
+Motifs and ligand-receptor pairs show which cell types sit together and
+signal. `findInteractionChangedFeats()` asks whether that changes their
+expression: for each pair of cell types, which
 genes in one type change with its exposure to the other. The `edgeicg` method
 removes the transcripts that leak between touching cells before testing,
 tests touching cells, short-range neighbours and the wider niche, and labels
@@ -1047,6 +1140,51 @@ Suggested further topics:
 * GiottoLens for [interactive visualization and annotation](giottolens.html)
 * [Interaction-changed features](interaction_changed_features.html): how the
   cell types change each other's expression, continuing from this object
+
+# Run time and memory
+
+How long each section of this tutorial took and the most memory it used, on the
+computer that built this page, an Apple M4 Max with 16 cores and 128 GB of
+memory. The run used the 8 workers of [Setup](#setup), with GiottoDisk told that
+only 32 GB is free, so it reads the data in the windows it would use on a
+32 GB machine. About 20 minutes in total.
+
+Reading the data takes 3.4 minutes. Cell-cell interactions take most of the
+rest, 11.5 minutes: lrmap tests every ligand-receptor pair at three scales in
+7.6 minutes, and the interaction-changed features take 3.6 minutes. Every
+other section takes under a minute.
+
+```{r runcost-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/atera_human_breast_cancer/19_runcost.png")
+```
+
+Memory is the resident memory of the R session and its 8 workers together,
+sampled once a second; each bar is the highest value during that section. It
+rises to about 37 GB while the data are read and stays between 30 and 42 GB
+afterwards. The 32 GB setting is a simulation: it limits how much GiottoDisk
+reads at once, but nothing caps the memory of the processes themselves. Fewer
+workers in [Setup](#setup) lower it.
+
+<details>
+<summary>Time and memory per section</summary>
+
+| Section | Time | Memory |
+|:--------|-----:|-------:|
+| Read the data | 3.4 min | 37 GB |
+| Save the first snapshot | 1 s | 30 GB |
+| Aggregate transcripts | 46 s | 39 GB |
+| QC and filtering | 6 s | 34 GB |
+| Normalize, select features | 10 s | 34 GB |
+| Dimension reduction | 45 s | 36 GB |
+| Clustering | 27 s | 36 GB |
+| Cell types | 16 s | 36 GB |
+| Spatially variable genes | 35 s | 39 GB |
+| Co-expression modules | 47 s | 39 GB |
+| Spatial enrichment | 40 s | 42 GB |
+| Cell-cell interactions | 11.5 min | 41 GB |
+| **Total** | **19.5 min** | **42 GB** |
+
+</details>
 
 # Session info
 

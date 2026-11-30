@@ -15,15 +15,12 @@ vignette: >
 ---
 
 ```{r, eval=FALSE}
-# Ensure Giotto Suite is installed.
-if(!"Giotto" %in% installed.packages()) {
-  pak::pkg_install("giotto-suite/Giotto")
-}
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 
-# Ensure GiottoData is installed.
-if(!"GiottoData" %in% installed.packages()) {
-  pak::pkg_install("giotto-suite/GiottoData")
-}
+
 
 library(Giotto)
 ```
@@ -298,7 +295,7 @@ fDataDT(out) # display feature metadata
 
 Depending on the type of data you have, there are many other quality metrics
 that can be used to filter. For single cell RNA-seq data, for example, you
-could find the doublet score (e.g. via `doScrubletDetect()`) and perform a
+could find the doublet score (e.g. via `GiottoConnect::runScrublet()`) and perform a
 filter based on the score value. You could calculate a mitochondrial gene
 percentage calculation and remove cells with percentages that are deemed too high.
 

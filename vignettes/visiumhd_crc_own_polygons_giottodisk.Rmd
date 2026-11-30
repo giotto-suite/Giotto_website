@@ -32,27 +32,27 @@ knitr::opts_chunk$set(eval = FALSE)
 This tutorial starts from the finest Visium HD grid, the 2 µm bins, and sums
 them into polygons of your own: a segmentation you made, regions you drew, or
 any other set of shapes. It then filters, normalizes, clusters and plots the
-result in an on-disk GiottoDisk project.
+result in an on-disk GiottoDisk project, names the clusters with marker gene
+signatures, re-aggregates the same bins into a hexagon grid, and estimates the
+cell type mix of each hexagon from the cells. The whole tutorial took about
+5 minutes with 8 parallel workers; [Run time and memory](#run-time-and-memory)
+shows the time and memory of each step.
 
 Here Space Ranger's own cell segmentation stands in for "your polygons", so
 the result can be checked against Space Ranger's cell matrix. Two related
 tutorials start from the [segmented cells](visiumhd_crc_cells_giottodisk.html)
 and from the [8 µm bins](visiumhd_crc_bins_giottodisk.html).
 
-# Install extra packages
+# Installation
 
-This tutorial uses GiottoDisk for on-disk processing. These are preview dev
-builds off the dev and gsource Giotto package branches. If GiottoDisk has not
-been installed yet, use the following:
+Install Giotto Suite once, as on the [Installation](installation.html) page.
+This includes GiottoDisk and the optional packages this tutorial uses.
 
 ```{r install, eval = FALSE}
-# GiottoDisk install; also installs arrow (with zstd support) and tilework
-remotes::install_github("giotto-suite/GiottoUtils", ref = "dev")
-GiottoUtils::suite_install("GiottoDisk", install_arrow = TRUE)
-# Optional for matrix maths speedup:
-install.packages("GiottoKernels",
-    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org")
-)
+# Install Giotto Suite once (see the Installation page)
+install.packages("GiottoUtils",
+    repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 ```
 
 # Dataset explanation
@@ -93,7 +93,7 @@ polygons    <- file.path(data_dir, "segmented_outputs", "cell_segmentations.geoj
 
 # parallel workers for writing the 2 um bins; each holds about as much
 # memory as this R session, so use fewer on a laptop
-future::plan(future::multisession, workers = 2)
+future::plan(future::multisession, workers = 8)
 # GiottoDisk sizes its working memory to a fraction of the free RAM (0.25 by
 # default). Lower it on a busy machine; raise it on a dedicated one.
 options(giottodisk.chunk_ram_frac = 0.25)
@@ -234,7 +234,7 @@ matrix for the `cell` unit.
 
 ```{r aggregate, eval = FALSE}
 g <- calculateOverlap(g, spat_info = "cell", feat_info = "rna")
-g <- overlapToMatrix(g, poly_info = "cell", feat_info = "rna", name = "raw")
+g <- overlapToMatrix(g, spat_info = "cell", feat_info = "rna", name = "raw")
 g
 ```
 
@@ -351,7 +351,7 @@ screePlot(g, spat_unit = "cell", ncp = 50)
 ```
 
 ```{r normalize-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/03_normalize.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/04_normalize.png")
 ```
 
 The kNN network is built first. `runUMAP()` then reuses it instead of
@@ -379,12 +379,12 @@ g <- doLeidenCluster(g,
     spat_unit = "cell",
     nn_network_to_use = "kNN",
     network_name = "kNN.pca",
-    resolution = 0.3,
+    resolution = 0.6,
     n_iterations = 20,
     objective_function = "modularity",
     verbose = FALSE
 )
-clusters <- sort(unique(pDataDT(g, spat_unit = "cell")$leiden_clus))
+clusters <- GiottoUtils::mixedsort(unique(pDataDT(g, spat_unit = "cell")$leiden_clus))
 cat(length(clusters), "clusters\n")
 # one color per cluster, shared by the plots below
 clus_colors <- stats::setNames(getDistinctColors(length(clusters)), clusters)
@@ -393,7 +393,7 @@ g <- saveGiotto(g, name = "clustered")
 ```
 
 ```
-13 clusters
+21 clusters
   backend : `gDirSource`
   path    : path/to/visiumhd_crc_polygons_project
 ```
@@ -410,7 +410,7 @@ plotUMAP(g,
 ```
 
 ```{r umap-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/04_umap.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/05_umap.png")
 ```
 
 ```{r spatial, eval = FALSE}
@@ -426,7 +426,7 @@ spatPlot2D(g,
 ```
 
 ```{r spatial-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/05_spatial.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/06_spatial.png")
 ```
 
 ```{r roi, eval = FALSE}
@@ -446,11 +446,114 @@ spatInSituPlotPoints(g,
 ```
 
 ```{r roi-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/06_roi.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/07_roi.png")
 ```
 
 The object is saved to the project directory and can be reloaded with
 `loadGiotto(project_dir, name = "clustered")`.
+
+The clustering uses the same settings as the
+[segmented cells](visiumhd_crc_cells_giottodisk.html) tutorial. Because the
+polygons here are Space Ranger's cells, it gives nearly the same clusters: an
+adjusted Rand index of 0.92 between the two, with 96% of the cells in the
+matching cluster. The rest differ because the neighbor search and Leiden
+start from random points.
+
+# Name the clusters with signatures
+
+PAGE scores each cell for a short list of marker genes per cell type. The same
+signatures are used in the [segmented cells](visiumhd_crc_cells_giottodisk.html)
+and [8 µm bins](visiumhd_crc_bins_giottodisk.html) tutorials. Each cluster is
+named after the signature with the highest mean score in its cells, a quick
+first annotation that the deconvolution below uses. The scores are put on one
+scale first: signatures of rare cell types, such as mast cells, otherwise
+reach higher scores than the others.
+
+```{r page, eval = FALSE}
+signatures <- list(
+    tumor_epithelium = c("CEACAM5", "CEACAM6", "EPCAM", "KRT20", "CDH17", "LGALS4"),
+    goblet           = c("MUC2", "CLCA1", "SPINK4", "FCGBP", "ZG16", "TFF3"),
+    enterocyte       = c("CA1", "CA2", "SLC26A3", "GUCA2A", "AQP8", "CA4"),
+    fibroblast       = c("COL1A1", "COL1A2", "COL3A1", "DCN", "LUM", "SFRP2"),
+    smooth_muscle    = c("DES", "ACTG2", "MYH11", "CNN1", "SYNPO2"),
+    endothelial      = c("PECAM1", "VWF", "CDH5", "PLVAP", "RAMP2"),
+    plasma_B         = c("JCHAIN", "IGHA1", "MZB1", "IGKC", "CD79A"),
+    T_cell           = c("CD3E", "CD3D", "CD2", "TRAC", "CD247"),
+    myeloid          = c("CD68", "CD163", "C1QA", "C1QB", "LYZ", "AIF1"),
+    mast             = c("TPSAB1", "CPA3", "MS4A2", "KIT", "HDC"),
+    neutrophil       = c("S100A8", "S100A9", "CXCL8", "FCGR3B", "CSF3R", "G0S2")
+)
+sign_matrix <- makeSignMatrixPAGE(names(signatures), signatures)
+
+g <- runPAGEEnrich(g,
+    spat_unit = "cell",
+    sign_matrix = sign_matrix,
+    expression_values = "normalized",
+    min_overlap_genes = 3,
+    verbose = FALSE
+)
+```
+
+```{r cluster-types, eval = FALSE}
+page_scores <- getSpatialEnrichment(g, spat_unit = "cell", name = "PAGE",
+    output = "data.table")
+scored <- setdiff(names(page_scores), "cell_ID")
+page <- merge(page_scores,
+    pDataDT(g, spat_unit = "cell")[, .(cell_ID, leiden_clus)], by = "cell_ID")
+# one scale for all signatures: z-score each one across the cells
+page[, (scored) := lapply(.SD, function(x) as.numeric(scale(x))), .SDcols = scored]
+page_mean <- page[, lapply(.SD, mean), by = "leiden_clus", .SDcols = scored]
+page_mean[, cell_type := scored[max.col(as.matrix(.SD), "first")],
+    .SDcols = scored]
+cluster_types <- page_mean[order(leiden_clus), .(leiden_clus, cell_type)]
+cluster_types
+
+cell_types <- merge(page[, .(cell_ID, leiden_clus)], cluster_types,
+    by = "leiden_clus")
+g <- addCellMetadata(g,
+    spat_unit = "cell",
+    new_metadata = cell_types[, .(cell_ID, cell_type)],
+    by_column = TRUE,
+    column_cell_ID = "cell_ID"
+)
+# one color per cell type, shared by the plots below
+type_colors <- c(
+    tumor_epithelium = "#d62728", goblet = "#ff7f0e", enterocyte = "#ffbb78",
+    fibroblast = "#2ca02c", smooth_muscle = "#98df8a", endothelial = "#17becf",
+    plasma_B = "#1f77b4", T_cell = "#aec7e8", myeloid = "#9467bd",
+    mast = "#e377c2", neutrophil = "#bcbd22"
+)
+```
+
+```
+    leiden_clus        cell_type
+          <num>           <char>
+ 1:           1 tumor_epithelium
+ 2:           2 tumor_epithelium
+ 3:           3       neutrophil
+ 4:           4 tumor_epithelium
+ 5:           5 tumor_epithelium
+ 6:           6      endothelial
+ 7:           7          myeloid
+ 8:           8 tumor_epithelium
+ 9:           9 tumor_epithelium
+10:          10 tumor_epithelium
+11:          11         plasma_B
+12:          12       fibroblast
+13:          13             mast
+14:          14 tumor_epithelium
+15:          15       neutrophil
+16:          16 tumor_epithelium
+17:          17 tumor_epithelium
+18:          18           goblet
+19:          19       enterocyte
+20:          20           goblet
+21:          21    smooth_muscle
+```
+
+Most clusters are tumor epithelium, as in the segmented cells tutorial. Each
+of the others matches one signature; the two neutrophil clusters correspond to
+the neutrophil clusters of the cluster tree there.
 
 # Re-aggregate into a grid
 
@@ -526,9 +629,141 @@ for (unit in c("cell", "hex20", "hex50")) {
 ```
 
 ```{r grid-roi-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
-knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/07_grid-roi.png")
 knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/08_grid-roi.png")
 knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/09_grid-roi.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/10_grid-roi.png")
+```
+
+# Deconvolve the grid
+
+A 50 µm hexagon holds several cells. spatialDWLS estimates the share of each
+cell type in each hexagon from a reference: the mean expression of each cell
+type. Here the reference comes from the cells in the same object, named above,
+so no separate single-cell dataset is needed. **If you use it, please cite the
+original paper:** Dong and Yuan, *Genome Biology* 22, 145 (2021).
+
+The reference uses the signature genes. They are few, so their expression is
+read into memory; `expm1()` undoes the log of the normalized values. Cell types
+with less than 1% of the cells are left out: here that is the small enterocyte
+cluster, whose profile on these genes is too close to tumor epithelium for
+DWLS to tell them apart.
+
+```{r dwls-reference, eval = FALSE}
+cell_meta <- pDataDT(g, spat_unit = "cell")
+type_share <- prop.table(table(cell_meta$cell_type))
+ref_types <- names(type_share)[type_share >= 0.01]
+
+sign_genes <- intersect(unlist(signatures[ref_types]),
+    fDataDT(g, spat_unit = "cell")$feat_ID)
+cell_expr <- getExpression(g, spat_unit = "cell", values = "normalized",
+    output = "exprObj")[]
+ref <- as(cell_expr[sign_genes, ], "dgCMatrix")
+ref@x <- expm1(ref@x)
+
+ref_cell_types <- cell_meta$cell_type[match(colnames(ref), cell_meta$cell_ID)]
+in_ref <- ref_cell_types %in% ref_types
+dwls_matrix <- makeSignMatrixDWLSfromMatrix(ref[, in_ref],
+    sign_gene = sign_genes,
+    cell_type_vector = ref_cell_types[in_ref]
+)
+```
+
+spatialDWLS first clusters the hexagons and uses the clusters to choose the
+likely cell types per hexagon, so the hexagons get their own quick clustering:
+
+```{r hex-cluster, eval = FALSE}
+g <- calculateHVF(g, spat_unit = "hex50", method = "cov_loess",
+    n_top_feats = 2000, show_plot = FALSE, verbose = FALSE)
+g <- runPCA(g, spat_unit = "hex50", feats_to_use = "hvf", ncp = 30,
+    verbose = FALSE)
+g <- createNearestNetwork(g, spat_unit = "hex50", type = "kNN",
+    dimensions_to_use = 1:15, k = 15, verbose = FALSE)
+g <- doLeidenCluster(g, spat_unit = "hex50", nn_network_to_use = "kNN",
+    network_name = "kNN.pca", resolution = 0.4, verbose = FALSE)
+```
+
+```{r dwls, eval = FALSE}
+g <- runDWLSDeconv(g,
+    spat_unit = "hex50",
+    sign_matrix = dwls_matrix,
+    expression_values = "normalized",
+    logbase = exp(1), # normalizeGiotto() above used the natural log
+    cluster_column = "leiden_clus"
+)
+dwls <- getSpatialEnrichment(g, spat_unit = "hex50", name = "DWLS",
+    output = "data.table")
+types <- setdiff(names(dwls), "cell_ID")
+dwls[, top_type := types[max.col(as.matrix(.SD), "first")], .SDcols = types]
+g <- addCellMetadata(g,
+    spat_unit = "hex50",
+    new_metadata = dwls[, .(cell_ID, dwls_top = top_type)],
+    by_column = TRUE,
+    column_cell_ID = "cell_ID"
+)
+# hexagons with too few counts get no estimate
+cat(sum(is.na(dwls[[types[1]]])), "of", nrow(dwls), "hexagons without an estimate\n")
+round(colMeans(dwls[, ..types], na.rm = TRUE), 3)
+```
+
+```
+408 of 21060 hexagons without an estimate
+tumor_epithelium       neutrophil      endothelial          myeloid         plasma_B       fibroblast             mast           goblet 
+           0.456            0.020            0.049            0.075            0.088            0.176            0.004            0.061 
+   smooth_muscle 
+           0.070
+```
+
+408 hexagons have too few counts for an estimate. Over the others, tumor
+epithelium makes up 46% of the average hexagon, close to its 44% share of the
+cells. The shares are per hexagon, not per cell, so areas with few cells weigh
+more than their cell count: fibroblasts make up 18% of the average hexagon,
+but 7% of the cells.
+
+Each hexagon colored by its largest cell type, next to the cells' types, in
+the zoom region:
+
+```{r dwls-roi, fig.width = 6, fig.height = 5.5, eval = FALSE}
+for (unit in c("cell", "hex50")) {
+    print(spatInSituPlotPoints(g,
+        show_image = FALSE,
+        feats = NULL,
+        show_polygon = TRUE,
+        polygon_feat_type = unit,
+        polygon_fill = if (unit == "cell") "cell_type" else "dwls_top",
+        polygon_fill_as_factor = TRUE,
+        polygon_fill_code = type_colors,
+        polygon_line_size = 0.1,
+        polygon_alpha = 1,
+        background_color = "black",
+        xlim = c(roi_x - half, roi_x + half),
+        ylim = c(roi_y - half, roi_y + half),
+        show_plot = FALSE,
+        return_plot = TRUE
+    ) + ggplot2::ggtitle(unit))
+}
+```
+
+```{r dwls-roi-fig, eval = TRUE, echo = FALSE, out.width = "50%", fig.show = "hold"}
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/11_dwls-roi.png")
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/12_dwls-roi.png")
+```
+
+The share of tumor epithelium in each hexagon, over the whole section:
+
+```{r dwls-tumor, eval = FALSE}
+spatCellPlot2D(g,
+    spat_unit = "hex50",
+    spat_enr_names = "DWLS",
+    cell_annotation_values = "tumor_epithelium",
+    gradient_style = "sequential",
+    point_size = 0.6,
+    point_border_stroke = 0,
+    background_color = "black"
+)
+```
+
+```{r dwls-tumor-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/13_dwls-tumor.png")
 ```
 
 ```{r save-grid, eval = FALSE}
@@ -540,6 +775,16 @@ g <- saveGiotto(g, name = "grid")
   path    : path/to/visiumhd_crc_polygons_project
 ```
 
+# Compare with the other Visium HD tutorials
+
+The polygons here are Space Ranger's cells, so the
+[segmented cells](visiumhd_crc_cells_giottodisk.html) tutorial analyzes the same
+cells, names them with a cluster tree instead of the signatures, and goes on to
+spatial domains and cell-cell interactions. The
+[8 µm bins](visiumhd_crc_bins_giottodisk.html) tutorial scores the same
+signatures on Space Ranger's 8 µm grid. All three zoom into the same region, so
+their figures can be compared side by side.
+
 # Further reading
 
 * [Visium HD colorectal cancer: segmented cells](visiumhd_crc_cells_giottodisk.html),
@@ -548,6 +793,39 @@ g <- saveGiotto(g, name = "grid")
 * The in-memory [Visium HD colorectal cancer tutorial](VisiumHD_Human_Colorectal_Cancer.html),
   which also finds spatially variable genes and co-expression modules on a
   hexagon grid
+
+# Run time and memory
+
+How long each section of this tutorial took and the most memory it used, on
+an Apple M4 Max with 16 cores and 128 GB of memory, with 8 workers and
+GiottoDisk told that 64 GB is free, so it reads the data in the windows it
+would use on a 64 GB computer. About 5 minutes in total.
+
+```{r runcost-fig, eval = TRUE, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("images/visiumhd_crc_own_polygons_giottodisk/14_runcost.png")
+```
+
+Memory is what macOS counts for the R session and its workers together (the
+Memory column of Activity Monitor), sampled once a second; each bar is the
+highest value during that section. The 64 GB is the memory GiottoDisk sizes
+its reads to; nothing caps the memory of the processes themselves. Fewer
+workers in [Setup](#setup) lower it.
+
+<details>
+<summary>Time and memory per section</summary>
+
+| Section | Time | Memory |
+|:--------|-----:|-----:|
+| Read the 2 µm bins | 33 s | 18 GB |
+| Add your polygons | 11 s | 6.8 GB |
+| Aggregate | 24 s | 12 GB |
+| QC and filtering | 19 s | 12 GB |
+| Normalize, reduce, cluster | 1.4 min | 12 GB |
+| Name the clusters | 22 s | 13 GB |
+| Hexagon grid | 34 s | 13 GB |
+| Deconvolve the grid | 58 s | 7.6 GB |
+
+</details>
 
 # Session info
 
@@ -558,14 +836,14 @@ sessionInfo()
 ```
 R version 4.5.3 (2026-03-11)
 Platform: aarch64-apple-darwin20
-Running under: macOS Tahoe 26.6.2
+Running under: macOS Tahoe 26.7.3
 
 Matrix products: default
 BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
 LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 
 locale:
-[1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
 
 time zone: America/New_York
 tzcode source: internal
@@ -574,71 +852,38 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] GiottoDisk_0.0.0.5 Giotto_4.3.3       GiottoClass_0.7.15 arrow_23.0.1.2    
+[1] GiottoDisk_0.0.0.8 Giotto_4.3.9       GiottoClass_0.8.0  arrow_26.0.1.1    
 
 loaded via a namespace (and not attached):
-  [1] DBI_1.3.0                   colorRamp2_0.1.0           
-  [3] gridExtra_2.3               rlang_1.3.0                
-  [5] magrittr_2.0.4              otel_0.2.0                 
-  [7] GiottoUtils_0.2.7           matrixStats_1.5.0          
-  [9] compiler_4.5.3              vctrs_0.7.2                
- [11] hdf5r_1.3.12                wk_0.9.5                   
- [13] pkgconfig_2.0.3             SpatialExperiment_1.20.0   
- [15] fastmap_1.2.0               dbplyr_2.5.2               
- [17] backports_1.5.0             magick_2.9.1               
- [19] XVector_0.50.0              labeling_0.4.3             
- [21] ggraph_2.2.2                rmarkdown_2.31             
- [23] purrr_1.2.1                 bit_4.6.0                  
- [25] bluster_1.20.0              xfun_0.57                  
- [27] cachem_1.1.0                beachmat_2.26.0            
- [29] jsonlite_2.0.0              blob_1.3.0                 
- [31] DelayedArray_0.36.0         BiocParallel_1.44.0        
- [33] tweenr_2.0.3                terra_1.9-11               
- [35] cluster_2.1.8.2             irlba_2.3.7                
- [37] parallel_4.5.3              R6_2.6.1                   
- [39] bslib_0.10.0                RColorBrewer_1.1-3         
- [41] parallelly_1.47.0           GenomicRanges_1.62.1       
- [43] jquerylib_0.1.4             scattermore_1.2            
- [45] Rcpp_1.1.1                  Seqinfo_1.0.0              
- [47] assertthat_0.2.1            SummarizedExperiment_1.40.0
- [49] knitr_1.51                  future.apply_1.20.2        
- [51] R.utils_2.13.0              IRanges_2.44.0             
- [53] Matrix_1.7-5                igraph_2.2.2               
- [55] tidyselect_1.2.1            dichromat_2.0-0.1          
- [57] abind_1.4-8                 yaml_2.3.12                
- [59] viridis_0.6.5               codetools_0.2-20           
- [61] listenv_0.10.1              lattice_0.22-9             
- [63] tibble_3.3.1                Biobase_2.70.0             
- [65] withr_3.0.2                 S7_0.2.1                   
- [67] evaluate_1.0.5              future_1.70.0              
- [69] polyclip_1.10-7             filelock_1.0.3             
- [71] pillar_1.11.1               MatrixGenerics_1.22.0      
- [73] checkmate_2.3.4             stats4_4.5.3               
- [75] plotly_4.12.0               generics_0.1.4             
- [77] RcppHNSW_0.6.0              S4Vectors_0.48.0           
- [79] ggplot2_4.0.2               scales_1.4.0               
- [81] globals_0.19.1              gtools_3.9.5               
- [83] glue_1.8.0                  lazyeval_0.2.2             
- [85] tools_4.5.3                 tilework_1.0.0             
- [87] GiottoVisuals_0.2.16        BiocNeighbors_2.4.0        
- [89] data.table_1.18.2.1         ScaledMatrix_1.18.0        
- [91] graphlayouts_1.2.3          tidygraph_1.3.1            
- [93] cowplot_1.2.0               grid_4.5.3                 
- [95] tidyr_1.3.2                 colorspace_2.1-2           
- [97] SingleCellExperiment_1.32.0 duckdb_1.5.1               
- [99] BiocSingular_1.26.1         ggforce_0.5.0              
-[101] rsvd_1.0.5                  cli_3.6.5                  
-[103] S4Arrays_1.10.1             viridisLite_0.4.3          
-[105] dplyr_1.2.0                 uwot_0.2.4                 
-[107] gtable_0.3.6                R.methodsS3_1.8.2          
-[109] sass_0.4.10                 digest_0.6.39              
-[111] progressr_0.18.0            BiocGenerics_0.56.0        
-[113] SparseArray_1.10.9          ggrepel_0.9.8              
-[115] rjson_0.2.23                htmlwidgets_1.6.4          
-[117] farver_2.1.2                R.oo_1.27.1                
-[119] memoise_2.0.1               htmltools_0.5.9            
-[121] lifecycle_1.0.5             httr_1.4.8                 
-[123] bit64_4.6.0-1               MASS_7.3-65
+  [1] DBI_1.3.0                   colorRamp2_0.1.0            rlang_1.3.0                 magrittr_2.0.5             
+  [5] otel_0.2.0                  GiottoUtils_0.2.12          matrixStats_1.5.0           compiler_4.5.3             
+  [9] vctrs_0.7.3                 hdf5r_1.3.12                quadprog_1.5-8              wk_0.9.5                   
+ [13] pkgconfig_2.0.3             SpatialExperiment_1.20.0    fastmap_1.2.0               dbplyr_2.5.2               
+ [17] backports_1.5.0             magick_2.9.1                XVector_0.50.0              labeling_0.4.3             
+ [21] rmarkdown_2.31              ps_1.9.1                    purrr_1.2.2                 bit_4.6.0                  
+ [25] xfun_0.57                   bluster_1.20.0              cachem_1.1.0                beachmat_2.26.0            
+ [29] jsonlite_2.0.0              blob_1.3.0                  DelayedArray_0.36.0         BiocParallel_1.44.0        
+ [33] terra_1.9-11                irlba_2.3.7                 parallel_4.5.3              cluster_2.1.8.2            
+ [37] R6_2.6.1                    bslib_0.10.0                RColorBrewer_1.1-3          parallelly_1.47.0          
+ [41] GenomicRanges_1.62.1        jquerylib_0.1.4             scattermore_1.2             Rcpp_1.1.1                 
+ [45] Seqinfo_1.0.0               assertthat_0.2.1            SummarizedExperiment_1.40.0 knitr_1.51                 
+ [49] future.apply_1.20.2         R.utils_2.13.0              IRanges_2.44.0              Matrix_1.7-5               
+ [53] igraph_2.3.4                tidyselect_1.2.1            dichromat_2.0-0.1           abind_1.4-8                
+ [57] yaml_2.3.12                 codetools_0.2-20            processx_3.8.6              listenv_0.10.1             
+ [61] lattice_0.22-9              tibble_3.3.1                withr_3.0.3                 Biobase_2.70.0             
+ [65] S7_0.2.1                    spatialDWLS_0.1.1           evaluate_1.0.5              future_1.70.0              
+ [69] pillar_1.11.1               MatrixGenerics_1.22.0       checkmate_2.3.4             stats4_4.5.3               
+ [73] GiottoKernels_0.3.0         dbscan_1.2.4                plotly_4.12.0               generics_0.1.4             
+ [77] RcppHNSW_0.6.0              nanoarrow_0.9.0             S4Vectors_0.48.0            ggplot2_4.0.2              
+ [81] scales_1.4.0                gtools_3.9.5                globals_0.19.1              glue_1.8.1                 
+ [85] lazyeval_0.2.2              tools_4.5.3                 GiottoVisuals_0.2.16        tilework_1.0.0             
+ [89] BiocNeighbors_2.4.0         data.table_1.18.6.1         ScaledMatrix_1.18.0         cowplot_1.2.0              
+ [93] grid_4.5.3                  tidyr_1.3.2                 colorspace_2.1-2            SingleCellExperiment_1.32.0
+ [97] duckdb_1.5.1                BiocSingular_1.26.1         cli_3.6.6                   rsvd_1.0.5                 
+[101] S4Arrays_1.10.1             viridisLite_0.4.3           dplyr_1.2.0                 uwot_0.2.4                 
+[105] gtable_0.3.6                R.methodsS3_1.8.2           sass_0.4.10                 digest_0.6.39              
+[109] progressr_0.18.0            BiocGenerics_0.56.0         SparseArray_1.10.9          ggrepel_0.9.8              
+[113] rjson_0.2.23                htmlwidgets_1.6.4           farver_2.1.2                R.oo_1.27.1                
+[117] htmltools_0.5.9             lifecycle_1.0.5             httr_1.4.8                  bit64_4.8.6
 ```
-NA
-```
+
