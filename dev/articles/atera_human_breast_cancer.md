@@ -7,7 +7,10 @@ human invasive breast carcinoma into an on-disk GiottoDisk project. It
 then filters, clusters and names the cells, and looks at the tissue’s
 spatial organization: spatially variable genes, co-expression modules,
 signature enrichment, the cell types that sit next to each other and the
-ligand-receptor signals between them.
+ligand-receptor signals between them. The whole tutorial took about 20
+minutes with 8 parallel workers, in a setup where GiottoDisk was told
+that 32 GB of memory is free. [Run time and
+memory](#run-time-and-memory) shows the time and memory of each step.
 
 The ingestion loads the individual transcripts and aggregates them into
 cells. Both steps can be skipped in favor of the qv \>= 20 expression
@@ -82,6 +85,10 @@ This workflow uses the on-disk backend from GiottoDisk.
 
 ``` r
 
+# let arrow return memory to the system after each step (about 8 GB less with
+# 8 workers); set it before arrow loads and before the workers start
+Sys.setenv(ARROW_DEFAULT_MEMORY_POOL = "system")
+
 library(arrow) # this must be libraried before terra or GiottoClass
 library(Giotto)
 library(GiottoDisk)
@@ -94,8 +101,8 @@ future::plan(future.mirai::mirai_multisession, workers = 8)
 ```
 
 The timings quoted below come from a run with 8 workers on an Apple
-silicon Mac. Reading the transcripts was the most memory-intensive step
-of ingestion, at about 24 GB.
+silicon Mac; [Run time and memory](#run-time-and-memory) lists them per
+step.
 
 ## 5 Read the data
 
@@ -1111,7 +1118,47 @@ Suggested further topics:
   how the cell types change each other’s expression, continuing from
   this object
 
-## 16 Session info
+## 16 Run time and memory
+
+How long each section of this tutorial took and the most memory it used,
+on the computer that built this page, an Apple M4 Max with 16 cores and
+128 GB of memory. The run used the 8 workers of [Setup](#setup), with
+GiottoDisk told that only 32 GB is free, so it reads the data in the
+windows it would use on a 32 GB machine. About 20 minutes in total.
+
+Reading the data takes 3.4 minutes. Cell-cell interactions take most of
+the rest, 11.5 minutes: lrmap tests every ligand-receptor pair at three
+scales in 7.6 minutes, and the interaction-changed features take 3.6
+minutes. Every other section takes under a minute.
+
+![](images/atera_human_breast_cancer/19_runcost.png)
+
+Memory is the resident memory of the R session and its 8 workers
+together, sampled once a second; each bar is the highest value during
+that section. It rises to about 37 GB while the data are read and stays
+between 30 and 42 GB afterwards. The 32 GB setting is a simulation: it
+limits how much GiottoDisk reads at once, but nothing caps the memory of
+the processes themselves. Fewer workers in [Setup](#setup) lower it.
+
+Time and memory per section
+
+| Section                    |         Time |    Memory |
+|:---------------------------|-------------:|----------:|
+| Read the data              |      3.4 min |     37 GB |
+| Save the first snapshot    |          1 s |     30 GB |
+| Aggregate transcripts      |         46 s |     39 GB |
+| QC and filtering           |          6 s |     34 GB |
+| Normalize, select features |         10 s |     34 GB |
+| Dimension reduction        |         45 s |     36 GB |
+| Clustering                 |         27 s |     36 GB |
+| Cell types                 |         16 s |     36 GB |
+| Spatially variable genes   |         35 s |     39 GB |
+| Co-expression modules      |         47 s |     39 GB |
+| Spatial enrichment         |         40 s |     42 GB |
+| Cell-cell interactions     |     11.5 min |     41 GB |
+| **Total**                  | **19.5 min** | **42 GB** |
+
+## 17 Session info
 
 ``` r
 
