@@ -240,13 +240,23 @@ spots, and co-expression modules of spatial genes.
 # Spatial domains
 
 Expression clusters group cells by type. Spatial domains are regions of
-tissue. By default `findSpatialDomains()` fits a hidden Markov random field
-(HMRF): it splits the cells into `k` domains by their expression, with a
-prior that neighbouring cells share a domain. Without highly variable genes,
-as here, it uses the whole gene panel.
+tissue. `findSpatialDomains()` fits a hidden Markov random field (HMRF): it
+splits the cells into `k` domains, with a prior that neighbouring cells share
+a domain.
+
+HMRF works best on a few spatially informed values per cell. Here these are
+NMF factors of the most spatial genes from `binSpect()` above, made in a
+separate step and stored as a dimension reduction. Expression or enrichment
+scores can be given instead (`feats_to_use`, `spat_enr_name`).
 
 ```{r}
-g <- findSpatialDomains(g, k = 5, name = "domain")
+# 10 NMF factors of the 200 most spatial genes
+g <- runNMF(g, feats_to_use = head(spatial_genes$feats, 200), k = 10,
+    seed_number = 1234, name = "nmf_spatial")
+
+# domains from those factors
+g <- findSpatialDomains(g, dim_reduction_to_use = "nmf",
+    dim_reduction_name = "nmf_spatial", k = 5, name = "domain")
 
 spatInSituPlotPoints(g, feats = NULL, show_image = TRUE, image_name = "dapi_z0",
     show_polygon = TRUE, polygon_fill = "domain",
