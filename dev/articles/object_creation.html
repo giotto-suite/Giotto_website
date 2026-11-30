@@ -401,22 +401,231 @@ mask/polygons)</strong>
 <div class="section level2">
 <h2 id="other-datatypes-and-methods">Other Datatypes and Methods<a class="anchor" aria-label="anchor" href="#other-datatypes-and-methods"></a>
 </h2>
-<div class="gallery-small" ">
-<a href="obj_create_sc.html" class="tile"><strong>Single Cell Datasets</strong><img src="images/object_creation/other-sc.png" alt="" width="502"></a><a href="obj_create_mod.html" class="tile"><strong>Generic Piecewise Giotto Object Assembly</strong><img src="images/object_creation/other-mod.png" alt="" width="502"></a>
+<div class="gallery-small">
+<a href="obj_create_sc.html" class="tile"><strong>Single Cell
+Datasets</strong><img src="images/object_creation/other-sc.png" alt="" width="502"></a><a href="obj_create_mod.html" class="tile"><strong>Generic
+Piecewise Giotto Object
+Assembly</strong><img src="images/object_creation/other-mod.png" alt="" width="502"></a>
 </div>
 </div>
 <div class="section level2">
-<h2 id="convenience-functions-for-specific-platforms">Convenience functions for specific platforms<a class="anchor" aria-label="anchor" href="#convenience-functions-for-specific-platforms"></a>
+<h2 id="convenience-functions">Convenience functions<a class="anchor" aria-label="anchor" href="#convenience-functions"></a>
 </h2>
-<p>There are also several convenience functions we provide for loading
-in data from popular platforms. These functions take care of reading the
-expected output folder structures, auto-detecting where needed data
-items are, formatting items for ingestion, then object creation. These
-technologies also have expanded tutorials under the examples tab.</p>
-<pre><code><span><span class="fu"><a href="../reference/createGiottoVisiumObject.html">createGiottoVisiumObject</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/createGiottoVisiumHDObject.html">createGiottoVisiumHDObject</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/createGiottoCosMxObject.html">createGiottoCosMxObject</a></span><span class="op">(</span><span class="op">)</span></span></code></pre>
+<p>Giotto Suite provides functions that create a <code>giotto</code>
+object directly from the output folder of a platform, from another
+analysis ecosystem, or from an example dataset. They find the files in
+the expected folder structure, read them in the right format and create
+the object in one call.</p>
+<div class="section level3">
+<h3 id="spatial-platforms">Spatial platforms<a class="anchor" aria-label="anchor" href="#spatial-platforms"></a>
+</h3>
+<p>Each platform has a <code>createGiotto*Object()</code> function that
+returns a <code>giotto</code> object, and an <code>import*()</code>
+function that returns a reader. The reader loads single parts
+(transcripts, polygons, expression, images, metadata) and creates the
+object with its <code>create_gobject()</code> function, so you can
+change how each part is read.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="20%">
+<col width="39%">
+<col width="16%">
+<col width="22%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Platform</th>
+<th align="left">Create the object</th>
+<th align="left">Reader</th>
+<th align="left">Tutorials</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">10x Visium</td>
+<td align="left"><code><a href="../reference/createGiottoVisiumObject.html">createGiottoVisiumObject()</a></code></td>
+<td align="left"><code><a href="../reference/importVisium.html">importVisium()</a></code></td>
+<td align="left">
+<a href="visium_mouse_brain.html">mouse brain</a>, <a href="visium_cytassist_lungcancer.html">CytAssist lung cancer</a>
+</td>
+</tr>
+<tr class="even">
+<td align="left">10x Visium HD</td>
+<td align="left">
+<code><a href="../reference/createGiottoVisiumHDObjectBin.html">createGiottoVisiumHDObjectBin()</a></code>,
+<code><a href="../reference/createGiottoVisiumHDObjectCell.html">createGiottoVisiumHDObjectCell()</a></code>,
+<code><a href="../reference/createGiottoVisiumHDObject.html">createGiottoVisiumHDObject()</a></code>
+</td>
+<td align="left"><code><a href="../reference/importVisiumHD.html">importVisiumHD()</a></code></td>
+<td align="left">
+<a href="visiumhd_crc_bins_giottodisk.html">8 µm
+bins</a>, <a href="visiumhd_crc_cells_giottodisk.html">segmented
+cells</a>, <a href="visiumhd_crc_own_polygons_giottodisk.html">own
+polygons</a>
+</td>
+</tr>
+<tr class="odd">
+<td align="left">10x Xenium</td>
+<td align="left"><code><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject()</a></code></td>
+<td align="left"><code><a href="../reference/importXenium.html">importXenium()</a></code></td>
+<td align="left"><a href="xenium_human_breast_cancer_giottodisk.html">human breast
+cancer</a></td>
+</tr>
+<tr class="even">
+<td align="left">10x Atera</td>
+<td align="left"><code><a href="../reference/createGiottoAteraObject.html">createGiottoAteraObject()</a></code></td>
+<td align="left"><code><a href="../reference/importAtera.html">importAtera()</a></code></td>
+<td align="left">
+<a href="atera_human_kidney.html">human kidney</a>, <a href="atera_human_breast_cancer.html">human breast cancer</a>
+</td>
+</tr>
+<tr class="odd">
+<td align="left">NanoString CosMx</td>
+<td align="left"><code><a href="../reference/createGiottoCosMxObject.html">createGiottoCosMxObject()</a></code></td>
+<td align="left"><code><a href="../reference/importCosMx.html">importCosMx()</a></code></td>
+<td align="left">
+<a href="cosmx_pancreas.html">pancreas</a>, <a href="cosmx_colon_wtx_giottodisk.html">colon WTX</a>, <a href="import_utilities.html">reader walkthrough</a>
+</td>
+</tr>
+<tr class="even">
+<td align="left">Vizgen MERSCOPE</td>
+<td align="left"><code><a href="../reference/createGiottoMerscopeObject.html">createGiottoMerscopeObject()</a></code></td>
+<td align="left"><code><a href="../reference/importMerscope.html">importMerscope()</a></code></td>
+<td align="left"><a href="merscope_human_colon_cancer_giottodisk.html">human colon
+cancer</a></td>
+</tr>
+<tr class="odd">
+<td align="left">STOmics Stereo-seq</td>
+<td align="left">
+<code><a href="../reference/createGiottoStereoSeqObjectBin.html">createGiottoStereoSeqObjectBin()</a></code>,
+<code><a href="../reference/createGiottoStereoSeqObjectCell.html">createGiottoStereoSeqObjectCell()</a></code>,
+<code><a href="../reference/createGiottoStereoSeqObject.html">createGiottoStereoSeqObject()</a></code>
+</td>
+<td align="left"><code><a href="../reference/importStereoSeq.html">importStereoSeq()</a></code></td>
+<td align="left">
+<a href="stereoseq_importer.html">importer</a>, <a href="stereoseq_testis_bins_giottodisk.html">testis bins</a>, <a href="stereoseq_testis_cells_giottodisk.html">testis cells</a>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject</a></span><span class="op">(</span><span class="st">"path/to/xenium_outs"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># or part by part through the reader</span></span>
+<span><span class="va">xen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/importXenium.html">importXenium</a></span><span class="op">(</span><span class="st">"path/to/xenium_outs"</span><span class="op">)</span></span>
+<span><span class="va">tx</span> <span class="op">&lt;-</span> <span class="va">xen</span><span class="op">$</span><span class="fu">load_transcripts</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="va">xen</span><span class="op">$</span><span class="fu">create_gobject</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="large-datasets-on-disk">Large datasets on disk<a class="anchor" aria-label="anchor" href="#large-datasets-on-disk"></a>
+</h3>
+<p>With <a href="https://github.com/giotto-suite/GiottoDisk" class="external-link">GiottoDisk</a>
+installed, the same functions create an object whose data stay on disk:
+pass a project created with <code>sourceCreate()</code> as
+<code>backend</code>. The object works with the same downstream
+functions, and memory use stays bounded however large the dataset is.
+All platforms above support it, and <code>importH5adDisk()</code> reads
+an <code>.h5ad</code> file onto disk.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://giottosuite.com">Giotto</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">GiottoDisk</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu">sourceCreate</span><span class="op">(</span><span class="st">"path/to/project_dir"</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createGiottoXeniumObject.html">createGiottoXeniumObject</a></span><span class="op">(</span><span class="st">"path/to/xenium_outs"</span>, backend <span class="op">=</span> <span class="va">src</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="other-analysis-ecosystems">Other analysis ecosystems<a class="anchor" aria-label="anchor" href="#other-analysis-ecosystems"></a>
+</h3>
+<p><a href="https://github.com/giotto-suite/GiottoConnect" class="external-link">GiottoConnect</a>
+converts objects from and to other ecosystems.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="24%">
+<col width="24%">
+<col width="28%">
+<col width="22%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Ecosystem</th>
+<th align="left">To Giotto</th>
+<th align="left">From Giotto</th>
+<th align="left">Tutorial</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">AnnData (scanpy, squidpy)</td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/anndataToGiotto.html" class="external-link">anndataToGiotto()</a></code></td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/giottoToAnnData.html" class="external-link">giottoToAnnData()</a></code></td>
+<td align="left"><a href="interoperability_anndata.html">AnnData</a></td>
+</tr>
+<tr class="even">
+<td align="left">Seurat</td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/seuratToGiotto.html" class="external-link">seuratToGiotto()</a></code></td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/giottoToSeurat.html" class="external-link">giottoToSeurat()</a></code></td>
+<td align="left"><a href="interoperability_seurat.html">Seurat</a></td>
+</tr>
+<tr class="odd">
+<td align="left">SpatialExperiment</td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/spatialExperimentToGiotto.html" class="external-link">spatialExperimentToGiotto()</a></code></td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/giottoToSpatialExperiment.html" class="external-link">giottoToSpatialExperiment()</a></code></td>
+<td align="left"><a href="interoperability_spatialexperiment.html">SpatialExperiment</a></td>
+</tr>
+<tr class="even">
+<td align="left">SpatialData</td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/spatialdataToGiotto.html" class="external-link">spatialdataToGiotto()</a></code></td>
+<td align="left"></td>
+<td align="left"><a href="interoperability_spatialdata.html">SpatialData</a></td>
+</tr>
+<tr class="odd">
+<td align="left">ArchR</td>
+<td align="left"><code><a href="https://giotto-suite.github.io/GiottoConnect/reference/archrToGiotto.html" class="external-link">archrToGiotto()</a></code></td>
+<td align="left"></td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="example-datasets">Example datasets<a class="anchor" aria-label="anchor" href="#example-datasets"></a>
+</h3>
+<p><a href="https://github.com/giotto-suite/GiottoData" class="external-link">GiottoData</a>
+contains small example objects for many platforms, ready for analysis.
+<code><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini()</a></code> loads one, for example
+<code>loadGiottoMini("visium")</code> or
+<code>loadGiottoMini("vizgen")</code>; see <code><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">?loadGiottoMini</a></code>
+for the full list.</p>
+</div>
+<div class="section level3">
+<h3 id="reading-single-data-types">Reading single data types<a class="anchor" aria-label="anchor" href="#reading-single-data-types"></a>
+</h3>
+<p>For a custom object, these functions read single data types in the
+format <code><a href="https://giotto-suite.github.io/GiottoClass/reference/create_giotto.html" class="external-link">createGiottoObject()</a></code> and
+<code><a href="https://giotto-suite.github.io/GiottoClass/reference/create_giotto.html" class="external-link">createGiottoObjectSubcellular()</a></code> expect:</p>
+<ul>
+<li>
+<strong>Expression:</strong> <code><a href="https://giotto-suite.github.io/GiottoClass/reference/readExprMatrix.html" class="external-link">readExprMatrix()</a></code>,
+<code><a href="../reference/get10Xmatrix.html">get10Xmatrix()</a></code>, <code><a href="../reference/get10Xmatrix_h5.html">get10Xmatrix_h5()</a></code>
+</li>
+<li>
+<strong>Points:</strong> <code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoPoints.html" class="external-link">createGiottoPoints()</a></code>
+</li>
+<li>
+<strong>Polygons:</strong>
+<code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoPolygon.html" class="external-link">createGiottoPolygonsFromMask()</a></code>,
+<code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoPolygon.html" class="external-link">createGiottoPolygonsFromGeoJSON()</a></code>,
+<code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoPolygon.html" class="external-link">createGiottoPolygonsFromDfr()</a></code>, and for Vizgen
+<code><a href="../reference/readPolygonVizgenParquet.html">readPolygonVizgenParquet()</a></code> and
+<code><a href="../reference/readPolygonFilesVizgenHDF5.html">readPolygonFilesVizgenHDF5()</a></code>
+</li>
+<li>
+<strong>Images:</strong> <code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoLargeImage.html" class="external-link">createGiottoLargeImage()</a></code>,
+<code><a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoLargeImageList.html" class="external-link">createGiottoLargeImageList()</a></code>,
+<code><a href="../reference/read10xAffineImage.html">read10xAffineImage()</a></code> (10x images with an alignment
+matrix)</li>
+</ul>
+<p>See <a href="obj_create_mod.html">generic piecewise object
+assembly</a> for how they fit together.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="customizing-the-giotto-object">Customizing the Giotto Object<a class="anchor" aria-label="anchor" href="#customizing-the-giotto-object"></a>
@@ -431,10 +640,10 @@ see <a href="https://giotto-suite.github.io/GiottoClass/reference/addCellMetadat
 and <a href="https://giotto-suite.github.io/GiottoClass/reference/addFeatMetadata.html" class="external-link">addFeatMetadata</a>
 </li>
 <li>
-<strong>Spatial networks</strong> or <strong>grids</strong>: see <a href="./visualizations.html">Visualizations</a>
+<strong>Spatial networks</strong>: see <a href="./networks.html">Spatial networks</a>
 </li>
 <li>
-<strong>Dimension reduction</strong>: see <a href="./dimension_reduction.html">Clustering</a>
+<strong>Dimension reduction</strong>: see <a href="./dimension_reduction.html">Dimension reduction</a>
 </li>
 <li>
 <strong>Images</strong>: see <a href="https://giotto-suite.github.io/GiottoClass/reference/createGiottoLargeImage.html" class="external-link">createGiottoLargeImage</a>
