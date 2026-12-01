@@ -3,20 +3,28 @@
 Suggestions for what a tutorial contains. The mechanics — branch,
 registration, tagging, checks, PR — are covered elsewhere.
 
+**Scope:** full tutorials, one technology's dataset read from the vendor's
+files through a complete analysis. Method pages (one method on a small or
+saved object, like the spatial domains page) are a different kind of page;
+do not judge them against this.
+
 * **Tutorial skill** —
   <https://github.com/giotto-suite/Giotto_website/tree/dev/.claude/skills/giotto-tutorial>
 * **Converter** —
   <https://github.com/giotto-suite/Giotto_website/blob/dev/pkgdown/convert-tutorial.R>
 * **Contributing guide** — `vignettes/contributing_tutorials.Rmd`, published
   on the site
+* **Maintainer guide** — building, previewing and reviewing the site:
+  <https://github.com/giotto-suite/Giotto_website/blob/dev/maintenance/AGENTS.md>
 
 Read the skill first. Where it and the contributing guide disagree, follow
 the skill: it is kept more current.
 
 **Nothing here is enforced.** The items that break a build or a page are
 mechanics and live in the skill: `pkgdown: as_is: true`, registration under
-`articles:`, tags from the controlled vocabulary, and which chunks run when
-the site builds (section 8). Check those there.
+`articles:` (required) and `navbar:` (expected for new tutorials), tags from
+the controlled vocabulary, and which chunks run when the site builds
+(section 8). Check those there.
 
 **What this describes.** The site holds over a hundred tutorials written over
 several years, and they are not one thing. Most of what follows was read off
@@ -98,9 +106,12 @@ a gap.
    memory, linking to **Run time and memory** at the end. A reader decides
    here whether the tutorial suits their computer.
 
-2. **Install packages** — the Giotto install, typically `suite_install()`,
-   then anything a normal install lacks. The extras are optional; the section
-   is not. Anything that must be built before Giotto goes first and alone.
+2. **Install packages** — the two lines of the site's
+   [Installation](https://giottosuite.com/dev/articles/installation.html)
+   page, as they are there, then only what the tutorial adds: no
+   `installed.packages()` guards, no second way of installing Giotto. The
+   extras are optional; the section is not. Anything that must be built
+   before Giotto goes first and alone.
 
    *NOTE:* everything named here has to be installable by the reader. A
    package still in a private repository makes the tutorial unreproducible
@@ -212,9 +223,11 @@ time goes. Then:
 - **How memory was measured**, in a sentence: what was counted (the R session
   and its parallel workers together), how often it was sampled, and that each
   bar is the highest value in that section. Count physical memory, as a task
-  manager shows it (the Memory column of Activity Monitor on macOS, resident
-  memory or RSS on Linux). Scheduler accounting often reports virtual address
-  space instead, which can read in terabytes for a job that ran in gigabytes.
+  manager shows it (the Memory column of Activity Monitor on macOS, `RssAnon`
+  in `/proc/<pid>/status` on Linux), not RSS: RSS also counts files mapped
+  from disk and can read half again too high on a disk-backed tutorial.
+  Scheduler accounting often reports virtual address space, which can read in
+  terabytes for a job that ran in gigabytes.
 - **A dropdown** with the same numbers as a table, for readers who want them
   exactly.
 
@@ -413,7 +426,7 @@ PR too (`Rscript pkgdown/check-site.R`): a local render shows none of this.
 - **Warnings** do not, but each deserves a look: a code fence never closed
   (it swallows everything after it), headings numbered by hand, a
   machine-specific path in code or output, a figure never matched to a
-  chunk, and a chunk that evaluates.
+  chunk, a chunk that evaluates, and a tutorial with no `navbar:` entry.
 
 **What runs on the site.** The site does not rerun your analysis. The
 converter sets every chunk to `eval = FALSE` and copies its printed output
