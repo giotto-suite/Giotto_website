@@ -154,15 +154,12 @@ one.
 
 # Read the data
 
-`micron = TRUE` converts Bruker's pixel coordinates (0.12028 um each) to
-microns.
-
 ```{r create, eval = FALSE}
 g_cosmx <- createGiottoCosMxObject(
   cosmx_dir        = COSMX_DIR,
   backend          = giotto_source,
   version          = "v6",
-  micron           = TRUE,
+  micron           = TRUE, # converts Bruker's pixel coordinates (0.12028 um each) to microns
   poly_pref        = "csv",
   # on disk (backend): load_expression reads the vendor's cell x gene matrix
   # with cosmxscan, which keeps only the nonzero counts, into a parquet store
@@ -170,7 +167,7 @@ g_cosmx <- createGiottoCosMxObject(
   # load_transcripts = TRUE would read the transcript file (not downloaded
   # above) into a points layer, and aggregateFeatures() could then count them
   # inside each polygon to build the matrix yourself instead of using the
-  # vendor's
+  # vendor's (load_expression = TRUE)
   load_transcripts = FALSE,
   feat_type        = c("rna", "negprobes", "falsecode"),
   split_keyword    = list("^Negative", "^SystemControl"),
