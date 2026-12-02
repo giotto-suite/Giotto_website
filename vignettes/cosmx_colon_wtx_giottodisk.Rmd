@@ -154,11 +154,15 @@ one.
 
 # Read the data
 
+`micron = TRUE` converts Bruker's pixel coordinates (0.12028 um each) to
+microns.
+
 ```{r create, eval = FALSE}
 g_cosmx <- createGiottoCosMxObject(
   cosmx_dir        = COSMX_DIR,
   backend          = giotto_source,
   version          = "v6",
+  micron           = TRUE,
   poly_pref        = "csv",
   # on disk (backend): load_expression reads the vendor's cell x gene matrix
   # with cosmxscan, which keeps only the nonzero counts, into a parquet store
@@ -744,11 +748,11 @@ knitr::include_graphics("images/cosmx_colon_wtx_giottodisk/12_spatial-facets.png
 ## Segmentation boundaries
 
 The window below is the most cell-dense square of a 1,024 x 1,024 um grid laid
-over the slide, given in pixels (0.12028 um per pixel).
+over the slide.
 
 ```{r polygons, fig.cap="A 1,024 x 1,024 um window of CosMx segmentation boundaries, filled by cell type.", fig.height=6.8, warning=FALSE, eval = FALSE}
-g_zoom <- subsetGiottoLocs(g_cosmx, x_min = 8513, x_max = 17027,
-                           y_min = 85135, y_max = 93648, verbose = FALSE)
+g_zoom <- subsetGiottoLocs(g_cosmx, x_min = 1024, x_max = 2048,
+                           y_min = 10240, y_max = 11264, verbose = FALSE)
 
 spatInSituPlotPoints(
   g_zoom,
@@ -1290,78 +1294,73 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] data.table_1.18.6.1 GiottoDisk_0.0.0.8  Giotto_4.3.7       
-[4] GiottoClass_0.8.0   arrow_26.0.1.1     
+[1] data.table_1.18.6.1 GiottoDisk_0.0.0.8  Giotto_4.3.9       
+[4] GiottoClass_0.8.4   arrow_26.0.1.1     
 
 loaded via a namespace (and not attached):
   [1] RColorBrewer_1.1-3          shape_1.4.6.1              
   [3] jsonlite_2.0.0              wk_0.9.5                   
   [5] magrittr_2.0.5              farver_2.1.2               
   [7] rmarkdown_2.32              GlobalOptions_0.1.4        
-  [9] vctrs_0.7.3                 memoise_2.0.1              
- [11] GiottoUtils_0.2.10          terra_1.9-60               
- [13] htmltools_0.5.9             S4Arrays_1.12.1            
- [15] BiocNeighbors_2.6.0         SparseArray_1.12.3         
- [17] sass_0.5.0                  parallelly_1.50.0          
- [19] bslib_0.12.0                htmlwidgets_1.6.4          
- [21] plotly_4.12.1               cachem_1.1.0               
- [23] igraph_2.3.4                iterators_1.0.14           
- [25] lifecycle_1.0.5             pkgconfig_2.0.3            
- [27] rsvd_2.0.0                  Matrix_1.7-5               
- [29] R6_2.6.1                    fastmap_1.2.0              
- [31] clue_0.3-68                 MatrixGenerics_1.24.0      
- [33] future_1.82.0               magic_1.6-1-1              
- [35] digest_0.6.39               colorspace_2.1-4           
- [37] S4Vectors_0.50.3            dqrng_0.4.1                
- [39] irlba_2.4.1                 GenomicRanges_1.64.0       
- [41] beachmat_2.28.0             labeling_0.4.3             
- [43] progressr_1.1.0             httr_1.4.9                 
- [45] polyclip_1.10-7             abind_1.4-8                
- [47] compiler_4.6.1              smotif_0.2.0               
- [49] doParallel_1.0.17           bit64_4.8.6                
- [51] withr_3.0.3                 smotifrs_0.2.0             
- [53] S7_1.0.0                    backports_1.5.1            
- [55] BiocParallel_1.46.0         viridis_0.6.5              
- [57] ggforce_0.5.0               R.utils_2.13.0             
- [59] MASS_7.3-65                 DelayedArray_0.38.2        
- [61] rjson_0.2.23                cosmxscan_0.1.0            
- [63] bluster_1.22.0              gtools_3.9.5               
- [65] GiottoVisuals_0.2.16        tools_4.6.1                
- [67] otel_0.3.0                  future.apply_1.21.0        
- [69] R.oo_1.27.1                 glue_1.8.1                 
- [71] dbscan_1.3.0                grid_4.6.1                 
- [73] checkmate_2.3.4             cluster_2.1.8.2            
- [75] generics_0.1.4              gtable_0.3.6               
- [77] R.methodsS3_1.8.2           tidyr_1.3.2                
- [79] BiocSingular_1.28.1         tidygraph_1.3.1            
- [81] ScaledMatrix_1.20.0         metapod_1.20.0             
- [83] XVector_0.52.0              BiocGenerics_0.58.1        
- [85] tilework_1.0.0.9000         foreach_1.5.2              
- [87] ggrepel_0.9.8               pillar_1.11.1              
- [89] nanoarrow_0.9.0             RcppHNSW_0.7.0             
- [91] limma_3.68.5                circlize_0.4.18            
- [93] dplyr_1.2.1                 tweenr_2.0.3               
- [95] lattice_0.22-9              bit_4.6.0                  
- [97] tidyselect_1.2.1            ComplexHeatmap_2.28.0      
- [99] SingleCellExperiment_1.34.0 locfit_1.5-9.12            
-[101] scuttle_1.22.0              knitr_1.52                 
-[103] gridExtra_2.3.1             IRanges_2.46.0             
-[105] Seqinfo_1.2.0               edgeR_4.10.7               
-[107] SummarizedExperiment_1.42.0 scattermore_1.2            
-[109] stats4_4.6.1                xfun_0.62                  
-[111] graphlayouts_1.2.5          Biobase_2.72.0             
-[113] statmod_1.5.2               matrixStats_1.5.0          
-[115] yaml_2.3.12                 GiottoKernels_0.3.0        
-[117] evaluate_1.0.5              codetools_0.2-20           
-[119] ggraph_2.2.2                tibble_3.3.1               
-[121] colorRamp2_0.1.1            cli_3.6.6                  
-[123] uwot_0.2.5                  geometry_0.5.2             
-[125] jquerylib_0.1.4             Rcpp_1.1.2                 
-[127] globals_0.20.0              png_0.1-9                  
-[129] parallel_4.6.1              ggplot2_4.0.4              
-[131] assertthat_0.2.1            scran_1.40.0               
-[133] listenv_1.1.0               viridisLite_0.4.3          
-[135] scales_1.4.0                crayon_1.5.3               
-[137] purrr_1.2.2                 GetoptLong_1.1.1           
-[139] rlang_1.3.0                 cowplot_1.2.0
+  [9] vctrs_0.7.3                 GiottoUtils_0.2.12         
+ [11] terra_1.9-60                htmltools_0.5.9            
+ [13] S4Arrays_1.14.0             BiocNeighbors_2.8.0        
+ [15] SparseArray_1.14.0          sass_0.5.0                 
+ [17] parallelly_1.50.0           bslib_0.12.0               
+ [19] htmlwidgets_1.6.4           plotly_4.12.1              
+ [21] cachem_1.1.0                igraph_2.3.4               
+ [23] lifecycle_1.0.5             iterators_1.0.14           
+ [25] pkgconfig_2.0.3             rsvd_2.0.0                 
+ [27] Matrix_1.7-5                R6_2.6.1                   
+ [29] fastmap_1.2.0               clue_0.3-68                
+ [31] MatrixGenerics_1.26.0       future_1.82.0              
+ [33] magic_1.6-1-1               digest_0.6.39              
+ [35] colorspace_2.1-4            S4Vectors_0.52.0           
+ [37] dqrng_0.4.1                 irlba_2.4.1                
+ [39] GenomicRanges_1.66.0        beachmat_2.30.0            
+ [41] labeling_0.4.3              progressr_1.1.0            
+ [43] httr_1.4.9                  abind_1.4-8                
+ [45] compiler_4.6.1              smotif_0.2.0               
+ [47] bit64_4.8.6                 withr_3.0.3                
+ [49] doParallel_1.0.17           smotifrs_0.2.0             
+ [51] S7_1.0.0                    backports_1.5.1            
+ [53] BiocParallel_1.47.0         R.utils_2.13.0             
+ [55] DelayedArray_0.40.0         rjson_0.2.23               
+ [57] cosmxscan_0.1.0             bluster_1.24.0             
+ [59] gtools_3.9.5                GiottoVisuals_0.2.16       
+ [61] tools_4.6.1                 otel_0.3.0                 
+ [63] future.apply_1.21.0         R.oo_1.27.1                
+ [65] glue_1.8.1                  dbscan_1.3.0               
+ [67] grid_4.6.1                  checkmate_2.3.4            
+ [69] cluster_2.1.8.2             generics_0.1.4             
+ [71] gtable_0.3.6                R.methodsS3_1.8.2          
+ [73] tidyr_1.3.2                 BiocSingular_1.30.0        
+ [75] ScaledMatrix_1.22.0         metapod_1.22.0             
+ [77] XVector_0.54.0              BiocGenerics_0.60.0        
+ [79] tilework_1.0.0.9000         ggrepel_0.9.8              
+ [81] foreach_1.5.2               pillar_1.11.1              
+ [83] nanoarrow_0.9.0             RcppHNSW_0.7.0             
+ [85] limma_4.0.0                 circlize_0.4.18            
+ [87] dplyr_1.2.1                 lattice_0.22-9             
+ [89] bit_4.6.0                   tidyselect_1.2.1           
+ [91] ComplexHeatmap_2.30.0       SingleCellExperiment_1.36.0
+ [93] scuttle_1.24.0              knitr_1.52                 
+ [95] IRanges_2.48.0              Seqinfo_1.4.0              
+ [97] edgeR_5.0.0                 SummarizedExperiment_1.44.0
+ [99] scattermore_1.2             stats4_4.6.1               
+[101] xfun_0.63                   Biobase_2.74.0             
+[103] statmod_1.5.2               matrixStats_1.5.0          
+[105] yaml_2.3.12                 GiottoKernels_0.3.0        
+[107] evaluate_1.0.5              codetools_0.2-20           
+[109] tibble_3.3.1                colorRamp2_0.1.1           
+[111] cli_3.6.6                   uwot_0.2.5                 
+[113] geometry_0.5.2              jquerylib_0.1.4            
+[115] Rcpp_1.1.2                  globals_0.20.0             
+[117] png_0.1-9                   parallel_4.6.1             
+[119] ggplot2_4.0.4               assertthat_0.2.1           
+[121] scran_1.42.0                listenv_1.1.0              
+[123] viridisLite_0.4.3           scales_1.4.0               
+[125] purrr_1.2.2                 crayon_1.5.3               
+[127] GetoptLong_1.1.1            rlang_1.3.0                
+[129] cowplot_1.2.0
 ```
