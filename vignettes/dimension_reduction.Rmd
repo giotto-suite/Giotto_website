@@ -107,7 +107,7 @@ knitr::include_graphics("images/dimension_reduction/3_jackstraw.png")
 ## Non-negative Matrix Factorization (NMF)
 
 A technique that decomposes non-negative data into two non-negative matrices. In biology, it's useful for analyzing gene expression, metagenomics, and protein-ligand interactions. NMF can reveal underlying patterns and molecular signatures in complex biological datasets. While it is fine to calculate as many PCs as desired for PCA, the k (rank) value for NMF requires more fine tuning since the k value essentially define how many metafeatures to split the expression information into. Too few, and there is not enough extracted information. Too many, and single signatures will be split and diluted.
-Giotto implements NMF through RcppML.
+Giotto runs NMF with RcppML's solvers.
 
 ```{r, eval=FALSE}
 g <- runNMF(g, k = 20, feats_to_use = NULL)
@@ -116,6 +116,23 @@ dimPlot2D(g, dim_reduction_to_use = "nmf")
 
 ```{r, echo=FALSE, out.width="60%", fig.align="center"}
 knitr::include_graphics("images/dimension_reduction/4_nmf.png")
+```
+
+### NMF on large disk-backed data
+
+With the expression on disk (GiottoDisk), `runNMF()` chooses how to run by
+size (`method = "auto"`): it reads the matrix into memory and runs RcppML when
+the matrix fits in 25% of the free RAM, and otherwise streams the matrix from
+disk in windows (`method = "als"`), which is slower but stays within that
+budget. `method = "rcppml"` or `method = "als"` sets the choice yourself.
+
+The 25% is the GiottoDisk option `giottodisk.chunk_ram_frac`. On a machine with
+memory to spare, raise it for one call only, here to 50%:
+
+```{r, eval=FALSE}
+op <- options(giottodisk.chunk_ram_frac = 0.5)
+g <- runNMF(g, k = 20, feats_to_use = NULL)
+options(op) # back to the previous setting
 ```
 
 
@@ -195,6 +212,9 @@ For large datasets, many of these functions also have projection-based approache
 
 - `runPCAprojection()`
 - `runUMAPprojection()`
+
+For disk-backed data, `runNMF()` streams the matrix when it does not fit in
+memory; see [NMF on large disk-backed data](#nmf-on-large-disk-backed-data).
 
 # API function
 A convenient single function for access to the above functions is `reduceDims()`. This makes it easy to create workflow functions or parallelized implementations to perform several dimension reductions with programmatically defined settings.
