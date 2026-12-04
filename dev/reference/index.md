@@ -477,6 +477,13 @@ Functions to reduce dimensions.
   : Run dimension reduction method
 - [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) : Run
   Non-Negative Matrix Factorization
+- [`nmfParam()`](https://giottosuite.com/dev/reference/nmfParam.md) :
+  NMF parameters
+- [`nmfParam-class`](https://giottosuite.com/dev/reference/nmfParam-class.md)
+  [`rcppmlNmfParam-class`](https://giottosuite.com/dev/reference/nmfParam-class.md)
+  [`alsNmfParam-class`](https://giottosuite.com/dev/reference/nmfParam-class.md)
+  [`autoNmfParam-class`](https://giottosuite.com/dev/reference/nmfParam-class.md)
+  : NMF parameter classes
 - [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md) : runPCA
 - [`runUMAP()`](https://giottosuite.com/dev/reference/runUMAP.md) : Run
   UMAP dimension reduction

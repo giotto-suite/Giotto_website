@@ -80,7 +80,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -400,12 +400,32 @@ it is fine to calculate as many PCs as desired for PCA, the k (rank)
 value for NMF requires more fine tuning since the k value essentially
 define how many metafeatures to split the expression information into.
 Too few, and there is not enough extracted information. Too many, and
-single signatures will be split and diluted. Giotto implements NMF
-through RcppML.</p>
+single signatures will be split and diluted. Giotto runs NMF with
+RcppML’s solvers.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, k <span class="op">=</span> <span class="fl">20</span>, feats_to_use <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dimPlot.html" class="external-link">dimPlot2D</a></span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"nmf"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/dimension_reduction/4_nmf.png" alt="" width="60%" style="display: block; margin: auto;"></p>
+<div class="section level4" number="2.2.1">
+<h4 id="nmf-on-large-disk-backed-data">
+<span class="header-section-number">2.2.1</span> NMF on large
+disk-backed data<a class="anchor" aria-label="anchor" href="#nmf-on-large-disk-backed-data"></a>
+</h4>
+<p>With the expression on disk (GiottoDisk), <code><a href="../reference/runNMF.html">runNMF()</a></code>
+chooses how to run by size (<code>method = "auto"</code>): it reads the
+matrix into memory and runs RcppML when the matrix fits in 25% of the
+free RAM, and otherwise streams the matrix from disk in windows
+(<code>method = "als"</code>), which is slower but stays within that
+budget. <code>method = "rcppml"</code> or <code>method = "als"</code>
+sets the choice yourself.</p>
+<p>The 25% is the GiottoDisk option
+<code>giottodisk.chunk_ram_frac</code>. On a machine with memory to
+spare, raise it for one call only, here to 50%:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>giottodisk.chunk_ram_frac <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, k <span class="op">=</span> <span class="fl">20</span>, feats_to_use <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span> <span class="co"># back to the previous setting</span></span></code></pre></div>
+</div>
 </div>
 </div>
 <div class="section level2" number="3">
@@ -437,7 +457,7 @@ Approximation and Projection (UMAP)<a class="anchor" aria-label="anchor" href="#
 </h3>
 <p>A non-linear dimensionality reduction method that preserves both
 local and global structure of the data.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runUMAP.html">runUMAP</a></span><span class="op">(</span><span class="va">g</span>, <span class="co"># uses any calculated 'pca' by default, default name is "umap"</span></span>
 <span>    dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span> <span class="co"># determined from screePlot</span></span>
 <span><span class="op">)</span></span>
@@ -451,7 +471,7 @@ local and global structure of the data.</p>
 <span><span class="co"># visualize both dim reductions with previously added annotations</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dimPlot.html" class="external-link">dimPlot2D</a></span><span class="op">(</span><span class="va">g</span>, dim_reduction_name <span class="op">=</span> <span class="st">"umap"</span>, cell_color <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/dimension_reduction/5_pca_umap.png" alt="" width="60%" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dimPlot.html" class="external-link">dimPlot2D</a></span><span class="op">(</span><span class="va">g</span>, dim_reduction_name <span class="op">=</span> <span class="st">"nmf_umap"</span>, cell_color <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/dimension_reduction/6_nmf_umap.png" alt="" width="60%" style="display: block; margin: auto;"></p>
 </div>
@@ -465,7 +485,7 @@ preserving local structure. It’s widely used in single-cell analysis,
 particularly for visualizing clusters of cell types. t-SNE is good at
 revealing local patterns in data but may not preserve global structure
 as well as UMAP.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runtSNE.html">runtSNE</a></span><span class="op">(</span><span class="va">g</span>, dimensions_to_use <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">)</span> <span class="co"># uses any calculated 'pca' by default</span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dimPlot.html" class="external-link">dimPlot2D</a></span><span class="op">(</span><span class="va">g</span>, dim_reduction_to_use <span class="op">=</span> <span class="st">"tsne"</span>, cell_color <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/dimension_reduction/7_pca_tsne.png" alt="" width="60%" style="display: block; margin: auto;"></p>
@@ -502,6 +522,9 @@ small tradeoff in accuracy. Currently existing are:</p>
 <li><code><a href="../reference/runPCAprojection.html">runPCAprojection()</a></code></li>
 <li><code><a href="../reference/runUMAPprojection.html">runUMAPprojection()</a></code></li>
 </ul>
+<p>For disk-backed data, <code><a href="../reference/runNMF.html">runNMF()</a></code> streams the matrix when
+it does not fit in memory; see <a href="#nmf-on-large-disk-backed-data">NMF on large disk-backed
+data</a>.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="api-function">
@@ -511,7 +534,7 @@ small tradeoff in accuracy. Currently existing are:</p>
 <code><a href="../reference/reduceDims.html">reduceDims()</a></code>. This makes it easy to create workflow
 functions or parallelized implementations to perform several dimension
 reductions with programmatically defined settings.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># example of a pca run with projection approach through reduceDims()</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/reduceDims.html">reduceDims</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"pca"</span>, feats_to_use <span class="op">=</span> <span class="cn">NULL</span>, projection <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -519,7 +542,7 @@ reductions with programmatically defined settings.</p>
 <h2 id="session-info">
 <span class="header-section-number">7</span> Session Info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code>R version 4.4.1 (2024-06-14)
 Platform: aarch64-apple-darwin20

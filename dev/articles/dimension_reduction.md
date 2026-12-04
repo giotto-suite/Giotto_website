@@ -141,8 +141,8 @@ it is fine to calculate as many PCs as desired for PCA, the k (rank)
 value for NMF requires more fine tuning since the k value essentially
 define how many metafeatures to split the expression information into.
 Too few, and there is not enough extracted information. Too many, and
-single signatures will be split and diluted. Giotto implements NMF
-through RcppML.
+single signatures will be split and diluted. Giotto runs NMF with
+RcppML’s solvers.
 
 ``` r
 
@@ -151,6 +151,26 @@ dimPlot2D(g, dim_reduction_to_use = "nmf")
 ```
 
 ![](images/dimension_reduction/4_nmf.png)
+
+#### 2.2.1 NMF on large disk-backed data
+
+With the expression on disk (GiottoDisk),
+[`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) chooses
+how to run by size (`method = "auto"`): it reads the matrix into memory
+and runs RcppML when the matrix fits in 25% of the free RAM, and
+otherwise streams the matrix from disk in windows (`method = "als"`),
+which is slower but stays within that budget. `method = "rcppml"` or
+`method = "als"` sets the choice yourself.
+
+The 25% is the GiottoDisk option `giottodisk.chunk_ram_frac`. On a
+machine with memory to spare, raise it for one call only, here to 50%:
+
+``` r
+
+op <- options(giottodisk.chunk_ram_frac = 0.5)
+g <- runNMF(g, k = 20, feats_to_use = NULL)
+options(op) # back to the previous setting
+```
 
 ## 3 Visualization / Further Dimensionality Reduction
 
@@ -240,6 +260,11 @@ in accuracy. Currently existing are:
 
 - [`runPCAprojection()`](https://giottosuite.com/dev/reference/runPCAprojection.md)
 - [`runUMAPprojection()`](https://giottosuite.com/dev/reference/runUMAPprojection.md)
+
+For disk-backed data,
+[`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) streams
+the matrix when it does not fit in memory; see [NMF on large disk-backed
+data](#nmf-on-large-disk-backed-data).
 
 ## 6 API function
 

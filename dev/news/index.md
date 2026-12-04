@@ -1,6 +1,6 @@
 # Changelog
 
-## Giotto 4.3.9 (in development)
+## Giotto 4.3.10 (in development)
 
 Requires GiottoClass 0.8.0.
 
@@ -138,6 +138,32 @@ Requires GiottoClass 0.8.0.
 
 ### new
 
+- NMF is a Param family on
+  [`reduceData()`](https://giotto-suite.github.io/GiottoClass/reference/reduceData.html),
+  like PCA: `nmfParam(method = c("auto", "rcppml", "als"))`. `"als"`
+  (alternating least squares with RcppML’s solvers) runs on in-memory
+  matrices and is streamed over disk-backed expression by GiottoDisk,
+  one cell window at a time; `"auto"` uses RcppML in memory, and on disk
+  RcppML when the store fits the memory budget, the streaming engine
+  otherwise (`dry_run = TRUE` shows the choice).
+  [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) is a
+  thin wrapper over it, with `method = "auto"` by default: in-memory
+  results are unchanged.
+- `filterParam("variance")` removes features without variance across
+  cells (or with variance up to `min_var`) and keeps every cell.
+  [`filterGiotto()`](https://giottosuite.com/dev/reference/filterGiotto.md)
+  takes it through a new `param` argument, which replaces the detection
+  thresholds. Use it on continuous features such as image embeddings
+  before [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md).
+- [`createGiottoStereoSeqObjectBin()`](https://giottosuite.com/dev/reference/createGiottoStereoSeqObjectBin.md),
+  [`createGiottoStereoSeqObjectCell()`](https://giottosuite.com/dev/reference/createGiottoStereoSeqObjectCell.md)
+  and the `create_gobject()` of
+  [`importStereoSeq()`](https://giottosuite.com/dev/reference/importStereoSeq.md)
+  gain `load_transcripts`: the bin1 spots of the bin GEF as
+  `giottoPoints` of feature type `"rna"`, one point per spot and gene at
+  the spot’s center, with the spot’s count of that gene as `count`. It
+  cannot be combined with `load_binpoints`. With `backend =` it needs a
+  GiottoDisk whose Stereo-seq reader takes `load_transcripts`.
 - [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) and
   [`runNeighborhoodPCA()`](https://giottosuite.com/dev/reference/runNeighborhoodPCA.md)
   declare their papers
@@ -299,6 +325,12 @@ Requires GiottoClass 0.8.0.
 
 ### bug fixes
 
+- [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md) and
+  `reduceData(<matrix>, pcaParam())` with scaling leave out features
+  with zero variance, with a warning naming them. Scaling divided them
+  by 0, which filled the matrix with NaN and failed the PCA or later
+  steps (for example image embeddings with ReLU features that are 0 in
+  every cell).
 - [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) works on
   disk-backed (GiottoDisk) expression: the selected features are read
   into memory before the factorization.
@@ -357,6 +389,15 @@ Requires GiottoClass 0.8.0.
   [`doLeidenSubCluster()`](https://giottosuite.com/dev/reference/subClusterCells.md)
   and
   [`doLouvainSubCluster()`](https://giottosuite.com/dev/reference/subClusterCells.md).
+- Stereo-seq tissue mask polygons (`load_mask = TRUE`, the default for
+  `type = "bin"`) were upside down relative to the image and the spatial
+  locations. They now follow the image’s rows, negated with
+  `negative_y = TRUE`.
+- Stereo-seq square bins (`type = "bin"`) are placed at their center:
+  the GEF’s coordinates, the bin’s lowest x and y, plus half the bin
+  size. They were placed at that corner, half a bin off the image. Their
+  cell metadata gets `array_row` and `array_col`, the bin’s position in
+  the grid.
 - Clustering runs on a `giottoMulti`:
   [`doLeidenCluster()`](https://giottosuite.com/dev/reference/doLeidenCluster.md)
   and

@@ -68,7 +68,8 @@ runPCA(
 
 - scale_unit:
 
-  scale features before PCA (default = TRUE)
+  scale features before PCA (default = TRUE). Features with zero
+  variance cannot be scaled; they are left out with a warning.
 
 - ncp:
 

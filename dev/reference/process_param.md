@@ -9,13 +9,22 @@ Requested operations are generated as method-specific param classes that
 contain all the parameters needed to perform them, editable through
 `$<-`.
 
-Construct a \`filterParam\` carrying the cell + feature filter
-thresholds used by \[filterGiotto()\]. \`filterGiotto\` builds this
-internally; direct use is only needed when computing masks on a
-standalone matrix.
+Construct a `filterParam` carrying the cell + feature filter thresholds
+used by
+[`filterGiotto()`](https://giottosuite.com/dev/reference/filterGiotto.md).
+`filterGiotto` builds this internally; direct use is only needed when
+computing masks on a standalone matrix.
 
-Returns a \`list(feats_keep, cells_keep)\` of character ID vectors when
-passed to \[filterData()\].
+Returns a `list(feats_keep, cells_keep)` of character ID vectors when
+passed to
+[`filterData()`](https://giotto-suite.github.io/GiottoClass/reference/filterData.html).
+
+`filterParam(method = "default")` is Giotto's two-stage detection filter
+(`expression_threshold`, `feat_det_in_min_cells`,
+`min_det_feats_per_cell`). `filterParam(method = "variance")` removes
+features whose variance across cells is at most `min_var` (or undefined)
+and keeps every cell; use it for continuous features such as image
+embeddings, where detection thresholds do not apply.
 
 Construct a \`pcaParam\` for use with \[reduceData()\]. \`runPCA()\`
 builds these internally; direct use is only needed when computing PCA on
@@ -40,6 +49,7 @@ filterParam(
   expression_threshold = 1,
   feat_det_in_min_cells = 100,
   min_det_feats_per_cell = 100,
+  min_var = 0,
   ...
 )
 
@@ -73,19 +83,24 @@ pcaParam(
 
 - expression_threshold:
 
-  numeric. A value \`\>= expression_threshold\` counts as detected.
-  Default \`1\`.
+  numeric. A value `>= expression_threshold` counts as detected. Default
+  `1`. `method = "default"` only.
 
 - feat_det_in_min_cells:
 
   integer. Keep features detected in at least this many cells. Default
-  \`100\`.
+  `100`. `method = "default"` only.
 
 - min_det_feats_per_cell:
 
   integer. Keep cells with at least this many detected features (counted
   only over kept features — Giotto's two-stage convention). Default
-  \`100\`.
+  `100`. `method = "default"` only.
+
+- min_var:
+
+  numeric. Keep features with a variance above this value. Default `0`
+  keeps every feature that varies at all. `method = "variance"` only.
 
 - ncp:
 
@@ -97,7 +112,8 @@ pcaParam(
 
 - scale:
 
-  logical. Scale columns by SD. Default \`TRUE\`. Streaming backends
+  logical. Scale features by SD. Default \`TRUE\`. Features with zero
+  variance are left out with a warning. Streaming backends
   (parquetExprStore) ignore this — scaling densifies the matrix and is
   incompatible with O(N\*k) streaming.
 
@@ -135,7 +151,7 @@ pcaParam(
 
 ## Value
 
-A \`defaultFilterParam\` object.
+A `defaultFilterParam` or `varianceFilterParam` object.
 
 Concrete \`pcaParam\` subclass object.
 
@@ -216,6 +232,11 @@ for the way to use this framework with the `giotto` object
 p <- filterParam(expression_threshold = 1,
                   feat_det_in_min_cells = 5,
                   min_det_feats_per_cell = 3)
+
+# drop features that are constant across cells
+m <- rbind(a = 1:3, b = c(2, 2, 2), c = c(0, 1, 0))
+colnames(m) <- c("cell1", "cell2", "cell3")
+filterData(m, filterParam("variance"))
 p <- pcaParam("random", ncp = 30)
 p_auto <- pcaParam("auto", ncp = 30)  # substrate picks the flavor
 # Inspect the substrate's choice without running PCA:

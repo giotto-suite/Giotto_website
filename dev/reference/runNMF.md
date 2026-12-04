@@ -16,7 +16,7 @@ runNMF(
   return_gobject = TRUE,
   scale_unit = TRUE,
   k = 20,
-  method = c("rcppml"),
+  method = c("auto", "rcppml", "als"),
   rev = FALSE,
   set_seed = TRUE,
   seed_number = 1234,
@@ -62,7 +62,7 @@ runNMF(
 
 - scale_unit:
 
-  scale features before NMF (default = TRUE)
+  scale the cell coordinates by each factor's weight (default = TRUE)
 
 - k:
 
@@ -70,7 +70,10 @@ runNMF(
 
 - method:
 
-  which implementation to use (only rcppml right now)
+  \`"auto"\` (default): RcppML for in-memory expression; for disk-backed
+  expression RcppML when it fits GiottoDisk's memory budget, otherwise
+  GiottoDisk's streaming ALS. \`"rcppml"\` or \`"als"\` choose the
+  engine (see \[nmfParam()\]).
 
 - rev:
 
@@ -94,7 +97,8 @@ runNMF(
 
 - ...:
 
-  additional parameters for NMF (see details)
+  further settings of \[nmfParam()\] (\`tol\`, \`maxit\`), and for
+  \`"rcppml"\` arguments of \`RcppML::nmf()\`
 
 ## Value
 
@@ -102,8 +106,13 @@ giotto object with updated NMF dimension reduction
 
 ## Details
 
-See [`nmf`](https://rdrr.io/pkg/RcppML/man/nmf.html) for more
-information about other parameters.
+A thin wrapper over \`reduceData(\<expression\>, nmfParam(...))\`. On a
+disk-backed object only \`feats_to_use\` are read. With the default
+\`"auto"\`, they are read into memory when they fit GiottoDisk's memory
+budget (\`giottodisk.chunk_ram_frac\`), and otherwise streamed over the
+cells, one window at a time; \`method = "als"\` always streams and
+\`method = "rcppml"\` always reads. The history records the engine that
+ran.
 
 ## Examples
 

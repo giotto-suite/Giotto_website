@@ -61,7 +61,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -222,10 +222,10 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="4.3.9" id="giotto-439-in-development">Giotto 4.3.9 (in development)<a class="anchor" aria-label="anchor" href="#giotto-439-in-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="4.3.10" id="giotto-4310-in-development">Giotto 4.3.10 (in development)<a class="anchor" aria-label="anchor" href="#giotto-4310-in-development"></a></h2>
 <p>Requires GiottoClass 0.8.0.</p>
 <div class="section level3">
-<h3 id="breaking-changes-4-3-9">breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-4-3-9"></a></h3>
+<h3 id="breaking-changes-4-3-10">breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-4-3-10"></a></h3>
 <ul><li>The ONTraC v1 functions are removed: <code>installGiottoONTraCEnvironment()</code>, <code>getONTraCv1Input()</code>, <code>runONTraCV1()</code> and <code>loadOntraCResults()</code>. Use <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">GiottoConnect::runONTraC()</a></code>, which installs ONTraC on first use and stores its results in the object. Their plots are removed too, in favour of general ones: <code>plotSpatNicheClusterProb()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D()</a></code>, <code>plotSpatNicheClusterBin()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D()</a></code>, <code>plotCellTypeNTScore()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html" class="external-link">ridgePlot()</a></code>, <code>plotCTCompositionInNicheCluster()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html" class="external-link">plotLabelComposition()</a></code> and <code>plotNicheClusterConnectivity()</code> to <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html" class="external-link">GiottoConnect::plotONTraCConnectivity()</a></code>.</li>
 <li>MAST moves to GiottoConnect: <code>findMastMarkers()</code> and <code>findMastMarkers_one_vs_all()</code> are removed, with <code>method = "mast"</code> of <code><a href="../reference/findMarkers.html">findMarkers()</a></code>, <code><a href="../reference/findMarkers_one_vs_all.html">findMarkers_one_vs_all()</a></code> and <code><a href="../reference/findClusterTreeMarkers.html">findClusterTreeMarkers()</a></code> and the <code>adjust_columns</code> argument. <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runMAST.html" class="external-link">GiottoConnect::runMAST()</a></code> gives the same results. MAST is no longer in Suggests.</li>
 <li>
@@ -260,8 +260,13 @@
 <li>Louvain clustering runs through igraph (<code><a href="https://r.igraph.org/reference/cluster_louvain.html" class="external-link">igraph::cluster_louvain()</a></code>) instead of Python’s community module: <code>doLouvainCluster(version = "igraph")</code> (the new default), <code>clusterParam("louvain_igraph")</code> (<code>LouvainIgraphClusParam</code>), <code>clusterCells(cluster_method = "louvain_igraph")</code>, <code>subClusterCells(cluster_method = "louvain_igraph")</code> and <code>doLouvainSubCluster(version = "igraph")</code>. <code>"community"</code> / <code>"louvain_community"</code>, <code>LouvainCommunityClusParam</code> and <code>inst/python/python_louvain.py</code> are removed, and <code>louv_random</code> is deprecated. Clusters differ from the Python ones; <code><a href="../reference/doLouvainCluster.html">doLouvainCluster()</a></code> now sets a seed by default (<code>set_seed = TRUE</code>) for reproducible clusters.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-4-3-9">new<a class="anchor" aria-label="anchor" href="#new-4-3-9"></a></h3>
-<ul><li>
+<h3 id="new-4-3-10">new<a class="anchor" aria-label="anchor" href="#new-4-3-10"></a></h3>
+<ul><li>NMF is a Param family on <code><a href="https://giotto-suite.github.io/GiottoClass/reference/reduceData.html" class="external-link">reduceData()</a></code>, like PCA: <code>nmfParam(method = c("auto", "rcppml", "als"))</code>. <code>"als"</code> (alternating least squares with RcppML’s solvers) runs on in-memory matrices and is streamed over disk-backed expression by GiottoDisk, one cell window at a time; <code>"auto"</code> uses RcppML in memory, and on disk RcppML when the store fits the memory budget, the streaming engine otherwise (<code>dry_run = TRUE</code> shows the choice). <code><a href="../reference/runNMF.html">runNMF()</a></code> is a thin wrapper over it, with <code>method = "auto"</code> by default: in-memory results are unchanged.</li>
+<li>
+<code>filterParam("variance")</code> removes features without variance across cells (or with variance up to <code>min_var</code>) and keeps every cell. <code><a href="../reference/filterGiotto.html">filterGiotto()</a></code> takes it through a new <code>param</code> argument, which replaces the detection thresholds. Use it on continuous features such as image embeddings before <code><a href="../reference/runPCA.html">runPCA()</a></code>.</li>
+<li>
+<code><a href="../reference/createGiottoStereoSeqObjectBin.html">createGiottoStereoSeqObjectBin()</a></code>, <code><a href="../reference/createGiottoStereoSeqObjectCell.html">createGiottoStereoSeqObjectCell()</a></code> and the <code>create_gobject()</code> of <code><a href="../reference/importStereoSeq.html">importStereoSeq()</a></code> gain <code>load_transcripts</code>: the bin1 spots of the bin GEF as <code>giottoPoints</code> of feature type <code>"rna"</code>, one point per spot and gene at the spot’s center, with the spot’s count of that gene as <code>count</code>. It cannot be combined with <code>load_binpoints</code>. With <code>backend =</code> it needs a GiottoDisk whose Stereo-seq reader takes <code>load_transcripts</code>.</li>
+<li>
 <code><a href="../reference/runHMRF.html">runHMRF()</a></code> and <code><a href="../reference/runNeighborhoodPCA.html">runNeighborhoodPCA()</a></code> declare their papers (<code><a href="https://giotto-suite.github.io/GiottoClass/reference/methodCitation.html" class="external-link">methodCitation()</a></code>; Zhu et al. 2018 and BANKSY, Singhal et al. 2024): the citation is shown once per session and <code><a href="https://giotto-suite.github.io/GiottoClass/reference/objCitations.html" class="external-link">objCitations()</a></code> lists it.</li>
 <li>
 <code><a href="../reference/runLocalAutoCor.html">runLocalAutoCor()</a></code> and <code><a href="../reference/localAutoCorParam.html">localAutoCorParam()</a></code>: local spatial autocorrelation per cell and feature over a spatial network, with its z-score, stored as expression values (<code>local_moran</code>, <code>local_gi</code>, <code>local_gistar</code>, each with <code>_z</code>). <code>method = "moran"</code>: local Moran’s I (Anselin 1995; <code>variance = "conditional"</code> as spdep’s default, or <code>"total"</code>), as <code>spdep::localmoran()</code> with <code>style = "W"</code>. <code>"gi"</code> / <code>"gi*"</code>: Getis-Ord Gi / Gi* (Getis and Ord 1992), z-scores as <code>spdep::localG()</code>. Built from the spatial smoothing operator and <code>featStatsParam</code> power sums (needs the GiottoClass <code>gsource</code> with <code>featStatsParam</code> <code>sum3</code> / <code>sum4</code>); a disk backend adds its own method for its store.</li>
@@ -292,7 +297,7 @@
 <code><a href="../reference/createGiottoCosMxObject.html">createGiottoCosMxObject()</a></code> gains <code>meta_cols</code>: with a <code>backend</code>, the cell metadata columns to load (ignored with a warning without one).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="changes-4-3-9">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-9"></a></h3>
+<h3 id="changes-4-3-10">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-10"></a></h3>
 <ul><li>
 <code>findSpatialDomains(method = "hmrf")</code> fits the input it is given and stops with the steps when there is none, instead of falling back to the HVFs or all features. The recommended input is made beforehand: spatially variable genes (<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>), NMF factors or PCs of those (<code><a href="../reference/runNMF.html">runNMF()</a></code>, <code><a href="../reference/runPCA.html">runPCA()</a></code>), then <code>dim_reduction_to_use</code>. BANKSY keeps the HVFs by default.</li>
 <li>
@@ -312,8 +317,10 @@
 <li>The in-memory CosMx reader leaves out a cell with NA values in an exprMat as a cell missing from that matrix, with a warning naming it.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-4-3-9">bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-4-3-9"></a></h3>
+<h3 id="bug-fixes-4-3-10">bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-4-3-10"></a></h3>
 <ul><li>
+<code><a href="../reference/runPCA.html">runPCA()</a></code> and <code>reduceData(&lt;matrix&gt;, pcaParam())</code> with scaling leave out features with zero variance, with a warning naming them. Scaling divided them by 0, which filled the matrix with NaN and failed the PCA or later steps (for example image embeddings with ReLU features that are 0 in every cell).</li>
+<li>
 <code><a href="../reference/runNMF.html">runNMF()</a></code> works on disk-backed (GiottoDisk) expression: the selected features are read into memory before the factorization.</li>
 <li>Giotto installs from source on Windows again. A leftover configure script still set up the removed basilisk dependency and stopped the install.</li>
 <li>
@@ -335,6 +342,8 @@
 <code><a href="../reference/plotCellProximityFeats.html">plotCellProximityFeats()</a></code> works with its default <code>show_plot</code>, <code>save_plot</code> and <code>return_plot</code> (<code>NULL</code>); it failed with “argument is of length zero”.</li>
 <li>
 <code>clusterCells(cluster_method = "leiden")</code>, <code>subClusterCells(cluster_method = "leiden")</code> and <code><a href="../reference/subClusterCells.html">doLeidenSubCluster()</a></code> run again: they passed arguments of the retired Python Leiden to igraph’s. <code>pyth_leid_weight_col</code> names an edge attribute; both <code>pyth_leid_part_type</code> values use igraph’s modularity objective. <code>doLeidenCluster(return_gobject = FALSE)</code> returns the clusters as a table. <code>python_path</code> is deprecated in <code><a href="../reference/clusterCells.html">clusterCells()</a></code>, <code><a href="../reference/subClusterCells.html">subClusterCells()</a></code>, <code><a href="../reference/subClusterCells.html">doLeidenSubCluster()</a></code> and <code><a href="../reference/subClusterCells.html">doLouvainSubCluster()</a></code>.</li>
+<li>Stereo-seq tissue mask polygons (<code>load_mask = TRUE</code>, the default for <code>type = "bin"</code>) were upside down relative to the image and the spatial locations. They now follow the image’s rows, negated with <code>negative_y = TRUE</code>.</li>
+<li>Stereo-seq square bins (<code>type = "bin"</code>) are placed at their center: the GEF’s coordinates, the bin’s lowest x and y, plus half the bin size. They were placed at that corner, half a bin off the image. Their cell metadata gets <code>array_row</code> and <code>array_col</code>, the bin’s position in the grid.</li>
 <li>Clustering runs on a <code>giottoMulti</code>: <code><a href="../reference/doLeidenCluster.html">doLeidenCluster()</a></code> and <code><a href="../reference/clusterData.html">clusterData()</a></code> write clusters to the multi’s joint cell metadata.</li>
 <li>
 <code><a href="../reference/addStatistics.html">addStatistics()</a></code> on a <code>giottoMulti</code> computes polygon area per sample.</li>

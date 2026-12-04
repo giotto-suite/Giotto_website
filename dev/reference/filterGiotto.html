@@ -61,7 +61,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -245,7 +245,8 @@
 <span>  tag_cell_name <span class="op">=</span> <span class="st">"tag"</span>,</span>
 <span>  tag_feats <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  tag_feats_name <span class="op">=</span> <span class="st">"tag"</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  param <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -328,6 +329,14 @@ remove results to selected feat_types</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>verbose</p></dd>
 
+
+<dt id="arg-param">param<a class="anchor" aria-label="anchor" href="#arg-param"></a></dt>
+<dd><p>optional <code><a href="process_param.html">filterParam()</a></code> that replaces the
+<code>expression_threshold</code>, <code>feat_det_in_min_cells</code> and
+<code>min_det_feats_per_cell</code> arguments. For example <code>filterParam("variance")</code>
+removes features that are constant across cells (and keeps all cells),
+which suits continuous features such as image embeddings.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -350,7 +359,10 @@ feat_det_in_min_cells. This behavior is explained in detail here:
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"visium"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">filterGiotto</span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">filterGiotto</span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># remove features without variance, keep all cells</span></span>
+<span><span class="fu">filterGiotto</span><span class="op">(</span><span class="va">g</span>, param <span class="op">=</span> <span class="fu"><a href="process_param.html">filterParam</a></span><span class="op">(</span><span class="st">"variance"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

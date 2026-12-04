@@ -61,7 +61,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -239,7 +239,7 @@
 <span>  return_gobject <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  scale_unit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  k <span class="op">=</span> <span class="fl">20</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rcppml"</span><span class="op">)</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"rcppml"</span>, <span class="st">"als"</span><span class="op">)</span>,</span>
 <span>  rev <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  set_seed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  seed_number <span class="op">=</span> <span class="fl">1234</span>,</span>
@@ -286,7 +286,8 @@
 
 
 <dt id="arg-scale-unit">scale_unit<a class="anchor" aria-label="anchor" href="#arg-scale-unit"></a></dt>
-<dd><p>scale features before NMF (default = TRUE)</p></dd>
+<dd><p>scale the cell coordinates by each factor's weight
+(default = TRUE)</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -294,7 +295,10 @@
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>which implementation to use (only rcppml right now)</p></dd>
+<dd><p>`"auto"` (default): RcppML for in-memory expression; for
+disk-backed expression RcppML when it fits GiottoDisk's memory budget,
+otherwise GiottoDisk's streaming ALS. `"rcppml"` or `"als"` choose the
+engine (see [nmfParam()]).</p></dd>
 
 
 <dt id="arg-rev">rev<a class="anchor" aria-label="anchor" href="#arg-rev"></a></dt>
@@ -318,7 +322,8 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional parameters for NMF (see details)</p></dd>
+<dd><p>further settings of [nmfParam()] (`tol`, `maxit`), and for
+`"rcppml"` arguments of `RcppML::nmf()`</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -327,7 +332,13 @@
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>See <code><a href="https://rdrr.io/pkg/RcppML/man/nmf.html" class="external-link">nmf</a></code> for more information about other parameters.</p>
+    <p>A thin wrapper over `reduceData(&lt;expression&gt;, nmfParam(...))`. On a
+disk-backed object only `feats_to_use` are read. With the default
+`"auto"`, they are read into memory when they fit GiottoDisk's memory
+budget (`giottodisk.chunk_ram_frac`), and otherwise streamed over the
+cells, one window at a time; `method = "als"` always streams and
+`method = "rcppml"` always reads. The history records the engine that
+ran.</p>
     </div>
 
     <div class="section level2">

@@ -22,7 +22,8 @@ filterGiotto(
   tag_cell_name = "tag",
   tag_feats = FALSE,
   tag_feats_name = "tag",
-  verbose = TRUE
+  verbose = TRUE,
+  param = NULL
 )
 ```
 
@@ -102,6 +103,16 @@ filterGiotto(
 
   verbose
 
+- param:
+
+  optional
+  [`filterParam()`](https://giottosuite.com/dev/reference/process_param.md)
+  that replaces the `expression_threshold`, `feat_det_in_min_cells` and
+  `min_det_feats_per_cell` arguments. For example
+  `filterParam("variance")` removes features that are constant across
+  cells (and keeps all cells), which suits continuous features such as
+  image embeddings.
+
 ## Value
 
 giotto object
@@ -124,4 +135,7 @@ behavior is explained in detail here:
 g <- GiottoData::loadGiottoMini("visium")
 
 filterGiotto(g)
+
+# remove features without variance, keep all cells
+filterGiotto(g, param = filterParam("variance"))
 ```

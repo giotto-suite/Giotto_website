@@ -5,11 +5,17 @@ via the factory functions normParam(), scaleParam(), and adjustParam(),
 respectively.
 Requested operations are generated as method-specific param classes that
 contain all the parameters needed to perform them, editable through $&amp;lt;-.
-Construct a `filterParam` carrying the cell + feature filter thresholds
-used by [filterGiotto()]. `filterGiotto` builds this internally; direct
+Construct a filterParam carrying the cell + feature filter thresholds
+used by filterGiotto(). filterGiotto builds this internally; direct
 use is only needed when computing masks on a standalone matrix.
-Returns a `list(feats_keep, cells_keep)` of character ID vectors when
-passed to [filterData()].
+Returns a list(feats_keep, cells_keep) of character ID vectors when
+passed to filterData().
+filterParam(method = &quot;default&quot;) is Giotto's two-stage detection filter
+(expression_threshold, feat_det_in_min_cells,
+min_det_feats_per_cell). filterParam(method = &quot;variance&quot;) removes
+features whose variance across cells is at most min_var (or undefined)
+and keeps every cell; use it for continuous features such as image
+embeddings, where detection thresholds do not apply.
 Construct a `pcaParam` for use with [reduceData()]. `runPCA()` builds
 these internally; direct use is only needed when computing PCA on a
 standalone matrix.
@@ -20,11 +26,17 @@ via the factory functions normParam(), scaleParam(), and adjustParam(),
 respectively.
 Requested operations are generated as method-specific param classes that
 contain all the parameters needed to perform them, editable through $&amp;lt;-.
-Construct a `filterParam` carrying the cell + feature filter thresholds
-used by [filterGiotto()]. `filterGiotto` builds this internally; direct
+Construct a filterParam carrying the cell + feature filter thresholds
+used by filterGiotto(). filterGiotto builds this internally; direct
 use is only needed when computing masks on a standalone matrix.
-Returns a `list(feats_keep, cells_keep)` of character ID vectors when
-passed to [filterData()].
+Returns a list(feats_keep, cells_keep) of character ID vectors when
+passed to filterData().
+filterParam(method = &quot;default&quot;) is Giotto's two-stage detection filter
+(expression_threshold, feat_det_in_min_cells,
+min_det_feats_per_cell). filterParam(method = &quot;variance&quot;) removes
+features whose variance across cells is at most min_var (or undefined)
+and keeps every cell; use it for continuous features such as image
+embeddings, where detection thresholds do not apply.
 Construct a `pcaParam` for use with [reduceData()]. `runPCA()` builds
 these internally; direct use is only needed when computing PCA on a
 standalone matrix.
@@ -91,7 +103,7 @@ Returns a list with `u`, `d`, `v`, and `sdev` when passed to
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.9</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -259,11 +271,17 @@ via the factory functions <code>normParam()</code>, <code>scaleParam()</code>, a
 respectively.</p>
 <p>Requested operations are generated as method-specific param classes that
 contain all the parameters needed to perform them, editable through <code>$&lt;-</code>.</p>
-<p>Construct a `filterParam` carrying the cell + feature filter thresholds
-used by [filterGiotto()]. `filterGiotto` builds this internally; direct
+<p>Construct a <code>filterParam</code> carrying the cell + feature filter thresholds
+used by <code><a href="filterGiotto.html">filterGiotto()</a></code>. <code>filterGiotto</code> builds this internally; direct
 use is only needed when computing masks on a standalone matrix.</p>
-<p>Returns a `list(feats_keep, cells_keep)` of character ID vectors when
-passed to [filterData()].</p>
+<p>Returns a <code>list(feats_keep, cells_keep)</code> of character ID vectors when
+passed to <code><a href="https://giotto-suite.github.io/GiottoClass/reference/filterData.html" class="external-link">filterData()</a></code>.</p>
+<p><code>filterParam(method = "default")</code> is Giotto's two-stage detection filter
+(<code>expression_threshold</code>, <code>feat_det_in_min_cells</code>,
+<code>min_det_feats_per_cell</code>). <code>filterParam(method = "variance")</code> removes
+features whose variance across cells is at most <code>min_var</code> (or undefined)
+and keeps every cell; use it for continuous features such as image
+embeddings, where detection thresholds do not apply.</p>
 <p>Construct a `pcaParam` for use with [reduceData()]. `runPCA()` builds
 these internally; direct use is only needed when computing PCA on a
 standalone matrix.</p>
@@ -286,6 +304,7 @@ standalone matrix.</p>
 <span>  expression_threshold <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  feat_det_in_min_cells <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  min_det_feats_per_cell <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  min_var <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -322,19 +341,24 @@ class.</p></dd>
 
 
 <dt id="arg-expression-threshold">expression_threshold<a class="anchor" aria-label="anchor" href="#arg-expression-threshold"></a></dt>
-<dd><p>numeric. A value `&gt;= expression_threshold`
-counts as detected. Default `1`.</p></dd>
+<dd><p>numeric. A value <code>&gt;= expression_threshold</code>
+counts as detected. Default <code>1</code>. <code>method = "default"</code> only.</p></dd>
 
 
 <dt id="arg-feat-det-in-min-cells">feat_det_in_min_cells<a class="anchor" aria-label="anchor" href="#arg-feat-det-in-min-cells"></a></dt>
 <dd><p>integer. Keep features detected in at least
-this many cells. Default `100`.</p></dd>
+this many cells. Default <code>100</code>. <code>method = "default"</code> only.</p></dd>
 
 
 <dt id="arg-min-det-feats-per-cell">min_det_feats_per_cell<a class="anchor" aria-label="anchor" href="#arg-min-det-feats-per-cell"></a></dt>
 <dd><p>integer. Keep cells with at least this many
 detected features (counted only over kept features — Giotto's
-two-stage convention). Default `100`.</p></dd>
+two-stage convention). Default <code>100</code>. <code>method = "default"</code> only.</p></dd>
+
+
+<dt id="arg-min-var">min_var<a class="anchor" aria-label="anchor" href="#arg-min-var"></a></dt>
+<dd><p>numeric. Keep features with a variance above this value.
+Default <code>0</code> keeps every feature that varies at all. <code>method = "variance"</code> only.</p></dd>
 
 
 <dt id="arg-ncp">ncp<a class="anchor" aria-label="anchor" href="#arg-ncp"></a></dt>
@@ -346,7 +370,8 @@ two-stage convention). Default `100`.</p></dd>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
-<dd><p>logical. Scale columns by SD. Default `TRUE`. Streaming
+<dd><p>logical. Scale features by SD. Default `TRUE`. Features
+with zero variance are left out with a warning. Streaming
 backends (parquetExprStore) ignore this — scaling densifies the
 matrix and is incompatible with O(N*k) streaming.</p></dd>
 
@@ -387,7 +412,7 @@ or testing the substrate's method selection. Default `FALSE`.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A `defaultFilterParam` object.</p>
+    <p>A <code>defaultFilterParam</code> or <code>varianceFilterParam</code> object.</p>
 <p>Concrete `pcaParam` subclass object.</p>
     </div>
     <div class="section level2">
@@ -451,6 +476,11 @@ and rasters)</p></li>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">filterParam</span><span class="op">(</span>expression_threshold <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                  feat_det_in_min_cells <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                  min_det_feats_per_cell <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># drop features that are constant across cells</span></span>
+<span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, b <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, c <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cell1"</span>, <span class="st">"cell2"</span>, <span class="st">"cell3"</span><span class="op">)</span></span>
+<span><span class="fu">filterData</span><span class="op">(</span><span class="va">m</span>, <span class="fu">filterParam</span><span class="op">(</span><span class="st">"variance"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">pcaParam</span><span class="op">(</span><span class="st">"random"</span>, ncp <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
 <span><span class="va">p_auto</span> <span class="op">&lt;-</span> <span class="fu">pcaParam</span><span class="op">(</span><span class="st">"auto"</span>, ncp <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>  <span class="co"># substrate picks the flavor</span></span>
 <span><span class="co"># Inspect the substrate's choice without running PCA:</span></span>
