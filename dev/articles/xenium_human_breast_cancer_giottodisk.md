@@ -1,4 +1,4 @@
-# Xenium Human Breast Cancer: Biomarker Panel
+# Xenium Human Breast Cancer: Niches and Motifs
 
 ## 1 Overview
 
@@ -13,32 +13,30 @@ the rest of the section. For the same platform in memory, see [Xenium
 Human Breast Cancer
 Pre-Release](https://giottosuite.com/dev/articles/xenium_breast_cancer.md).
 
-The whole tutorial took about 7.5 minutes with 4 parallel workers on a
-64 GB computer, and about 8 minutes in a simulated 16 GB setup ([Using
-less memory](#using-less-memory)); [Run time and
-memory](#run-time-and-memory) shows the time and memory of each step for
-both.
+The whole tutorial took about 4.8 minutes with 4 parallel workers on a
+64 GB computer; [Run time and memory](#run-time-and-memory) shows the
+time and memory of each step.
 
 ## 2 Install packages
 
 ``` r
 
 # Install Giotto Suite once (see the Installation page)
-install.packages("GiottoUtils",
+install.packages(c("remotes", "GiottoUtils"),
     repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
 GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE)
 
-install.packages(c("RcppHNSW", "geometry", "wk", "duckdb", "DBI", "dbplyr"))
+install.packages(c("BiocManager", "RcppHNSW", "ggdendro", "blosc"))
 BiocManager::install("scran")
 ```
 
+`ref = "disk_full"` also installs **GiottoIngest**, which writes the
+transcript tiles in Rust, **GiottoKernels**, compiled kernels that speed
+up PCA and spatial statistics, and **smotif** with its Rust backend
+**smotifrs** for the motif section, all prebuilt on r-universe.
+
 The Xenium files are zarr archives, decoded with the **blosc** package.
 On Linux, `pak::pak("blosc")` also installs the system library it needs.
-
-``` r
-
-install.packages("blosc")
-```
 
 ## 3 Dataset explanation
 
@@ -49,14 +47,11 @@ section. S1_Bot is ductal carcinoma in situ, T1c N0 M0, grade 3, HER2
 1+: tumor fills the ducts but an intact myoepithelial layer still bounds
 them, with stroma and immune infiltrate around both.
 
-The gene panel, number of cells, transcripts and area of section S1_Bot:
-
-|  |  |
-|:---|:---|
-| panel: | Xenium Human Breast Cancer HK Gene Panel, 280 targets + 261 controls |
-| cells: | 254,480 |
-| transcripts: | 142,664,090 decoded, 117,682,273 above the Q20 cutoff |
-| area: | 89.0 mm^2 of section S1_Bot, 204 fields of view, 0.2125 um/px |
+Section S1_Bot covers 89.0 mm² in 204 fields of view, imaged at 0.2125
+um per pixel, and holds 254,480 cells. Its panel, the Xenium Human
+Breast Cancer HK Gene Panel, has 280 gene targets and 261 controls, and
+117,682,273 of its decoded transcripts pass the qv \>= 20 cutoff applied
+below.
 
 The export comes from Xenium Onboard Analysis 4.0.1.1. Cells are
 segmented by the vendor pipeline, and a cell x gene matrix ships with
@@ -79,8 +74,10 @@ subset)**.
 
 That is 5.9 GB zipped and about the same unpacked, because the files
 inside are already compressed. It holds `experiment.xenium`,
-`gene_panel.json`, `morphology_focus/` and four `*.zarr.zip` archives.
-Leave the `.zarr.zip` archives zipped: GiottoDisk reads them in place.
+`gene_panel.json`, `morphology_focus/` and the `*.zarr.zip` archives;
+this tutorial reads the three below, not `analysis.zarr.zip` (10x’s own
+cell clusters). Leave the `.zarr.zip` archives zipped: GiottoDisk reads
+them in place.
 
 | zarr archive | what it holds | size |
 |----|----|---:|
@@ -97,13 +94,14 @@ default path below finds the data, or set `XENIUM_DIR` to where it is.
 
 ``` r
 
+Sys.setenv(ARROW_DEFAULT_MEMORY_POOL = "system")
 library(arrow)
 library(Giotto); library(GiottoDisk)
 library(data.table)
 
 XENIUM_DIR     <- Sys.getenv("XENIUM_DIR", "Human_Breast_Biomarkers_S1_Bot_xe_outs")  # the unpacked bundle, read only
-VAULT          <- Sys.getenv("GIOTTO_VAULT", "vault")                                  # the GiottoDisk store
-results_folder <- "results"                                                            # Giotto figures, saved as PNGs
+VAULT          <- Sys.getenv("GIOTTO_VAULT", "vault")  # the GiottoDisk store
+results_folder <- "results"  # Giotto figures, saved as PNGs
 
 # set an appropriate amount of parallel workers for your computer
 WORKERS <- 4
@@ -111,6 +109,7 @@ WORKERS <- 4
 # WORKERS <- 2
 # options(giotto.cores = 4)
 future::plan(future::multisession, workers = WORKERS)
+options(tilework.par_method = "biocparallel", tilework.warn_sequential = FALSE)
 
 instructions <- createGiottoInstructions(save_dir = results_folder,
                                          save_plot = TRUE, show_plot = TRUE,
@@ -125,23 +124,25 @@ setArtifactDumpDir(giotto_source)
 `sourceCreate()` makes the vault, a managed project folder that holds
 the object on disk. `setArtifactDumpDir()` sends every expression and
 spatial write into it, so saving later has nothing to gather from
-temporary folders.
+temporary folders. `ARROW_DEFAULT_MEMORY_POOL = "system"` has to be set
+before `arrow` loads: Arrow then hands the memory it frees back to the
+system instead of keeping it for reuse, which lowers the peak while the
+data are read.
 
 ### 4.1 Using less memory
 
 Each worker is a separate R session holding its own share of the work,
-so the worker count above is the setting to lower on a smaller machine;
-the tiled steps then run more slowly. Reading the transcripts also
-converts them with one process per Giotto core, about 2 GB each here. On
-a 16 GB computer, uncomment the two lines under `WORKERS <- 4` above,
-for 2 workers and 4 cores; `options(giotto.cores = 4)` has to come after
+so the worker count above is the setting to lower on a smaller machine.
+Reading the transcripts also converts them with one process per Giotto
+core, about 2 GB each here. On a 16 GB computer, uncomment the two lines
+under `WORKERS <- 4` above, for 2 workers and 4 cores;
+`options(giotto.cores = 4)` has to come after
 [`library(Giotto)`](https://giottosuite.com), which resets it. The
 workers keep the memory they used to read the data until they are
 restarted, which [Aggregating transcripts into
 expression](#aggregating-transcripts-into-expression) does before the
-next step. [Run time and memory](#run-time-and-memory) shows the 16 GB
-setup beside this one. The vault grows to about 6.5 GB, next to the 6 GB
-bundle.
+next step. [Run time and memory](#run-time-and-memory) says how the 16
+GB setup ran.
 
 ## 5 Read the data
 
@@ -150,7 +151,8 @@ reads the zarr archives in place, converts each product to parquet once,
 and caches it in the vault. Passing the vault as `backend` makes the
 object a disk-backed project. The transcripts are loaded and the
 vendor’s cell x gene matrix is not: the expression is built from the
-transcripts below.
+transcripts below. GiottoIngest writes the transcript tiles in Rust; the
+stores are the same as those GiottoDisk writes without it.
 
 ``` r
 
@@ -225,7 +227,8 @@ later.
 ``` r
 
 # restart the workers: they keep the memory they used to read the data, new ones start empty
-future::plan(future::sequential); future::plan(future::multisession, workers = WORKERS)
+future::plan(future::sequential)
+future::plan(future::multisession, workers = WORKERS)
 g_xen <- aggregateFeatures(g_xen, spat_info = "cell", feat_info = "rna",
                            verbose = FALSE)
 g_xen <- aggregateFeatures(g_xen, spat_info = "cell", feat_info = "NegControlProbe",
@@ -1009,16 +1012,16 @@ motifs <- lapply(MOTIF_GROUPS, function(cell_ids)
   cellProximityMotifs(subsetGiotto(g_xen, cell_ids = cell_ids, verbose = FALSE),
                       spatial_network_name = "Delaunay_network",
                       cluster_column       = "cell_type_broad",
-                      size                 = 3L,
+                      size                 = 3,
                       null                 = "conditional",
-                      n_perm               = 1000L,
+                      n_perm               = 1000,
                       set_seed             = TRUE,
                       seed_number          = SEED))
 
 cat(sprintf("%s: %d motif classes, %d enriched and %d depleted at adjusted p <= 0.05\n",
-            names(motifs), vapply(motifs, nrow, 1L),
-            vapply(motifs, function(m) sum(m$p_adj <= 0.05 & m$z > 0), 1L),
-            vapply(motifs, function(m) sum(m$p_adj <= 0.05 & m$z < 0), 1L)), sep = "")
+            names(motifs), vapply(motifs, nrow, 1),
+            vapply(motifs, function(m) sum(m$p_adj <= 0.05 & m$z > 0), 1),
+            vapply(motifs, function(m) sum(m$p_adj <= 0.05 & m$z < 0), 1)), sep = "")
 ```
 
     tumor_interface: 2297 motif classes, 160 enriched and 171 depleted at adjusted p <= 0.05
@@ -1050,52 +1053,83 @@ plotMotifGlyphs(g_xen, motifs$non_tumor, cell_color_code = CELL_TYPE_COLORS,
 
 The same motif can be compared between the two compartments by its fold
 over the null. Only motifs seen at least 100 times in both are compared,
-so neither fold rests on a handful of instances, and only motifs
-enriched in the tumor / interface compartment (adjusted p \<= 0.05) are
-kept. They are ranked by that adjusted p-value, then by the ratio of the
-two folds. The ratio ranks the motifs; it is not a test of the
-difference between the compartments.
+so neither fold rests on a handful of instances. The table keeps the
+motifs enriched in the tumor / interface compartment (adjusted p \<=
+0.05) and ranks them by their z score there, the number of standard
+deviations the observed count lies above the null. The log2 ratio of the
+two folds compares the compartments; it is not a test of the difference
+between them.
 
 ``` r
 
 motif_contrast <- merge(
-  motifs$tumor_interface[, .(motif_id, observed_tumor = observed, fold_tumor = fold,
-                             p_adj_tumor = p_adj)],
-  motifs$non_tumor[, .(motif_id, observed_non_tumor = observed, fold_non_tumor = fold)],
-  by = "motif_id")[observed_tumor >= 100 & observed_non_tumor >= 100 &
-                     p_adj_tumor <= 0.05 & fold_tumor > 1]
+  motifs$tumor_interface[, .(motif_id, observed_tumor = observed, z_tumor = z,
+                             fold_tumor = fold, p_adj_tumor = p_adj)],
+  motifs$non_tumor[, .(motif_id, observed_non_tumor = observed, z_non_tumor = z,
+                       fold_non_tumor = fold, p_adj_non_tumor = p_adj)],
+  by = "motif_id")[observed_tumor >= 100 & observed_non_tumor >= 100]
 motif_contrast[, log2_tumor_vs_non_tumor := log2(fold_tumor / fold_non_tumor)]
-setorder(motif_contrast, p_adj_tumor, -log2_tumor_vs_non_tumor)
 
-head(motif_contrast[, .(motif_id, p_adj_tumor = signif(p_adj_tumor, 2),
-                        fold_tumor = round(fold_tumor, 2),
-                        fold_non_tumor = round(fold_non_tumor, 2),
-                        log2_tumor_vs_non_tumor = round(log2_tumor_vs_non_tumor, 2))], 10)
+tumor_motifs <- motif_contrast[p_adj_tumor <= 0.05 & fold_tumor > 1][order(-z_tumor)]
+head(tumor_motifs[, .(motif_id, z_tumor = round(z_tumor, 1),
+                      p_adj_tumor = signif(p_adj_tumor, 2),
+                      fold_tumor = round(fold_tumor, 2),
+                      fold_non_tumor = round(fold_non_tumor, 2),
+                      log2_tumor_vs_non_tumor = round(log2_tumor_vs_non_tumor, 2))], 10)
 ```
 
-    motif_id                                                       p_adj_tumor  fold_tumor  fold_non_tumor  log2_tumor_vs_non_tumor
-    size3_open_epithelial_luminal-endothelial-myoepithelial        0.016        1.48        0.75            0.98                   
-    size3_open_epithelial_basal-endothelial-proliferating          0.016        2.15        1.13            0.93                   
-    size3_closed_endothelial-epithelial_luminal-myoepithelial      0.016        1.49        0.84            0.82                   
-    size3_open_epithelial_luminal-fibroblast_CAF-proliferating     0.016        1.24        0.70            0.82                   
-    size3_closed_epithelial_luminal-fibroblast_CAF-myoepithelial   0.016        1.49        0.86            0.80                   
-    size3_open_unassigned-endothelial-myoepithelial                0.016        1.63        0.99            0.72                   
-    size3_closed_epithelial_luminal-fibroblast_CAF-fibroblast_CAF  0.016        1.93        1.17            0.72                   
-    size3_open_epithelial_basal-myoepithelial-proliferating        0.016        1.19        0.75            0.68                   
-    size3_open_epithelial_luminal-myoepithelial-myoepithelial      0.016        1.54        0.97            0.67                   
-    size3_open_fibroblast_CAF-epithelial_luminal-pericyte_SMC      0.016        1.87        1.23            0.60                   
+    motif_id                                                             z_tumor  p_adj_tumor  fold_tumor  fold_non_tumor  log2_tumor_vs_non_tumor
+    size3_open_epithelial_luminal-epithelial_basal-epithelial_basal      19.2     0.016        1.88        2.48            -0.40                  
+    size3_open_myoepithelial-epithelial_basal-epithelial_basal           17.5     0.016        1.99        1.75            0.18                   
+    size3_open_epithelial_basal-fibroblast_CAF-proliferating             16.9     0.016        2.16        1.56            0.47                   
+    size3_open_epithelial_luminal-myoepithelial-myoepithelial            16.8     0.016        1.54        0.97            0.67                   
+    size3_open_epithelial_luminal-immune_myeloid-immune_myeloid          15.3     0.016        1.91        1.90            0.00                   
+    size3_open_epithelial_basal-endothelial-proliferating                13.5     0.016        2.15        1.13            0.93                   
+    size3_open_epithelial_luminal-epithelial_luminal-epithelial_luminal  13.2     0.016        1.01        1.01            0.01                   
+    size3_closed_epithelial_luminal-epithelial_luminal-unassigned        13.0     0.016        1.06        1.15            -0.13                  
+    size3_closed_epithelial_luminal-myoepithelial-myoepithelial          11.8     0.016        1.40        0.99            0.50                   
+    size3_open_myoepithelial-epithelial_luminal-fibroblast_CAF           11.3     0.016        1.85        1.36            0.44                   
+
+The two maps show one motif from each side, each within its own
+compartment: of the motifs enriched in the tumor / interface
+compartment, the one with the largest log2 ratio, and of the motifs
+enriched in the non-tumor compartment (adjusted p \<= 0.05) more than in
+the tumor (negative ratio), the one with the highest z score there.
 
 ``` r
 
-top_tumor_motif <- motif_contrast[1, motif_id]
+tumor_specific <- tumor_motifs[which.max(log2_tumor_vs_non_tumor), motif_id]
+non_tumor_specific <- motif_contrast[p_adj_non_tumor <= 0.05 & fold_non_tumor > 1 &
+                                     log2_tumor_vs_non_tumor < 0][which.max(z_non_tumor), motif_id]
+c(tumor_interface = tumor_specific, non_tumor = non_tumor_specific)
+```
+
+                                              tumor_interface 
+    "size3_open_epithelial_luminal-endothelial-myoepithelial" 
+                                                    non_tumor 
+        "size3_open_fibroblast_CAF-endothelial-myoepithelial"
+
+``` r
+
 spatMotifPlot(subsetGiotto(g_xen, cell_ids = MOTIF_GROUPS$tumor_interface, verbose = FALSE),
-              motif_id = top_tumor_motif,
+              motif_id = tumor_specific,
               cluster_column       = "cell_type_broad",
               spatial_network_name = "Delaunay_network",
               save_param = list(save_name = "motif_spatial_tumor_interface"))
 ```
 
-![](images/xenium_human_breast_cancer_giottodisk/21_motif-spatial.png)
+![](images/xenium_human_breast_cancer_giottodisk/21_motif-spatial-tumor.png)
+
+``` r
+
+spatMotifPlot(subsetGiotto(g_xen, cell_ids = MOTIF_GROUPS$non_tumor, verbose = FALSE),
+              motif_id = non_tumor_specific,
+              cluster_column       = "cell_type_broad",
+              spatial_network_name = "Delaunay_network",
+              save_param = list(save_name = "motif_spatial_non_tumor"))
+```
+
+![](images/xenium_human_breast_cancer_giottodisk/22_motif-spatial-non-tumor.png)
 
 ``` r
 
@@ -1121,47 +1155,43 @@ g_xen <- saveGiotto(g_xen, name = "motifs", overwrite = TRUE, verbose = FALSE)
 
 ## 15 Run time and memory
 
-This page was built on a computer with 18 cores and 64 GB of memory. The
-time and peak memory of each section were measured in two setups:
+How long each section of this tutorial took and the most memory it used,
+on the computer that built this page, an Apple M5 Pro with 18 cores and
+64 GB of memory. The run used the 4 workers of [Packages and
+setup](#packages-and-setup) and 4 cores. About 4.8 minutes in total.
 
-- **4 workers and 10 cores, 64 GB** (blue): the tutorial as written,
-  with the workers set in [Packages and setup](#packages-and-setup).
-  About 7.5 minutes in total.
-- **2 workers and 4 cores, 16 GB** (orange): the setup from [Using less
-  memory](#using-less-memory), simulated on the same computer.
-  GiottoDisk was told only the memory a 16 GB laptop has free, and the
-  run would have been stopped past 16 GB. About 8.3 minutes in total.
+Reading the data takes 1.4 minutes. Clustering is the longest step after
+it, at about 1.3 minutes; every other section takes under a minute.
 
-Reading the data is the only section where the two setups differ: 3.5
-minutes and 26 GB with 4 workers, 4.3 minutes and 15 GB with 2 workers
-and 4 cores. The analysis after it takes about 4 minutes and at most 11
-GB in both, with clustering the longest step at about 1.5 minutes. Both
-runs gave the same clusters, cell types and niches; only the UMAP layout
-differs. A 16 GB computer usually has about 12 GB free once the system
-and other programs are running, so expect reading the data to be slower
-there while the system swaps or compresses memory.
-
-![](images/xenium_human_breast_cancer_giottodisk/22_run-cost.png)
+![](images/xenium_human_breast_cancer_giottodisk/23_run-cost.png)
 
 Memory is the physical memory of the R session and its parallel workers
 together, as a task manager reports it, sampled once a second; each bar
-is the highest value during that section.
+is the highest value during that section. It rises to about 12 GB while
+the data are read and stays at or below 11 GB afterwards.
+
+With the two lines from [Using less memory](#using-less-memory), and
+GiottoDisk told only the memory a 16 GB laptop has free, the run took
+the same time and also peaked at 12 GB. A 16 GB computer usually has
+about 12 GB free once the system and other programs are running, so
+expect reading the data to be slower there while the system swaps or
+compresses memory.
 
 **Time and memory per section**
 
-| Section | Time, 64 GB | Peak memory, 64 GB | Time, 16 GB | Peak memory, 16 GB |
-|----|---:|---:|---:|---:|
-| Packages and setup | 7 s | 1 GB | 6 s | 2 GB |
-| Read the data | 3.5 min | 26 GB | 4.3 min | 15 GB |
-| Quality control and filtering | 13 s | 6 GB | 9 s | 6 GB |
-| Normalization and feature selection | 4 s | 5 GB | 4 s | 4 GB |
-| Dimension reduction | 6 s | 8 GB | 7 s | 8 GB |
-| Clustering | 1.4 min | 9 GB | 1.5 min | 9 GB |
-| Cell type annotation | 20 s | 10 GB | 20 s | 9 GB |
-| Cell types in the tissue | 43 s | 9 GB | 41 s | 9 GB |
-| Spatial niches | 40 s | 11 GB | 41 s | 11 GB |
-| Spatial motifs | 28 s | 11 GB | 28 s | 11 GB |
-| **Total** | **7.5 min** | **26 GB** | **8.3 min** | **15 GB** |
+| Section                             |        Time | Peak memory |
+|-------------------------------------|------------:|------------:|
+| Packages and setup                  |         6 s |        1 GB |
+| Read the data                       |     1.4 min |       12 GB |
+| Quality control and filtering       |        10 s |        7 GB |
+| Normalization and feature selection |         4 s |        7 GB |
+| Dimension reduction                 |         6 s |        9 GB |
+| Clustering                          |     1.3 min |        9 GB |
+| Cell type annotation                |         9 s |       10 GB |
+| Cell types in the tissue            |        43 s |        9 GB |
+| Spatial niches                      |        31 s |       11 GB |
+| Spatial motifs                      |        17 s |       11 GB |
+| **Total**                           | **4.8 min** |   **12 GB** |
 
 ## 16 Session information
 
@@ -1190,76 +1220,73 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base     
 
     other attached packages:
-    [1] data.table_1.18.6.1 GiottoDisk_0.0.0.6  Giotto_4.3.5       
-    [4] GiottoClass_0.7.26  arrow_25.0.1       
+    [1] data.table_1.18.6.1 GiottoDisk_0.0.0.8  Giotto_4.3.7       
+    [4] GiottoClass_0.8.0   arrow_26.0.1.1     
 
     loaded via a namespace (and not attached):
       [1] RColorBrewer_1.1-3          ggdendro_0.2.0             
-      [3] wk_0.9.5                    jsonlite_2.0.0             
+      [3] jsonlite_2.0.0              wk_0.9.5                   
       [5] magrittr_2.0.5              farver_2.1.2               
-      [7] rmarkdown_2.32              ragg_1.5.2                 
-      [9] vctrs_0.7.3                 memoise_2.0.1              
-     [11] GiottoUtils_0.2.9           terra_1.9-50               
-     [13] htmltools_0.5.9             S4Arrays_1.12.1            
-     [15] BiocNeighbors_2.6.0         blosc_0.1.2                
-     [17] SparseArray_1.12.3          sass_0.4.10                
-     [19] parallelly_1.48.0           bslib_0.12.0               
-     [21] htmlwidgets_1.6.4           plotly_4.12.1              
-     [23] cachem_1.1.0                igraph_2.3.4               
+      [7] rmarkdown_2.32              vctrs_0.7.3                
+      [9] memoise_2.0.1               GiottoUtils_0.2.10         
+     [11] terra_1.9-60                htmltools_0.5.9            
+     [13] S4Arrays_1.12.1             BiocNeighbors_2.6.0        
+     [15] blosc_0.1.2                 SparseArray_1.12.3         
+     [17] sass_0.5.0                  parallelly_1.50.0          
+     [19] bslib_0.12.0                htmlwidgets_1.6.4          
+     [21] plotly_4.12.1               cachem_1.1.0               
+     [23] GiottoIngest_0.1.0          igraph_2.3.4               
      [25] lifecycle_1.0.5             pkgconfig_2.0.3            
-     [27] rsvd_1.0.6                  Matrix_1.7-5               
+     [27] rsvd_2.0.0                  Matrix_1.7-5               
      [29] R6_2.6.1                    fastmap_1.2.0              
      [31] magic_1.6-1-1               MatrixGenerics_1.24.0      
-     [33] future_1.80.0               digest_0.6.39              
+     [33] future_1.82.0               digest_0.6.39              
      [35] colorspace_2.1-4            S4Vectors_0.50.3           
      [37] dqrng_0.4.1                 irlba_2.4.1                
-     [39] textshaping_1.0.5           GenomicRanges_1.64.0       
-     [41] beachmat_2.28.0             filelock_1.0.3             
-     [43] labeling_0.4.3              progressr_1.1.0            
-     [45] httr_1.4.9                  polyclip_1.10-7            
-     [47] abind_1.4-8                 compiler_4.6.1             
-     [49] smotif_0.2.0                bit64_4.8.6                
-     [51] withr_3.0.3                 smotifrs_0.2.0             
-     [53] S7_0.2.2                    backports_1.5.1            
-     [55] BiocParallel_1.46.0         viridis_0.6.5              
-     [57] DBI_1.3.0                   ggforce_0.5.0              
-     [59] R.utils_2.13.0              duckdb_1.5.6               
-     [61] MASS_7.3-65                 DelayedArray_0.38.2        
-     [63] bluster_1.22.0              gtools_3.9.5               
-     [65] GiottoVisuals_0.2.16        tools_4.6.1                
-     [67] otel_0.2.0                  future.apply_1.21.0        
-     [69] R.oo_1.27.1                 glue_1.8.1                 
-     [71] dbscan_1.2.7                grid_4.6.1                 
-     [73] checkmate_2.3.4             cluster_2.1.8.2            
-     [75] generics_0.1.4              gtable_0.3.6               
-     [77] R.methodsS3_1.8.2           tidyr_1.3.2                
-     [79] metapod_1.20.0              BiocSingular_1.28.1        
-     [81] tidygraph_1.3.1             ScaledMatrix_1.20.0        
-     [83] xml2_1.6.0                  XVector_0.52.0             
-     [85] BiocGenerics_0.58.1         tilework_1.0.0.9000        
-     [87] ggrepel_0.9.8               pillar_1.11.1              
-     [89] limma_3.68.5                nanoarrow_0.9.0            
-     [91] RcppHNSW_0.7.0              dplyr_1.2.1                
-     [93] tweenr_2.0.3                lattice_0.22-9             
-     [95] bit_4.6.0                   tidyselect_1.2.1           
-     [97] locfit_1.5-9.12             SingleCellExperiment_1.34.0
-     [99] scuttle_1.22.0              knitr_1.52                 
-    [101] gridExtra_2.3.1             IRanges_2.46.0             
-    [103] Seqinfo_1.2.0               edgeR_4.10.7               
-    [105] SummarizedExperiment_1.42.0 scattermore_1.2            
-    [107] stats4_4.6.1                xfun_0.62                  
-    [109] graphlayouts_1.2.5          Biobase_2.72.0             
-    [111] statmod_1.5.2               matrixStats_1.5.0          
-    [113] yaml_2.3.12                 GiottoKernels_0.3.0        
-    [115] evaluate_1.0.5              codetools_0.2-20           
-    [117] ggraph_2.2.2                tibble_3.3.1               
-    [119] colorRamp2_0.1.1            cli_3.6.6                  
-    [121] uwot_0.2.5                  geometry_0.5.2             
-    [123] systemfonts_1.3.2           jquerylib_0.1.4            
-    [125] Rcpp_1.1.2                  globals_0.20.0             
-    [127] dbplyr_2.6.0                png_0.1-9                  
-    [129] parallel_4.6.1              ggplot2_4.0.3              
-    [131] assertthat_0.2.1            scran_1.40.0               
-    [133] listenv_1.1.0               viridisLite_0.4.3          
-    [135] scales_1.4.0                purrr_1.2.2                
-    [137] rlang_1.3.0                 cowplot_1.2.0
+     [39] GenomicRanges_1.64.0        beachmat_2.28.0            
+     [41] labeling_0.4.3              progressr_1.1.0            
+     [43] httr_1.4.9                  polyclip_1.10-7            
+     [45] abind_1.4-8                 compiler_4.6.1             
+     [47] smotif_0.2.0                bit64_4.8.6                
+     [49] withr_3.0.3                 smotifrs_0.2.0             
+     [51] S7_1.0.0                    backports_1.5.1            
+     [53] BiocParallel_1.46.0         viridis_0.6.5              
+     [55] ggforce_0.5.0               R.utils_2.13.0             
+     [57] sedonadb_0.5.0.9000         MASS_7.3-65                
+     [59] DelayedArray_0.38.2         bluster_1.22.0             
+     [61] gtools_3.9.5                GiottoVisuals_0.2.16       
+     [63] tools_4.6.1                 otel_0.3.0                 
+     [65] R.oo_1.27.1                 glue_1.8.1                 
+     [67] dbscan_1.3.0                grid_4.6.1                 
+     [69] checkmate_2.3.4             cluster_2.1.8.2            
+     [71] generics_0.1.4              gtable_0.3.6               
+     [73] R.methodsS3_1.8.2           tidyr_1.3.2                
+     [75] BiocSingular_1.28.1         tidygraph_1.3.1            
+     [77] ScaledMatrix_1.20.0         metapod_1.20.0             
+     [79] XVector_0.52.0              BiocGenerics_0.58.1        
+     [81] tilework_1.0.0.9000         ggrepel_0.9.8              
+     [83] pillar_1.11.1               nanoarrow_0.9.0            
+     [85] RcppHNSW_0.7.0              limma_3.68.5               
+     [87] dplyr_1.2.1                 tweenr_2.0.3               
+     [89] lattice_0.22-9              bit_4.6.0                  
+     [91] tidyselect_1.2.1            SingleCellExperiment_1.34.0
+     [93] locfit_1.5-9.12             scuttle_1.22.0             
+     [95] knitr_1.52                  gridExtra_2.3.1            
+     [97] IRanges_2.46.0              Seqinfo_1.2.0              
+     [99] edgeR_4.10.7                SummarizedExperiment_1.42.0
+    [101] scattermore_1.2             stats4_4.6.1               
+    [103] xfun_0.62                   graphlayouts_1.2.5         
+    [105] Biobase_2.72.0              statmod_1.5.2              
+    [107] matrixStats_1.5.0           yaml_2.3.12                
+    [109] GiottoKernels_0.3.0         evaluate_1.0.5             
+    [111] codetools_0.2-20            ggraph_2.2.2               
+    [113] tibble_3.3.1                colorRamp2_0.1.1           
+    [115] cli_3.6.6                   uwot_0.2.5                 
+    [117] geometry_0.5.2              jquerylib_0.1.4            
+    [119] Rcpp_1.1.2                  globals_0.20.0             
+    [121] png_0.1-9                   parallel_4.6.1             
+    [123] ggplot2_4.0.4               assertthat_0.2.1           
+    [125] scran_1.40.0                listenv_1.1.0              
+    [127] geoarrow_0.4.4              viridisLite_0.4.3          
+    [129] scales_1.4.0                purrr_1.2.2                
+    [131] rlang_1.3.0                 cowplot_1.2.0

@@ -146,8 +146,8 @@ Clear filters
 [Spatial in situ transcriptomics Xenium Human Breast Cancer Pre-Release
 Xenium · human · breast · cancer RNA0–500
 genessubcellular](https://giottosuite.com/dev/articles/xenium_breast_cancer.md)
-[Spatial in situ transcriptomics Xenium Human Breast Cancer: Biomarker
-Panel Xenium · human · breast · cancer GiottoDiskRNA0–500
+[Spatial in situ transcriptomics Xenium Human Breast Cancer: Niches and
+Motifs Xenium · human · breast · cancer GiottoDiskRNA0–500
 genessubcellular](https://giottosuite.com/dev/articles/xenium_human_breast_cancer_giottodisk.md)
 [Spatial in situ transcriptomics Atera Human Breast Cancer Atera · human
 · breast · cancer GiottoDiskRNA5,000+ genessingle
