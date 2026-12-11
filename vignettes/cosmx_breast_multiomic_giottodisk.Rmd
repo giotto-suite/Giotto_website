@@ -49,15 +49,16 @@ For RNA alone on CosMx, read with the same disk-backed reader, see
 ```{r install, eval = FALSE}
 install.packages(c("remotes", "GiottoUtils"),
     repos = c("https://giotto-suite.r-universe.dev", "https://cloud.r-project.org"))
-GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE) # Giotto 4.3.9 or later
+GiottoUtils::suite_install(ref = "disk_full", install_arrow = TRUE) # Giotto 4.3.11 or later
 install.packages(c("BiocManager", "RcppHNSW", "ggdendro"))
 BiocManager::install("scran")
+install.packages("spatialHMRF", repos = c("https://drieslab.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
 `ref = "disk_full"` installs Giotto and GiottoDisk with the optional speed-ups
 this tutorial uses: `GiottoKernels` (a faster PCA), `SedonaDB` (faster spatial
 queries), `cosmxscan` (reads the CosMx count
-matrix), `spatialHMRF` (spatial domains), `smotif` and `edgeicg` (cell contacts). The other lines add packages Giotto suggests but does not install. The versions this page was built with are listed in
+matrix), `smotif` and `edgeicg` (cell contacts). The other lines add packages Giotto suggests but does not install, among them `spatialHMRF` (spatial domains). The versions this page was built with are listed in
 [Session info](#session-info).
 
 # Dataset explanation
@@ -1469,14 +1470,14 @@ pDataDT(g, feat_type = "rna")[, .(cells = .N, domains = paste(sort(as.integer(un
                               <char> <int>  <char>
  1:       tumor nest (MUCL1+ AZGP1+) 37918       4
  2:         tumor nest (APOD+ FASN+) 29736      12
- 3:               immune-rich stroma 18889       5
- 4:              necrotic tumor core 11122       3
+ 3:               immune-rich stroma 18885       5
+ 4:              necrotic tumor core 11121       3
  5:           macrophage-rich stroma 10000      11
- 6:                  fibrotic stroma  8366       6
+ 6:                  fibrotic stroma  8373       6
  7: lymphoid aggregate (B cell-rich)  7546       7
- 8:                     perivascular  7173       9
+ 8:                     perivascular  7177       9
  9:                          adipose  4851      10
-10:            vessels (endothelial)  4514       8
+10:            vessels (endothelial)  4508       8
 11:               T cell-rich stroma  3371       1
 12:            tissue edge (low RNA)  2207       2
 ```
@@ -1587,12 +1588,12 @@ head(mixed_pairs[order(z), .(motif_id, observed, expected, fold, z, p_adj)], 6)
 ```
                               motif_id observed  expected     fold         z
                                 <char>    <num>     <num>    <num>     <num>
-1: size2_edge_endothelial-pericyte_SMC     6859   909.301 7.543157 207.22353
-2:       size2_edge_fibroblast-myeloid    14126  7187.820 1.965269  85.43676
-3:          size2_edge_fibroblast-NK_T    14433  8304.404 1.737993  72.55812
-4:             size2_edge_myeloid-NK_T    17768 11724.625 1.515443  61.99783
-5:            size2_edge_B_plasma-NK_T     9597  6114.322 1.569593  46.21688
-6:         size2_edge_B_plasma-myeloid     7957  5294.113 1.502990  38.11524
+1: size2_edge_endothelial-pericyte_SMC     6859   909.301 7.543157 207.11989
+2:       size2_edge_fibroblast-myeloid    14126  7187.820 1.965269  85.39403
+3:          size2_edge_fibroblast-NK_T    14433  8304.404 1.737993  72.52183
+4:             size2_edge_myeloid-NK_T    17768 11724.625 1.515443  61.96682
+5:            size2_edge_B_plasma-NK_T     9597  6114.322 1.569593  46.19377
+6:         size2_edge_B_plasma-myeloid     7957  5294.113 1.502990  38.09618
          p_adj
          <num>
 1: 0.002291826
@@ -1611,12 +1612,12 @@ head(mixed_pairs[order(z), .(motif_id, observed, expected, fold, z, p_adj)], 6)
 6:                size2_edge_endothelial-epithelial (tumor)     1730 12891.77
          fold         z       p_adj
         <num>     <num>       <num>
-1: 0.17795033 -207.0328 0.002291826
-2: 0.08529239 -167.2272 0.002291826
-3: 0.21053722 -165.7316 0.002291826
-4: 0.41465162 -158.8227 0.002291826
-5: 0.01874836 -138.1258 0.002291826
-6: 0.13419411 -121.7808 0.002291826
+1: 0.17795033 -206.9293 0.002291826
+2: 0.08529239 -167.1435 0.002291826
+3: 0.21053722 -165.6487 0.002291826
+4: 0.41465162 -158.7432 0.002291826
+5: 0.01874836 -138.0567 0.002291826
+6: 0.13419411 -121.7199 0.002291826
 ```
 
 The contacts between tumor and T/NK cells that do occur lie along the borders
@@ -1712,14 +1713,14 @@ icf$edgeicg
 ```
 
 ```
-EdgeICG: 145693 cells, 12 types, 2000 genes, 121 pairs (pass1 30 s, pass2 72 s, pass3 7 s, region 1 s)
+EdgeICG: 145693 cells, 12 types, 2000 genes, 121 pairs (pass1 44 s, pass2 75 s, pass3 6 s, region 1 s)
   leak fitted on: all (18941 genes)
   hits: q < 0.05 and |log2 FC| >= 0.25 (q < 0.05 alone)
-  contact   983 (1731)
-  paracrine 491 (1024)
-  niche     631 (899), screen
+  contact   993 (1774)
+  paracrine 459 (877)
+  niche     628 (896), screen
             attributed (receiver, gene): 377
-  region-dependent (q_het < 0.05) over 12 regions: contact 1333, paracrine 1346, niche 721
+  region-dependent (q_het < 0.05) over 12 regions: contact 1339, paracrine 1148, niche 718
 ```
 
 Each hit gets a class: `sender_marker` and `other_marker` genes mark the
@@ -1738,9 +1739,9 @@ dcast(icf_hits[p.adj < 0.05], scale ~ class, fun.aggregate = length, value.var =
 Key: <scale>
        scale clean other_marker own_down sender_marker
       <char> <int>        <int>    <int>         <int>
-1:   contact   515          145      143           180
-2:     niche   454           68       79            30
-3: paracrine   316           79       44            52
+1:   contact   518          147      145           183
+2:     niche   452           68       78            30
+3: paracrine   293           73       43            50
 ```
 
 **The clean hits for each pair of cell types.** Rows are the cell types whose
@@ -1779,14 +1780,14 @@ icf_hits[cell_type == "epithelial (tumor)" & int_cell_type == "NK_T" & scale == 
 ```
 
 ```
-    feats log2fc    p.adj
-   <char>  <num>    <num>
-1: CXCL10   2.67  1.7e-29
-2:   GBP1   1.13  1.5e-30
-3: CXCL11   1.12  1.1e-11
-4:   IDO1   1.06  1.1e-09
-5:  STAT1   0.81 1.2e-103
-6:   IRF1   0.70  5.2e-26
+    feats log2fc   p.adj
+   <char>  <num>   <num>
+1: CXCL10   2.67 2.7e-25
+2:   GBP1   1.13 3.7e-26
+3: CXCL11   1.12 5.9e-10
+4:   IDO1   1.06 3.2e-08
+5:  STAT1   0.81 2.2e-89
+6:   IRF1   0.70 2.6e-22
 ```
 
 `plotICFExposure()` draws these genes against the exposure: each point is the
@@ -1809,7 +1810,7 @@ knitr::include_graphics("images/cosmx_breast_multiomic_giottodisk/27_icf-exposur
 **In which domains?** `plotICFRegion()` shows the effect within each HMRF
 domain that holds enough tumor cells near T/NK cells, with a 95% interval;
 filled points are significant in that domain. CXCL10, IRF1 and STAT1 rise in
-both kinds of tumor nest, CXCL10 and STAT1 also in the necrotic cores
+both kinds of tumor nest, STAT1 also in the necrotic cores
 (`shared`: the domains do not differ significantly). IDO1 rises only in the
 APOD+ FASN+ nests (`specific`), as does CXCL11.
 
@@ -1952,14 +1953,14 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
-[1] ggplot2_4.0.4       data.table_1.18.6.1 GiottoDisk_0.0.0.8 
-[4] Giotto_4.3.9        GiottoClass_0.8.0   arrow_26.0.1.1     
+[1] ggplot2_4.0.5       data.table_1.18.6.1 GiottoDisk_0.0.0.9 
+[4] Giotto_4.3.11       GiottoClass_0.8.9   arrow_26.0.1.1     
 
 loaded via a namespace (and not attached):
   [1] RColorBrewer_1.1-3          ggdendro_0.2.0             
   [3] jsonlite_2.0.0              wk_0.9.5                   
   [5] magrittr_2.0.5              farver_2.1.2               
-  [7] rmarkdown_2.32              vctrs_0.7.3                
+  [7] rmarkdown_2.32              vctrs_0.7.4                
   [9] edgeicgrs_0.1.0             GiottoUtils_0.2.12         
  [11] terra_1.9-60                htmltools_0.5.9            
  [13] S4Arrays_1.14.0             BiocNeighbors_2.8.0        
@@ -1970,18 +1971,18 @@ loaded via a namespace (and not attached):
  [23] lifecycle_1.0.5             pkgconfig_2.0.3            
  [25] rsvd_2.0.0                  Matrix_1.7-5               
  [27] R6_2.6.1                    fastmap_1.2.0              
- [29] MatrixGenerics_1.26.0       future_1.82.0              
+ [29] MatrixGenerics_1.26.0       future_1.83.0              
  [31] magic_1.6-1-1               digest_0.6.39              
- [33] colorspace_2.1-4            S4Vectors_0.52.0           
+ [33] colorspace_2.1-4            S4Vectors_0.52.1           
  [35] dqrng_0.4.1                 RSpectra_0.16-2            
  [37] irlba_2.4.1                 GenomicRanges_1.66.0       
  [39] beachmat_2.30.0             labeling_0.4.3             
  [41] progressr_1.1.0             httr_1.4.9                 
  [43] abind_1.4-8                 compiler_4.6.1             
  [45] bit64_4.8.6                 withr_3.0.3                
- [47] smotif_0.2.0                S7_1.0.0                   
- [49] smotifrs_0.2.0              backports_1.5.1            
- [51] spatialHMRF_0.1.1           BiocParallel_1.47.0        
+ [47] smotif_0.3.0                S7_1.0.1                   
+ [49] smotifrs_0.3.0              backports_1.5.1            
+ [51] spatialHMRF_0.1.2           BiocParallel_1.47.0        
  [53] R.utils_2.13.0              sedonadb_0.5.0.9000        
  [55] MASS_7.3-65                 DelayedArray_0.40.0        
  [57] cosmxscan_0.1.0             bluster_1.24.0             
@@ -1994,7 +1995,7 @@ loaded via a namespace (and not attached):
  [71] gtable_0.3.6                R.methodsS3_1.8.2          
  [73] tidyr_1.3.2                 BiocSingular_1.30.0        
  [75] ScaledMatrix_1.22.0         metapod_1.22.0             
- [77] XVector_0.54.0              BiocGenerics_0.60.0        
+ [77] XVector_0.54.0              BiocGenerics_0.60.1        
  [79] tilework_1.0.0.9000         RANN_2.6.3                 
  [81] ggrepel_0.9.8               pillar_1.11.1              
  [83] nanoarrow_0.9.0             RcppHNSW_0.7.0             
@@ -2006,10 +2007,10 @@ loaded via a namespace (and not attached):
  [95] Seqinfo_1.4.0               edgeR_5.0.0                
  [97] SummarizedExperiment_1.44.0 scattermore_1.2            
  [99] stats4_4.6.1                xfun_0.63                  
-[101] Biobase_2.74.0              statmod_1.5.2              
+[101] Biobase_2.74.1              statmod_1.5.2              
 [103] matrixStats_1.5.0           yaml_2.3.12                
-[105] GiottoKernels_0.3.0         evaluate_1.0.5             
-[107] codetools_0.2-20            edgeicg_0.3.1              
+[105] GiottoKernels_0.3.1         evaluate_1.0.5             
+[107] codetools_0.2-20            edgeicg_0.3.3              
 [109] tibble_3.3.1                colorRamp2_0.1.1           
 [111] cli_3.6.6                   uwot_0.2.5                 
 [113] geometry_0.5.2              jquerylib_0.1.4            
