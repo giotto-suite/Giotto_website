@@ -1,7 +1,12 @@
 # Expression Data Processing
 
-Perform data transformations, or set up chains of transformations and
-operations to be applied to expression type data in the `giotto` object.
+**\[deprecated\]**
+
+Use
+[`processData()`](https://giottosuite.com/dev/reference/processData.md)
+on the object instead, which names its input with `key =`:
+`processExpression(g, param, expression_values = "raw")` is
+`processData(g, param, key = gkey(slot = "expression", name = "raw"))`.
 
 ## Usage
 
@@ -74,35 +79,4 @@ A `giotto` object when `return_gobject = TRUE`. Otherwise, an `exprObj`
 
 ## See also
 
-[process_param](https://giottosuite.com/dev/reference/process_param.md)
-for processing operations that can be performed
-
 [`processData()`](https://giottosuite.com/dev/reference/processData.md)
-for the lower level generic handling these operations
-
-## Examples
-
-``` r
-g <- GiottoData::loadGiottoMini("visium")
-# single operation
-processExpression(g, normParam("library"), name = "library")
-
-# single operation with changed parameter
-lib <- normParam("library")
-lib$scalefactor = 1000
-processExpression(g, lib, name = "library2")
-
-# return the exprObj instead
-processExpression(g, lib, name = "library2", return_gobject = FALSE)
-
-# chained operation (this is the Giotto standard normalization)
-processExpression(g,
-    list(
-        normParam("library"),
-        normParam("log"),
-        scaleParam("zscore", MARGIN = 1),
-        scaleParam("zscore", MARGIN = 2)
-    ),
-    name = "scaled2"
-)
-```

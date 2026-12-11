@@ -95,16 +95,17 @@ clusterData(
 clusterData(
   x,
   param,
-  what = c("expression", "dimension_reduction", "spatial_enrichment"),
+  what = NULL,
   name = paste(class(param), "clusters", sep = "_"),
-  dim_reduction_to_use = "pca",
-  dim_reduction_name = "pca",
-  expression_values = "normalized",
+  dim_reduction_to_use = NULL,
+  dim_reduction_name = NULL,
+  expression_values = NULL,
   spat_enr_name = NULL,
   spat_unit = NULL,
   feat_type = NULL,
   output = c("gobject", "data.table", "factor", "full"),
   .n = 1L,
+  key = NULL,
   ...
 )
 
@@ -113,12 +114,13 @@ clusterData(
   x,
   param,
   name = paste(class(param), "clusters", sep = "_"),
-  nn_network_to_use = "sNN",
-  network_name = "sNN.pca",
+  nn_network_to_use = NULL,
+  network_name = NULL,
   spat_unit = NULL,
   feat_type = NULL,
   output = c("gobject", "data.table", "factor"),
   .n = 1L,
+  key = NULL,
   ...
 )
 ```
@@ -183,9 +185,9 @@ clusterData(
 
 - what:
 
-  character. One of `"expression"`, `"dimension_reduction"`, or
-  `"spatial_enrichment"` indicating what data in `giotto` object to
-  cluster. (matrix-like clustering only)
+  the slot to cluster from: \`"expression"\`, \`"dimension_reduction"\`
+  or \`"spatial_enrichment"\`. Implied by the name params when they are
+  given
 
 - name:
 
@@ -227,6 +229,17 @@ clusterData(
   when there is another record call elsewhere in the stack you want to
   use.)
 
+- key:
+
+  \[GiottoClass::gkey()\], or its string form, naming what to cluster on
+  an object: for a \`BlusterParam\` an expression matrix, dimension
+  reduction or spatial enrichment, for an \`NNClusParam\` a
+  nearest-neighbour network. \`NULL\` (default) reads what the method
+  always has: the \`normalized\` expression, and the \`sNN.pca\`
+  network. \`spat_unit\` and \`feat_type\`, when given, take precedence
+  over the key's, and the clusters are written to the input's spatial
+  unit and feature type
+
 - nn_network_to_use:
 
   character. Type of nearest neighbor network to use. Currently one of
@@ -235,6 +248,12 @@ clusterData(
 - network_name:
 
   character. Name of nearest neighbor network to use.
+
+- dim_reduction_to_use, dim_reduction_name, expression_values,
+  spat_enr_name, nn_network_to_use, network_name:
+
+  name the input, refining \`key\` (see \[GiottoClass::gkey()\]). A name
+  param in another slot than the key's starts from that slot's default
 
 ## See also
 

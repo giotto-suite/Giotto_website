@@ -61,7 +61,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -222,8 +222,49 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="4.3.10" id="giotto-4310-in-development">Giotto 4.3.10 (in development)<a class="anchor" aria-label="anchor" href="#giotto-4310-in-development"></a></h2>
-<p>Requires GiottoClass 0.8.0.</p>
+<h2 class="pkg-version" data-toc-text="4.3.11" id="giotto-4311-in-development">Giotto 4.3.11 (in development)<a class="anchor" aria-label="anchor" href="#giotto-4311-in-development"></a></h2>
+<p>Requires GiottoClass 0.8.9 (with the Param family classes).</p>
+<div class="section level3">
+<h3 id="breaking-changes-4-3-11">breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-4-3-11"></a></h3>
+<ul><li>HMRF’s input defaults to the stored PCA in <code><a href="../reference/runHMRF.html">runHMRF()</a></code>, <code>findSpatialDomains(method = "hmrf")</code> and the new <code>param =</code> route: genes are used only when <code>feats_to_use</code> is given, an enrichment only with <code>spat_enr_name</code>, and two inputs at once stop. Before, <code><a href="../reference/runHMRF.html">runHMRF()</a></code> without an input fit all genes and <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> stopped. <code><a href="../reference/hmrfParam.html">hmrfParam()</a></code>’s <code>zscore</code> now defaults to <code>NULL</code>: chosen from the input as <code><a href="../reference/runHMRF.html">runHMRF()</a></code> did (<code>"feature"</code> for PCs, <code>"none"</code> for NMF), <code>"cell"</code> on a plain matrix.</li>
+<li>
+<code>analyzeData(&lt;giotto&gt;, &lt;spatAutoCorParam&gt;)</code> always returns the result table; its <code>return_gobject</code> argument is removed. Use <code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>, which writes the results to the feature metadata as before.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-4-3-11">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-11"></a></h3>
+<ul><li>
+<code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code> (lrmap) needs lrmap &gt;= 0.2.0. p-values are now empirical (the share of shifted layouts that reach the observed score) instead of a normal tail on z, which made false calls at the niche scale; tests the shifts rarely reach get more shifts (<code>max_shifts</code>, 1000) and then a fitted tail; the new columns <code>n_shifts</code> and <code>tail</code> report this. A paracrine or niche scale is skipped, with a warning, on a section too small for a valid shift null (<code>min_blocks</code>); <code>attr(result, "ccc_info")$skipped</code> lists it.</li>
+<li>
+<code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code> (lrmap) and <code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> (edgeicg) now remove the same leak: both take the touching cells from the cell polygons when the spatial unit has them (<code>use_polygons</code>, new in <code><a href="../reference/ccc_param.html">cccParam()</a></code>), the leak is estimated on the edges it is removed on, and <code>leak =</code> accepts the result of <code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> so one estimate serves both. The coefficients removed are kept in the lrmap fit and drawn by the new <code><a href="../reference/plotLRmap.html">plotLRmapLeak()</a></code>.</li>
+<li>
+<code><a href="../reference/plotLRmap.html">plotLRmapPair()</a></code> shows expression after the leak removal of the fit, the values the test was made on.</li>
+<li>
+<code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code> (lrmap): <code>log2fc</code> and <code>PI</code> are <code>NA</code> when a leak-corrected score is negative (before: a log2fc of about -40); <code>threads</code> defaults to the session’s cores (<code>determine_cores()</code>) instead of 1.</li>
+<li>With edgeicg &gt;= 0.3.3, the paracrine scale of <code><a href="../reference/findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> is calibrated by the same toroidal shifts as the niche scale (smooth expression trends gave false paracrine calls), and a mistyped engine setting in <code>icfParam(...)</code> is an error.</li>
+<li>
+<code>findInteractionChangedFeats(expression_values = )</code> is passed to edgeicg (the raw count matrix to use) instead of being reported as ignored.</li>
+<li>
+<code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> needs smotif and smotifrs 0.3.0 or later. <code>set_seed = FALSE</code> now gives a new seed every run (the seed was always set before); engine settings given to <code>motifParam(...)</code>, such as <code>cond_temp</code>, reach the engine (they were stored and never read); with a <code>strata_column</code> the labels are permuted within strata, and asking for <code>null = "stratified"</code> without one is an error (before: a plain permutation labelled stratified). <code>z</code> is <code>NA</code> when the null never varies and <code>fold</code> is <code>NA</code> when its mean is 0 (before: values such as 6.7e7).</li>
+<li>The result of <code><a href="../reference/cellProximityMotifs.html">cellProximityMotifs()</a></code> records what it was computed on (<code>attr(, "motif_info")</code>); <code>spatMotifPlot(motifs = )</code> reads the cluster column, network and size from it. When a motif has more occurrences than <code>max_per_class</code>, <code><a href="../reference/spatMotifPlot.html">spatMotifPlot()</a></code> draws a random sample and reports the true number (before: the first ones in node order, which could make a widespread motif look localised).</li>
+<li>Giotto suggests edgeicgrs and lrmaprs, the Rust kernels of edgeicg and lrmap.</li>
+<li>
+<code>spatCellCellcom(param = )</code> stops with a clear message for an engine that has no <code>giotto</code> method (such as CellChat, which runs through <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runCellChat.html" class="external-link">runCellChat()</a></code> in GiottoConnect).</li>
+<li>The virtual <code>markersParam</code> and <code>cccParam</code> family classes are now defined in GiottoClass too. The <code>giotto</code> method of <code><a href="../reference/analyzeData.html">analyzeData()</a></code> for cell-cell communication is set on <code>lrmapCccParam</code>, the lrmap engine, rather than on the family.</li>
+<li>
+<code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> takes <code>param =</code>: an engine of the spatial domain family (<code>GiottoClass::spatialDomainParam</code>), also from other packages: <code><a href="../reference/hmrfParam.html">hmrfParam()</a></code> or <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/bayesspaceParam.html" class="external-link">GiottoConnect::bayesspaceParam()</a></code>. <code>hmrfParam</code> extends this family instead of <code>bluster::BlusterParam</code>, whose methods cluster the rows of a matrix without the spatial context; k-means or Leiden run through <code><a href="../reference/clusterData.html">clusterData()</a></code> and <code><a href="../reference/doLeidenCluster.html">doLeidenCluster()</a></code>. <code><a href="../reference/clusterData.html">clusterData()</a></code> has a <code>giotto</code> method for <code>hmrfParam</code> that reads its input and spatial network, shared with <code><a href="../reference/runHMRF.html">runHMRF()</a></code>.</li>
+<li>
+<code><a href="../reference/runHMRF.html">runHMRF()</a></code> and <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> gain <code>return_gobject</code> (default <code>TRUE</code>), like the other wrappers: <code>FALSE</code> returns the domains (for <code><a href="../reference/runHMRF.html">runHMRF()</a></code>, one table per setting) without writing them.</li>
+<li>The <code>param =</code> routes of <code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>, <code><a href="../reference/findSpatialDomains.html">findSpatialDomains()</a></code> and <code><a href="../reference/spatCellCellcom.html">spatCellCellcom()</a></code> share their checks: the engine must belong to the command’s family and have a method for a <code>giotto</code> object, and inputs given to the command that the engine’s method does not take are named as ignored.</li>
+<li>
+<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code> records its step and Param in the history when it writes to the object, so engines’ citations show in <code><a href="https://giotto-suite.github.io/GiottoClass/reference/objCitations.html" class="external-link">objCitations()</a></code>. <code>analyzeData(&lt;giotto&gt;, &lt;spatAutoCorParam&gt;)</code> stops when given <code>return_gobject</code>, pointing to <code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>.</li>
+<li>
+<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code> takes <code>param =</code>: any engine of the spatial autocorrelation family, also from other packages (<code>spatialAutoCor(g, param = GiottoConnect::nnsvgParam())</code>). Its <code>expression_values</code> default is now <code>NULL</code>, which means <code>"normalized"</code> for <code>method</code> (as before) and the engine’s own default for <code>param</code>.</li>
+<li>The virtual <code>spatAutoCorParam</code> family class is now defined in GiottoClass, so other packages can add engines to it. <code>moranParam</code>, <code>gearyParam</code> and <code>binSpectParam</code> stay here and work as before; their <code><a href="../reference/analyzeData.html">analyzeData()</a></code> methods are set on each engine rather than on the family.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="4.3.10" id="giotto-4310">Giotto 4.3.10<a class="anchor" aria-label="anchor" href="#giotto-4310"></a></h2>
+<p>Requires GiottoClass 0.8.7.</p>
 <div class="section level3">
 <h3 id="breaking-changes-4-3-10">breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-4-3-10"></a></h3>
 <ul><li>The ONTraC v1 functions are removed: <code>installGiottoONTraCEnvironment()</code>, <code>getONTraCv1Input()</code>, <code>runONTraCV1()</code> and <code>loadOntraCResults()</code>. Use <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/runONTraC.html" class="external-link">GiottoConnect::runONTraC()</a></code>, which installs ONTraC on first use and stores its results in the object. Their plots are removed too, in favour of general ones: <code>plotSpatNicheClusterProb()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D()</a></code>, <code>plotSpatNicheClusterBin()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatPlot.html" class="external-link">spatPlot2D()</a></code>, <code>plotCellTypeNTScore()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/ridgePlot.html" class="external-link">ridgePlot()</a></code>, <code>plotCTCompositionInNicheCluster()</code> to <code><a href="https://giotto-suite.github.io/GiottoVisuals/reference/plotLabelComposition.html" class="external-link">plotLabelComposition()</a></code> and <code>plotNicheClusterConnectivity()</code> to <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/plotONTraCConnectivity.html" class="external-link">GiottoConnect::plotONTraCConnectivity()</a></code>.</li>
@@ -261,7 +302,9 @@
 </ul></div>
 <div class="section level3">
 <h3 id="new-4-3-10">new<a class="anchor" aria-label="anchor" href="#new-4-3-10"></a></h3>
-<ul><li>NMF is a Param family on <code><a href="https://giotto-suite.github.io/GiottoClass/reference/reduceData.html" class="external-link">reduceData()</a></code>, like PCA: <code>nmfParam(method = c("auto", "rcppml", "als"))</code>. <code>"als"</code> (alternating least squares with RcppML’s solvers) runs on in-memory matrices and is streamed over disk-backed expression by GiottoDisk, one cell window at a time; <code>"auto"</code> uses RcppML in memory, and on disk RcppML when the store fits the memory budget, the streaming engine otherwise (<code>dry_run = TRUE</code> shows the choice). <code><a href="../reference/runNMF.html">runNMF()</a></code> is a thin wrapper over it, with <code>method = "auto"</code> by default: in-memory results are unchanged.</li>
+<ul><li>
+<code><a href="../reference/calculateClusterTree.html">calculateClusterTree()</a></code> gains <code>scale_feats =</code>. <code>TRUE</code> z-scores each feature over the cells before the cluster means are correlated, so every feature counts equally rather than in proportion to its expression: the tree of feature-scaled values, computed from the per-cluster sums and sums of squares, so it works for disk-backed expression, which <code><a href="../reference/normalizeGiotto.html">normalizeGiotto()</a></code> does not scale. On a fetal liver Xenium section, the scaled tree with average linkage matched lineages curated from markers far better (adjusted Rand index 0.88 at 10 groups) than the unscaled tree with any linkage (0.41-0.61). Default <code>FALSE</code>.</li>
+<li>NMF is a Param family on <code><a href="https://giotto-suite.github.io/GiottoClass/reference/reduceData.html" class="external-link">reduceData()</a></code>, like PCA: <code>nmfParam(method = c("auto", "rcppml", "als"))</code>. <code>"als"</code> (alternating least squares with RcppML’s solvers) runs on in-memory matrices and is streamed over disk-backed expression by GiottoDisk, one cell window at a time; <code>"auto"</code> uses RcppML in memory, and on disk RcppML when the store fits the memory budget, the streaming engine otherwise (<code>dry_run = TRUE</code> shows the choice). <code><a href="../reference/runNMF.html">runNMF()</a></code> is a thin wrapper over it, with <code>method = "auto"</code> by default: in-memory results are unchanged.</li>
 <li>
 <code>filterParam("variance")</code> removes features without variance across cells (or with variance up to <code>min_var</code>) and keeps every cell. <code><a href="../reference/filterGiotto.html">filterGiotto()</a></code> takes it through a new <code>param</code> argument, which replaces the detection thresholds. Use it on continuous features such as image embeddings before <code><a href="../reference/runPCA.html">runPCA()</a></code>.</li>
 <li>
@@ -299,6 +342,10 @@
 <div class="section level3">
 <h3 id="changes-4-3-10">changes<a class="anchor" aria-label="anchor" href="#changes-4-3-10"></a></h3>
 <ul><li>
+<code><a href="../reference/processData.html">processData()</a></code> works on a <code>giotto</code> object: <code>key =</code> names its input, the <code>raw</code> expression by default, and the result is set back. <code><a href="../reference/processExpression.html">processExpression()</a></code> is deprecated in its favour.</li>
+<li>
+<code><a href="../reference/clusterData.html">clusterData()</a></code> on an object takes <code>key =</code> naming what to cluster, the same key <code><a href="https://giotto-suite.github.io/GiottoClass/reference/getGiotto.html" class="external-link">GiottoClass::getGiotto()</a></code> reads. Its name params, such as <code>dim_reduction_name</code>, refine the key.</li>
+<li>
 <code>findSpatialDomains(method = "hmrf")</code> fits the input it is given and stops with the steps when there is none, instead of falling back to the HVFs or all features. The recommended input is made beforehand: spatially variable genes (<code><a href="../reference/spatialAutoCor.html">spatialAutoCor()</a></code>), NMF factors or PCs of those (<code><a href="../reference/runNMF.html">runNMF()</a></code>, <code><a href="../reference/runPCA.html">runPCA()</a></code>), then <code>dim_reduction_to_use</code>. BANKSY keeps the HVFs by default.</li>
 <li>
 <code><a href="../reference/runHMRF.html">runHMRF()</a></code> scales PCs per feature by default (<code>zscore = "feature"</code> with <code>dim_reduction_to_use = "pca"</code>); other dimension reductions stay unscaled.</li>
@@ -319,7 +366,11 @@
 <div class="section level3">
 <h3 id="bug-fixes-4-3-10">bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-4-3-10"></a></h3>
 <ul><li>
+<code>importCosMx(micron = TRUE)</code> and <code>createGiottoCosMxObject(micron = TRUE)</code> scale the polygons read from the CosMx polygon csv (<code>poly_pref = "csv"</code>) to microns, and with them the cell centers. Only the transcripts, the images and the mask polygons were scaled, so the csv polygons stayed in pixels.</li>
+<li>
 <code><a href="../reference/runPCA.html">runPCA()</a></code> and <code>reduceData(&lt;matrix&gt;, pcaParam())</code> with scaling leave out features with zero variance, with a warning naming them. Scaling divided them by 0, which filled the matrix with NaN and failed the PCA or later steps (for example image embeddings with ReLU features that are 0 in every cell).</li>
+<li>
+<code><a href="../reference/createGiottoCosMxObject.html">createGiottoCosMxObject()</a></code> with RNA read only as transcripts (<code>load_expression = FALSE, load_transcripts = TRUE</code>) and no protein kept every polygon, including cells with no row in the RNA metadata. It now keeps the RNA metadata’s cells, as it does with protein.</li>
 <li>
 <code><a href="../reference/runNMF.html">runNMF()</a></code> works on disk-backed (GiottoDisk) expression: the selected features are read into memory before the factorization.</li>
 <li>Giotto installs from source on Windows again. A leftover configure script still set up the removed basilisk dependency and stopped the install.</li>

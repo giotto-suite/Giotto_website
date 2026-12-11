@@ -97,7 +97,7 @@ runNeighborhoodPCA() and runHMRF())."><meta name="robots" content="noindex"><!--
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -294,7 +294,9 @@ gene panel without <code><a href="calculateHVF.html">calculateHVF()</a></code>).
 <span>  resolution <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  k_neighbors <span class="op">=</span> <span class="fl">30L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1234L</span>,</span>
+<span>  param <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"spatial_domain"</span>,</span>
+<span>  return_gobject <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -324,7 +326,7 @@ metadata column such as <code>"hvf"</code>; <code>NULL</code> (default) uses <co
 <dt id="arg-dim-reduction-to-use-dim-reduction-name">dim_reduction_to_use, dim_reduction_name<a class="anchor" aria-label="anchor" href="#arg-dim-reduction-to-use-dim-reduction-name"></a></dt>
 <dd><p><code>"hmrf"</code>: the stored
 dimension reduction to fit, e.g. <code>"nmf"</code> and the name given to
-<code><a href="runNMF.html">runNMF()</a></code>; more arguments of <code><a href="runHMRF.html">runHMRF()</a></code>, e.g. <code>dimensions_to_use</code>, go
+<code><a href="runNMF.html">runNMF()</a></code>; with no input given, the stored <code>"pca"</code>; more arguments of <code><a href="runHMRF.html">runHMRF()</a></code>, e.g. <code>dimensions_to_use</code>, go
 through <code>...</code></p></dd>
 
 
@@ -358,8 +360,25 @@ of expression, such as the module scores of <code><a href="spatialCoexpression.h
 <dd><p>Leiden seed (<code>"banksy"</code>)</p></dd>
 
 
+<dt id="arg-param">param<a class="anchor" aria-label="anchor" href="#arg-param"></a></dt>
+<dd><p>optional engine of the spatial domain family
+(<a href="https://giotto-suite.github.io/GiottoClass/reference/spatialDomainParam-class.html" class="external-link">GiottoClass::spatialDomainParam</a>), from any package:
+<code><a href="hmrfParam.html">hmrfParam()</a></code> or <code><a href="https://giotto-suite.github.io/GiottoConnect/reference/bayesspaceParam.html" class="external-link">GiottoConnect::bayesspaceParam()</a></code>. When given,
+<code>method</code>, <code>k</code>, <code>beta</code>, <code>lambda</code>, <code>resolution</code>, <code>k_neighbors</code> and <code>seed</code>
+are not used: the Param holds the settings. The input is
+<code>dim_reduction_to_use</code> / <code>dim_reduction_name</code>, <code>spat_enr_name</code> or
+<code>feats_to_use</code>, and <code>...</code> goes to the engine's <code><a href="clusterData.html">clusterData()</a></code> method.
+Clustering without the spatial context (k-means, Leiden) runs through
+<code><a href="clusterData.html">clusterData()</a></code> or <code><a href="doLeidenCluster.html">doLeidenCluster()</a></code>.</p></dd>
+
+
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
 <dd><p>name of the cell metadata column with the domains</p></dd>
+
+
+<dt id="arg-return-gobject">return_gobject<a class="anchor" aria-label="anchor" href="#arg-return-gobject"></a></dt>
+<dd><p>logical. Add the domains to the cell metadata and
+return the object (default); otherwise return the domains.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -369,7 +388,9 @@ arguments of <code><a href="neighborhoodPCAParam.html">neighborhoodPCAParam()</a
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The giotto object with the domains in cell metadata <code>name</code>.</p>
+    <p>The giotto object with the domains in cell metadata <code>name</code>, or
+with <code>return_gobject = FALSE</code> a <code>data.table</code> with <code>cell_ID</code> and
+<code>cluster</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

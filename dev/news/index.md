@@ -1,8 +1,148 @@
 # Changelog
 
-## Giotto 4.3.10 (in development)
+## Giotto 4.3.11 (in development)
 
-Requires GiottoClass 0.8.0.
+Requires GiottoClass 0.8.9 (with the Param family classes).
+
+### breaking changes
+
+- HMRF’s input defaults to the stored PCA in
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md),
+  `findSpatialDomains(method = "hmrf")` and the new `param =` route:
+  genes are used only when `feats_to_use` is given, an enrichment only
+  with `spat_enr_name`, and two inputs at once stop. Before,
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md)
+  without an input fit all genes and
+  [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+  stopped.
+  [`hmrfParam()`](https://giottosuite.com/dev/reference/hmrfParam.md)’s
+  `zscore` now defaults to `NULL`: chosen from the input as
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) did
+  (`"feature"` for PCs, `"none"` for NMF), `"cell"` on a plain matrix.
+- `analyzeData(<giotto>, <spatAutoCorParam>)` always returns the result
+  table; its `return_gobject` argument is removed. Use
+  [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md),
+  which writes the results to the feature metadata as before.
+
+### changes
+
+- [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+  (lrmap) needs lrmap \>= 0.2.0. p-values are now empirical (the share
+  of shifted layouts that reach the observed score) instead of a normal
+  tail on z, which made false calls at the niche scale; tests the shifts
+  rarely reach get more shifts (`max_shifts`, 1000) and then a fitted
+  tail; the new columns `n_shifts` and `tail` report this. A paracrine
+  or niche scale is skipped, with a warning, on a section too small for
+  a valid shift null (`min_blocks`); `attr(result, "ccc_info")$skipped`
+  lists it.
+- [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+  (lrmap) and
+  [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md)
+  (edgeicg) now remove the same leak: both take the touching cells from
+  the cell polygons when the spatial unit has them (`use_polygons`, new
+  in
+  [`cccParam()`](https://giottosuite.com/dev/reference/ccc_param.md)),
+  the leak is estimated on the edges it is removed on, and `leak =`
+  accepts the result of
+  [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md)
+  so one estimate serves both. The coefficients removed are kept in the
+  lrmap fit and drawn by the new
+  [`plotLRmapLeak()`](https://giottosuite.com/dev/reference/plotLRmap.md).
+- [`plotLRmapPair()`](https://giottosuite.com/dev/reference/plotLRmap.md)
+  shows expression after the leak removal of the fit, the values the
+  test was made on.
+- [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+  (lrmap): `log2fc` and `PI` are `NA` when a leak-corrected score is
+  negative (before: a log2fc of about -40); `threads` defaults to the
+  session’s cores (`determine_cores()`) instead of 1.
+- With edgeicg \>= 0.3.3, the paracrine scale of
+  [`findInteractionChangedFeats()`](https://giottosuite.com/dev/reference/findInteractionChangedFeats.md)
+  is calibrated by the same toroidal shifts as the niche scale (smooth
+  expression trends gave false paracrine calls), and a mistyped engine
+  setting in `icfParam(...)` is an error.
+- `findInteractionChangedFeats(expression_values = )` is passed to
+  edgeicg (the raw count matrix to use) instead of being reported as
+  ignored.
+- [`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md)
+  needs smotif and smotifrs 0.3.0 or later. `set_seed = FALSE` now gives
+  a new seed every run (the seed was always set before); engine settings
+  given to `motifParam(...)`, such as `cond_temp`, reach the engine
+  (they were stored and never read); with a `strata_column` the labels
+  are permuted within strata, and asking for `null = "stratified"`
+  without one is an error (before: a plain permutation labelled
+  stratified). `z` is `NA` when the null never varies and `fold` is `NA`
+  when its mean is 0 (before: values such as 6.7e7).
+- The result of
+  [`cellProximityMotifs()`](https://giottosuite.com/dev/reference/cellProximityMotifs.md)
+  records what it was computed on (`attr(, "motif_info")`);
+  `spatMotifPlot(motifs = )` reads the cluster column, network and size
+  from it. When a motif has more occurrences than `max_per_class`,
+  [`spatMotifPlot()`](https://giottosuite.com/dev/reference/spatMotifPlot.md)
+  draws a random sample and reports the true number (before: the first
+  ones in node order, which could make a widespread motif look
+  localised).
+- Giotto suggests edgeicgrs and lrmaprs, the Rust kernels of edgeicg and
+  lrmap.
+- `spatCellCellcom(param = )` stops with a clear message for an engine
+  that has no `giotto` method (such as CellChat, which runs through
+  [`runCellChat()`](https://giotto-suite.github.io/GiottoConnect/reference/runCellChat.html)
+  in GiottoConnect).
+- The virtual `markersParam` and `cccParam` family classes are now
+  defined in GiottoClass too. The `giotto` method of
+  [`analyzeData()`](https://giottosuite.com/dev/reference/analyzeData.md)
+  for cell-cell communication is set on `lrmapCccParam`, the lrmap
+  engine, rather than on the family.
+- [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+  takes `param =`: an engine of the spatial domain family
+  (`GiottoClass::spatialDomainParam`), also from other packages:
+  [`hmrfParam()`](https://giottosuite.com/dev/reference/hmrfParam.md) or
+  [`GiottoConnect::bayesspaceParam()`](https://giotto-suite.github.io/GiottoConnect/reference/bayesspaceParam.html).
+  `hmrfParam` extends this family instead of `bluster::BlusterParam`,
+  whose methods cluster the rows of a matrix without the spatial
+  context; k-means or Leiden run through
+  [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+  and
+  [`doLeidenCluster()`](https://giottosuite.com/dev/reference/doLeidenCluster.md).
+  [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+  has a `giotto` method for `hmrfParam` that reads its input and spatial
+  network, shared with
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md).
+- [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md) and
+  [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+  gain `return_gobject` (default `TRUE`), like the other wrappers:
+  `FALSE` returns the domains (for
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md), one
+  table per setting) without writing them.
+- The `param =` routes of
+  [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md),
+  [`findSpatialDomains()`](https://giottosuite.com/dev/reference/findSpatialDomains.md)
+  and
+  [`spatCellCellcom()`](https://giottosuite.com/dev/reference/spatCellCellcom.md)
+  share their checks: the engine must belong to the command’s family and
+  have a method for a `giotto` object, and inputs given to the command
+  that the engine’s method does not take are named as ignored.
+- [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md)
+  records its step and Param in the history when it writes to the
+  object, so engines’ citations show in
+  [`objCitations()`](https://giotto-suite.github.io/GiottoClass/reference/objCitations.html).
+  `analyzeData(<giotto>, <spatAutoCorParam>)` stops when given
+  `return_gobject`, pointing to
+  [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md).
+- [`spatialAutoCor()`](https://giottosuite.com/dev/reference/spatialAutoCor.md)
+  takes `param =`: any engine of the spatial autocorrelation family,
+  also from other packages
+  (`spatialAutoCor(g, param = GiottoConnect::nnsvgParam())`). Its
+  `expression_values` default is now `NULL`, which means `"normalized"`
+  for `method` (as before) and the engine’s own default for `param`.
+- The virtual `spatAutoCorParam` family class is now defined in
+  GiottoClass, so other packages can add engines to it. `moranParam`,
+  `gearyParam` and `binSpectParam` stay here and work as before; their
+  [`analyzeData()`](https://giottosuite.com/dev/reference/analyzeData.md)
+  methods are set on each engine rather than on the family.
+
+## Giotto 4.3.10
+
+Requires GiottoClass 0.8.7.
 
 ### breaking changes
 
@@ -138,6 +278,17 @@ Requires GiottoClass 0.8.0.
 
 ### new
 
+- [`calculateClusterTree()`](https://giottosuite.com/dev/reference/calculateClusterTree.md)
+  gains `scale_feats =`. `TRUE` z-scores each feature over the cells
+  before the cluster means are correlated, so every feature counts
+  equally rather than in proportion to its expression: the tree of
+  feature-scaled values, computed from the per-cluster sums and sums of
+  squares, so it works for disk-backed expression, which
+  [`normalizeGiotto()`](https://giottosuite.com/dev/reference/normalizeGiotto.md)
+  does not scale. On a fetal liver Xenium section, the scaled tree with
+  average linkage matched lineages curated from markers far better
+  (adjusted Rand index 0.88 at 10 groups) than the unscaled tree with
+  any linkage (0.41-0.61). Default `FALSE`.
 - NMF is a Param family on
   [`reduceData()`](https://giotto-suite.github.io/GiottoClass/reference/reduceData.html),
   like PCA: `nmfParam(method = c("auto", "rcppml", "als"))`. `"als"`
@@ -277,6 +428,15 @@ Requires GiottoClass 0.8.0.
 
 ### changes
 
+- [`processData()`](https://giottosuite.com/dev/reference/processData.md)
+  works on a `giotto` object: `key =` names its input, the `raw`
+  expression by default, and the result is set back.
+  [`processExpression()`](https://giottosuite.com/dev/reference/processExpression.md)
+  is deprecated in its favour.
+- [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+  on an object takes `key =` naming what to cluster, the same key
+  [`GiottoClass::getGiotto()`](https://giotto-suite.github.io/GiottoClass/reference/getGiotto.html)
+  reads. Its name params, such as `dim_reduction_name`, refine the key.
 - `findSpatialDomains(method = "hmrf")` fits the input it is given and
   stops with the steps when there is none, instead of falling back to
   the HVFs or all features. The recommended input is made beforehand:
@@ -325,12 +485,22 @@ Requires GiottoClass 0.8.0.
 
 ### bug fixes
 
+- `importCosMx(micron = TRUE)` and
+  `createGiottoCosMxObject(micron = TRUE)` scale the polygons read from
+  the CosMx polygon csv (`poly_pref = "csv"`) to microns, and with them
+  the cell centers. Only the transcripts, the images and the mask
+  polygons were scaled, so the csv polygons stayed in pixels.
 - [`runPCA()`](https://giottosuite.com/dev/reference/runPCA.md) and
   `reduceData(<matrix>, pcaParam())` with scaling leave out features
   with zero variance, with a warning naming them. Scaling divided them
   by 0, which filled the matrix with NaN and failed the PCA or later
   steps (for example image embeddings with ReLU features that are 0 in
   every cell).
+- [`createGiottoCosMxObject()`](https://giottosuite.com/dev/reference/createGiottoCosMxObject.md)
+  with RNA read only as transcripts
+  (`load_expression = FALSE, load_transcripts = TRUE`) and no protein
+  kept every polygon, including cells with no row in the RNA metadata.
+  It now keeps the RNA metadata’s cells, as it does with protein.
 - [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md) works on
   disk-backed (GiottoDisk) expression: the selected features are read
   into memory before the factorization.

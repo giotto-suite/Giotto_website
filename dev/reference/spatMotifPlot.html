@@ -69,7 +69,7 @@ readable on a million-cell section rather than becoming a solid block."><meta na
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,11 +243,12 @@ readable on a million-cell section rather than becoming a solid block.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">spatMotifPlot</span><span class="op">(</span></span>
 <span>  <span class="va">gobject</span>,</span>
 <span>  <span class="va">motif_id</span>,</span>
-<span>  <span class="va">cluster_column</span>,</span>
+<span>  cluster_column <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  spat_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  feat_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
-<span>  size <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  spatial_network_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  size <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  motifs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  point_size <span class="op">=</span> <span class="fl">1.2</span>,</span>
 <span>  background_size <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>  density_threshold <span class="op">=</span> <span class="fl">20000L</span>,</span>
@@ -286,11 +287,18 @@ motifs were computed from</p></dd>
 
 
 <dt id="arg-spatial-network-name">spatial_network_name<a class="anchor" aria-label="anchor" href="#arg-spatial-network-name"></a></dt>
-<dd><p>spatial network the motifs were computed on</p></dd>
+<dd><p>spatial network the motifs were computed on
+(default without `motifs`: `"Delaunay_network"`)</p></dd>
 
 
 <dt id="arg-size">size<a class="anchor" aria-label="anchor" href="#arg-size"></a></dt>
-<dd><p>motif size the ids came from</p></dd>
+<dd><p>motif size the ids came from (default without `motifs`: 3)</p></dd>
+
+
+<dt id="arg-motifs">motifs<a class="anchor" aria-label="anchor" href="#arg-motifs"></a></dt>
+<dd><p>optional result of [cellProximityMotifs()]; `cluster_column`,
+`spatial_network_name`, `size`, `spat_unit` and `feat_type` then default
+to what it was computed with</p></dd>
 
 
 <dt id="arg-point-size-background-size">point_size, background_size<a class="anchor" aria-label="anchor" href="#arg-point-size-background-size"></a></dt>
@@ -304,7 +312,8 @@ surface rather than points</p></dd>
 
 
 <dt id="arg-max-per-class">max_per_class<a class="anchor" aria-label="anchor" href="#arg-max-per-class"></a></dt>
-<dd><p>cap on occurrences fetched per motif class</p></dd>
+<dd><p>most occurrences drawn per motif class. With more,
+a random sample is drawn and the subtitle gives the true number</p></dd>
 
 
 <dt id="arg-show-plot">show_plot<a class="anchor" aria-label="anchor" href="#arg-show-plot"></a></dt>
@@ -339,7 +348,7 @@ change save_name in save_param</p></dd>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">GiottoData</span><span class="fu">::</span><span class="fu"><a href="https://giotto-suite.github.io/GiottoData/reference/loadGiottoMini.html" class="external-link">loadGiottoMini</a></span><span class="op">(</span><span class="st">"visium"</span><span class="op">)</span></span>
 <span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="cellProximityMotifs.html">cellProximityMotifs</a></span><span class="op">(</span><span class="va">g</span>, cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>, size <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span></span>
-<span><span class="fu">spatMotifPlot</span><span class="op">(</span><span class="va">g</span>, <span class="va">m</span><span class="op">$</span><span class="va">motif_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span>
+<span><span class="fu">spatMotifPlot</span><span class="op">(</span><span class="va">g</span>, <span class="va">m</span><span class="op">$</span><span class="va">motif_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, motifs <span class="op">=</span> <span class="va">m</span><span class="op">)</span></span>
 <span><span class="op">}</span> <span class="co"># }</span></span></code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

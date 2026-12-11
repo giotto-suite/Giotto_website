@@ -8,24 +8,19 @@ flexible wrappers that dispatch to our preferred methods for these
 operations.
 
 - [`mean_flex()`](https://giotto-suite.github.io/GiottoClass/reference/mean_flex.html):
-  analogous to
-  [`mean()`](https://rspatial.github.io/terra/reference/summarize-generics.html).
+  analogous to [`mean()`](https://rdrr.io/r/base/mean.html).
 
 - [`rowSums_flex()`](https://giotto-suite.github.io/GiottoClass/reference/rowSums_flex.html):
-  analogous to
-  [`rowSums()`](https://rspatial.github.io/terra/reference/rowSums.html).
+  analogous to [`rowSums()`](https://rdrr.io/r/base/colSums.html).
 
 - [`rowMeans_flex()`](https://giotto-suite.github.io/GiottoClass/reference/rowMeans_flex.html):
-  analogous to
-  [`rowMeans()`](https://rspatial.github.io/terra/reference/rowSums.html).
+  analogous to [`rowMeans()`](https://rdrr.io/r/base/colSums.html).
 
 - [`colSums_flex()`](https://giotto-suite.github.io/GiottoClass/reference/colSums_flex.html):
-  analogous to
-  [`colSums()`](https://rspatial.github.io/terra/reference/rowSums.html).
+  analogous to [`colSums()`](https://rdrr.io/r/base/colSums.html).
 
 - [`colMeans_flex()`](https://giotto-suite.github.io/GiottoClass/reference/colMeans_flex.html):
-  analogous to
-  [`colMeans()`](https://rspatial.github.io/terra/reference/rowSums.html).
+  analogous to [`colMeans()`](https://rdrr.io/r/base/colSums.html).
 
 - [`t_flex()`](https://giotto-suite.github.io/GiottoClass/reference/t_flex.html):
   analogous to [`t()`](https://rdrr.io/r/base/t.html).

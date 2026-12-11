@@ -135,9 +135,9 @@ Resolution
 What the tutorial analyzes -- transcript points, segmented cells, or
 multi-cell spots and bins.
 
-subcellular 8
+subcellular 7
 
-single cell 22
+single cell 23
 
 spot 15
 
@@ -162,8 +162,8 @@ genessubcellular](https://giottosuite.com/dev/articles/nanostring_cosmx_lung_can
 Pancreas FFPE Dataset CosMx · human · pancreas RNA5,000+
 genessubcellular](https://giottosuite.com/dev/articles/cosmx_pancreas.md)
 [Spatial in situ transcriptomics CosMx Whole Transcriptome: Human Colon
-Cancer CosMx · human · colon · cancer GiottoDiskRNA5,000+
-genessubcellular](https://giottosuite.com/dev/articles/cosmx_colon_wtx_giottodisk.md)
+Cancer CosMx · human · colon · cancer GiottoDiskRNA5,000+ genessingle
+cell](https://giottosuite.com/dev/articles/cosmx_colon_wtx_giottodisk.md)
 [Spatial in situ transcriptomics CosMx Whole Transcriptome: Human Colon
 Mini Dataset CosMx · human · colon · cancer miniRNA5,000+
 genessubcellular](https://giottosuite.com/dev/articles/cosmx_mini_colon_wtx.md)

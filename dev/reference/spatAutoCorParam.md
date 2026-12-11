@@ -30,10 +30,16 @@ spatAutoCorParam(
   ...
 )
 
-# S4 method for class 'ANY,spatAutoCorParam'
+# S4 method for class 'ANY,moranParam'
 analyzeData(x, param, ..., network, groups = NULL)
 
-# S4 method for class 'giotto,spatAutoCorParam'
+# S4 method for class 'ANY,gearyParam'
+analyzeData(x, param, ..., network, groups = NULL)
+
+# S4 method for class 'ANY,binSpectParam'
+analyzeData(x, param, ..., network, groups = NULL)
+
+# S4 method for class 'giotto,moranParam'
 analyzeData(
   x,
   param,
@@ -42,8 +48,31 @@ analyzeData(
   feat_type = NULL,
   expression_values = "normalized",
   spatial_network_name = "Delaunay_network",
-  feats = NULL,
-  return_gobject = FALSE
+  feats = NULL
+)
+
+# S4 method for class 'giotto,gearyParam'
+analyzeData(
+  x,
+  param,
+  ...,
+  spat_unit = NULL,
+  feat_type = NULL,
+  expression_values = "normalized",
+  spatial_network_name = "Delaunay_network",
+  feats = NULL
+)
+
+# S4 method for class 'giotto,binSpectParam'
+analyzeData(
+  x,
+  param,
+  ...,
+  spat_unit = NULL,
+  feat_type = NULL,
+  expression_values = "normalized",
+  spatial_network_name = "Delaunay_network",
+  feats = NULL
 )
 ```
 
@@ -133,11 +162,6 @@ analyzeData(
   feature's statistic does not depend on the others, but the p-value
   adjustment counts only the features tested.
 
-- return_gobject:
-
-  logical. Return the \`giotto\` object with the results in its feature
-  metadata instead of the result table.
-
 ## Value
 
 A concrete \`spatAutoCorParam\` subclass object.
@@ -145,10 +169,9 @@ A concrete \`spatAutoCorParam\` subclass object.
 \`analyzeData()\`: a \`data.table\` with one row per feature, ordered by
 decreasing \`z\`: \`feats\`, \`statistic\`, \`expected\`, \`variance\`,
 \`z\`, \`p.value\`, \`adj.p.value\`; binSpect adds \`n_on\` (cells
-called on) and \`odds_ratio\` (of the 2x2 table of edge types). With
-\`return_gobject = TRUE\`, the \`giotto\` object with \`\<method\>.z\`,
-\`\<method\>.p\` and \`\<method\>.padj\` added to the feature metadata,
-plus \`binSpect.pval\` (the adjusted p-value) for binSpect.
+called on) and \`odds_ratio\` (of the 2x2 table of edge types). On a
+\`giotto\` object it returns the same table; \[spatialAutoCor()\] writes
+it to the feature metadata.
 
 ## Features that do not vary
 

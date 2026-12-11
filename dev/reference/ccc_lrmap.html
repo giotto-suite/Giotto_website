@@ -69,7 +69,7 @@ drieslab/lrmaprs for its Rust kernels)."><meta name="robots" content="noindex"><
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -241,9 +241,9 @@ suggested rather than imported: install it with
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S4 method for class 'ANY,lrmapCccParam'</span></span>
-<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">param</span>, <span class="va">...</span>, <span class="va">coords</span>, <span class="va">cell_type</span>, <span class="va">lib</span>, <span class="va">lr</span><span class="op">)</span></span>
+<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">param</span>, <span class="va">...</span>, <span class="va">coords</span>, <span class="va">cell_type</span>, <span class="va">lib</span>, <span class="va">lr</span>, spill_edges <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S4 method for class 'giotto,cccParam'</span></span>
+<span><span class="co"># S4 method for class 'giotto,lrmapCccParam'</span></span>
 <span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">param</span>,</span>
@@ -288,6 +288,12 @@ features (and, for the leak estimate, feature blocks) are read.</p></dd>
 <dt id="arg-lr">lr<a class="anchor" aria-label="anchor" href="#arg-lr"></a></dt>
 <dd><p>ligand-receptor table: columns <code>ligand</code>, <code>receptor</code> and
 optionally <code>ligand_subunits</code>, <code>receptor_subunits</code> (genes joined by <code>_</code>).</p></dd>
+
+
+<dt id="arg-spill-edges">spill_edges<a class="anchor" aria-label="anchor" href="#arg-spill-edges"></a></dt>
+<dd><p>optional touching-cell edges (<code>recv</code>, <code>send</code>, <code>w</code>) with
+<code>recv</code> / <code>send</code> indexing <code>colnames(x)</code>, for the leak model (estimate and
+removal). Default: the <code>k</code> nearest cells.</p></dd>
 
 
 <dt id="arg-spat-unit-feat-type">spat_unit, feat_type<a class="anchor" aria-label="anchor" href="#arg-spat-unit-feat-type"></a></dt>

@@ -83,7 +83,7 @@ feature's values across cells (Cliff and Ord 1981), so nothing is shuffled.
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -273,10 +273,16 @@ feature's values across cells (Cliff and Ord 1981), so nothing is shuffled.</p>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S4 method for class 'ANY,spatAutoCorParam'</span></span>
+<span><span class="co"># S4 method for class 'ANY,moranParam'</span></span>
 <span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">param</span>, <span class="va">...</span>, <span class="va">network</span>, groups <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S4 method for class 'giotto,spatAutoCorParam'</span></span>
+<span><span class="co"># S4 method for class 'ANY,gearyParam'</span></span>
+<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">param</span>, <span class="va">...</span>, <span class="va">network</span>, groups <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'ANY,binSpectParam'</span></span>
+<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">param</span>, <span class="va">...</span>, <span class="va">network</span>, groups <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'giotto,moranParam'</span></span>
 <span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">param</span>,</span>
@@ -285,8 +291,31 @@ feature's values across cells (Cliff and Ord 1981), so nothing is shuffled.</p>
 <span>  feat_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
 <span>  spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
-<span>  feats <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  return_gobject <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  feats <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'giotto,gearyParam'</span></span>
+<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">param</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  spat_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  feat_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
+<span>  spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
+<span>  feats <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'giotto,binSpectParam'</span></span>
+<span><span class="fu"><a href="analyzeData.html">analyzeData</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">param</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  spat_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  feat_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  expression_values <span class="op">=</span> <span class="st">"normalized"</span>,</span>
+<span>  spatial_network_name <span class="op">=</span> <span class="st">"Delaunay_network"</span>,</span>
+<span>  feats <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -376,11 +405,6 @@ grouping, one label per cell, named by cell ID</p></dd>
 Each feature's statistic does not depend on the others, but the p-value
 adjustment counts only the features tested.</p></dd>
 
-
-<dt id="arg-return-gobject">return_gobject<a class="anchor" aria-label="anchor" href="#arg-return-gobject"></a></dt>
-<dd><p>logical. Return the `giotto` object with the results
-in its feature metadata instead of the result table.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -388,10 +412,9 @@ in its feature metadata instead of the result table.</p></dd>
 <p>`analyzeData()`: a `data.table` with one row per feature, ordered
   by decreasing `z`: `feats`, `statistic`, `expected`, `variance`, `z`,
   `p.value`, `adj.p.value`; binSpect adds `n_on` (cells called on) and
-  `odds_ratio` (of the 2x2 table of edge types). With
-  `return_gobject = TRUE`, the `giotto` object with `&lt;method&gt;.z`,
-  `&lt;method&gt;.p` and `&lt;method&gt;.padj` added to the feature metadata, plus
-  `binSpect.pval` (the adjusted p-value) for binSpect.</p>
+  `odds_ratio` (of the 2x2 table of edge types). On a `giotto` object it
+  returns the same table; [spatialAutoCor()] writes it to the feature
+  metadata.</p>
     </div>
     <div class="section level2">
     <h2 id="features-that-do-not-vary">Features that do not vary<a class="anchor" aria-label="anchor" href="#features-that-do-not-vary"></a></h2>

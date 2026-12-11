@@ -14,11 +14,12 @@ block.
 spatMotifPlot(
   gobject,
   motif_id,
-  cluster_column,
+  cluster_column = NULL,
   spat_unit = NULL,
   feat_type = NULL,
-  spatial_network_name = "Delaunay_network",
-  size = 3L,
+  spatial_network_name = NULL,
+  size = NULL,
+  motifs = NULL,
   point_size = 1.2,
   background_size = 0.4,
   density_threshold = 20000L,
@@ -56,11 +57,18 @@ spatMotifPlot(
 
 - spatial_network_name:
 
-  spatial network the motifs were computed on
+  spatial network the motifs were computed on (default without
+  \`motifs\`: \`"Delaunay_network"\`)
 
 - size:
 
-  motif size the ids came from
+  motif size the ids came from (default without \`motifs\`: 3)
+
+- motifs:
+
+  optional result of \[cellProximityMotifs()\]; \`cluster_column\`,
+  \`spatial_network_name\`, \`size\`, \`spat_unit\` and \`feat_type\`
+  then default to what it was computed with
 
 - point_size, background_size:
 
@@ -73,7 +81,8 @@ spatMotifPlot(
 
 - max_per_class:
 
-  cap on occurrences fetched per motif class
+  most occurrences drawn per motif class. With more, a random sample is
+  drawn and the subtitle gives the true number
 
 - show_plot:
 
@@ -107,6 +116,6 @@ ggplot
 if (FALSE) { # \dontrun{
 g <- GiottoData::loadGiottoMini("visium")
 m <- cellProximityMotifs(g, cluster_column = "leiden_clus", size = 3L)
-spatMotifPlot(g, m$motif_id[1], cluster_column = "leiden_clus")
+spatMotifPlot(g, m$motif_id[1], motifs = m)
 } # }
 ```

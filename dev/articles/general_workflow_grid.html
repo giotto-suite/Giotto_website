@@ -80,7 +80,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -374,9 +374,9 @@ expression.</p>
 <code class="sourceCode R"><span><span class="va">markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findMarkers_one_vs_all.html">findMarkers_one_vs_all</a></span><span class="op">(</span><span class="va">g</span>, method <span class="op">=</span> <span class="st">"gini"</span>,</span>
 <span>    expression_values <span class="op">=</span> <span class="st">"normalized"</span>, cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span>,</span>
 <span>    min_feats <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">top_markers</span> <span class="op">&lt;-</span> <span class="va">markers</span><span class="op">[</span>, <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="fl">2</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"cluster"</span><span class="op">]</span></span>
+<span><span class="va">top_markers</span> <span class="op">&lt;-</span> <span class="va">markers</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="fl">2</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"cluster"</span><span class="op">]</span></span>
 <span></span>
-<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dotPlot.html" class="external-link">dotPlot</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">top_markers</span><span class="op">$</span><span class="va">feats</span><span class="op">)</span>, cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/dotPlot.html" class="external-link">dotPlot</a></span><span class="op">(</span><span class="va">g</span>, feats <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">top_markers</span><span class="op">$</span><span class="va">feats</span><span class="op">)</span>, cluster_column <span class="op">=</span> <span class="st">"leiden_clus"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/general_workflow_grid/06_markers.png" alt="" width="70%" style="display: block; margin: auto;"></p>
 <p>See <a href="find_degs.html">differential expression</a> for the
 other marker methods.</p>
@@ -434,7 +434,7 @@ dimension reduction. Expression or enrichment scores can be given
 instead (<code>feats_to_use</code>, <code>spat_enr_name</code>).</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 10 NMF factors of the 200 most spatial genes</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">200</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">10</span>,</span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/runNMF.html">runNMF</a></span><span class="op">(</span><span class="va">g</span>, feats_to_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">spatial_genes</span><span class="op">$</span><span class="va">feats</span>, <span class="fl">200</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>    seed_number <span class="op">=</span> <span class="fl">1234</span>, name <span class="op">=</span> <span class="st">"nmf_spatial"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># domains from those factors</span></span>
@@ -464,13 +464,13 @@ regions. PAGE expects more than 5 markers per cell type by default, so
 <span>    dentate_gyrus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Prox1"</span>, <span class="st">"C1ql2"</span>, <span class="st">"Dsp"</span><span class="op">)</span>,</span>
 <span>    CA_pyramidal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Hpca"</span>, <span class="st">"Fibcd1"</span>, <span class="st">"Spink8"</span>, <span class="st">"Wfs1"</span><span class="op">)</span>,</span>
 <span>    thalamus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Tcf7l2"</span>, <span class="st">"Shox2"</span>, <span class="st">"Prkcd"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">sign_matrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrichment_PAGE.html">makeSignMatrixPAGE</a></span><span class="op">(</span>sign_names <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">marker_list</span><span class="op">)</span>,</span>
+<span><span class="va">sign_matrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrichment_PAGE.html">makeSignMatrixPAGE</a></span><span class="op">(</span>sign_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">marker_list</span><span class="op">)</span>,</span>
 <span>    sign_list <span class="op">=</span> <span class="va">marker_list</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrichment_PAGE.html">runPAGEEnrich</a></span><span class="op">(</span><span class="va">g</span>, sign_matrix <span class="op">=</span> <span class="va">sign_matrix</span>, min_overlap_genes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://giotto-suite.github.io/GiottoVisuals/reference/spatCellPlot.html" class="external-link">spatCellPlot2D</a></span><span class="op">(</span><span class="va">g</span>, spat_enr_names <span class="op">=</span> <span class="st">"PAGE"</span>,</span>
-<span>    cell_annotation_values <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">marker_list</span><span class="op">)</span>, cow_n_col <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    cell_annotation_values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">marker_list</span><span class="op">)</span>, cow_n_col <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>    point_size <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/general_workflow_grid/10_enrichment.png" alt="" width="90%" style="display: block; margin: auto;"></p>
 <p>With a single-cell reference, deconvolution estimates the proportion

@@ -1,15 +1,40 @@
 # Composable Data Processing
 
 Perform data transformations, or set up chains of transformations and
-operations to be applied to matrix type data. `processData()` is a
-generic for which methods can be defined off both `x` (the data to
-transform), and `param` (the transform operation).
+operations to be applied to matrix type data or to a `giotto` object.
+`processData()` is a generic for which methods can be defined off both
+`x` (the data to transform), and `param` (the transform operation). On
+an object, `key =` names the input, which is processed and set back.
 
 ## Usage
 
 ``` r
 # S4 method for class 'ANY,list'
 processData(x, param, ...)
+
+# S4 method for class 'gAny,processParam'
+processData(
+  x,
+  param,
+  key = NULL,
+  name = NULL,
+  spat_unit = NULL,
+  feat_type = NULL,
+  return_gobject = TRUE,
+  ...
+)
+
+# S4 method for class 'gAny,list'
+processData(
+  x,
+  param,
+  key = NULL,
+  name = NULL,
+  spat_unit = NULL,
+  feat_type = NULL,
+  return_gobject = TRUE,
+  ...
+)
 
 # S4 method for class 'giottoLargeImage,list'
 processData(x, param, name = NULL, ...)
@@ -52,6 +77,13 @@ processData(x, param, ...)
 
   additional params to pass
 
+- key:
+
+  \[GiottoClass::gkey()\], or its string form, naming the input on a
+  \`giotto\` object. \`NULL\` (default) is the \`raw\` expression.
+  \`spat_unit\` and \`feat_type\`, when given, take precedence over the
+  key's
+
 - name:
 
   character (optional). [Object
@@ -69,17 +101,25 @@ processData(x, param, ...)
 
   - when `param` is `pearsonResidNormParam`: `name = "scaled"`
 
+- spat_unit, feat_type:
+
+  character (optional). On an object, the spatial unit and feature type
+  of the input
+
+- return_gobject:
+
+  logical. On an object, whether to return it with the result set
+  (default), or the processed subobject
+
 ## Value
 
-The same class as `x`
+The same class as `x`; on an object, the object with the result set, or
+with `return_gobject = FALSE` the processed subobject
 
 ## See also
 
 [process_param](https://giottosuite.com/dev/reference/process_param.md)
 for processing operations that can be performed through `processData()`
-
-[`processExpression()`](https://giottosuite.com/dev/reference/processExpression.md)
-for the way to use this framework with the `giotto` object
 
 ## Examples
 
@@ -98,4 +138,12 @@ zscore_cols <- scaleParam("zscore")
 # this is essentially the same as the default giotto normalization
 # only difference is the library norm scalefactor change.
 processData(m, list(lib_norm, log_norm, zscore_rows, zscore_cols))
+
+# on a giotto object: the raw expression by default, set back
+g <- GiottoData::loadGiottoMini("visium")
+g <- processData(g, normParam("library"), name = "library")
+# another input, named by its key
+processData(g, normParam("log"),
+    key = gkey(slot = "expression", name = "library"),
+    return_gobject = FALSE)
 ```

@@ -3,11 +3,17 @@
 method = &quot;lrmap&quot;:
 plotLRmapOverview(): called ligand-receptor pairs per sender and
 receiver cell type at each scale.
+plotLRmapLeak(): the leak coefficients that were removed before the
+test (the share of a touching neighbour's expression found in the
+receiver), per receiver and sender cell type; the counterpart of
+plotICFLeak(). Pairs of cell types with little contact carry a pooled
+value and are marked.
 plotLRmapPair(): one pair on the tissue. view = &quot;tissue&quot; colours
 every receiver cell by its local score (receptor x ligand it is exposed
 to from sender cells at the scale); view = &quot;zoom&quot; shows a window with
 the ligand in sender cells (circles, orange) and the receptor in receiver
-cells (squares, blue). Expression before leak removal.
+cells (squares, blue). Expression after the leak removal of the fit,
+the values the test was made on.
 plotLRmapCompare(): for a result with the &quot;expression&quot; scale, how
 the expression-only calls (mean ligand x mean receptor, no spatial
 information) split into spatially supported, co-located cell types
@@ -17,11 +23,17 @@ without pair support, and cell types that never co-locate.
 method = &quot;lrmap&quot;:
 plotLRmapOverview(): called ligand-receptor pairs per sender and
 receiver cell type at each scale.
+plotLRmapLeak(): the leak coefficients that were removed before the
+test (the share of a touching neighbour's expression found in the
+receiver), per receiver and sender cell type; the counterpart of
+plotICFLeak(). Pairs of cell types with little contact carry a pooled
+value and are marked.
 plotLRmapPair(): one pair on the tissue. view = &quot;tissue&quot; colours
 every receiver cell by its local score (receptor x ligand it is exposed
 to from sender cells at the scale); view = &quot;zoom&quot; shows a window with
 the ligand in sender cells (circles, orange) and the receptor in receiver
-cells (squares, blue). Expression before leak removal.
+cells (squares, blue). Expression after the leak removal of the fit,
+the values the test was made on.
 plotLRmapCompare(): for a result with the &quot;expression&quot; scale, how
 the expression-only calls (mean ligand x mean receptor, no spatial
 information) split into spatially supported, co-located cell types
@@ -89,7 +101,7 @@ without pair support, and cell types that never co-locate.
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -254,11 +266,17 @@ without pair support, and cell types that never co-locate.
     <p>Views of the result of <code><a href="spatCellCellcom.html">spatCellCellcom()</a></code> with
 <code>method = "lrmap"</code>:</p><ul><li><p><code>plotLRmapOverview()</code>: called ligand-receptor pairs per sender and
 receiver cell type at each scale.</p></li>
+<li><p><code>plotLRmapLeak()</code>: the leak coefficients that were removed before the
+test (the share of a touching neighbour's expression found in the
+receiver), per receiver and sender cell type; the counterpart of
+<code><a href="plotICF_edgeicg.html">plotICFLeak()</a></code>. Pairs of cell types with little contact carry a pooled
+value and are marked.</p></li>
 <li><p><code>plotLRmapPair()</code>: one pair on the tissue. <code>view = "tissue"</code> colours
 every receiver cell by its local score (receptor x ligand it is exposed
 to from sender cells at the scale); <code>view = "zoom"</code> shows a window with
 the ligand in sender cells (circles, orange) and the receptor in receiver
-cells (squares, blue). Expression before leak removal.</p></li>
+cells (squares, blue). Expression after the leak removal of the fit,
+the values the test was made on.</p></li>
 <li><p><code>plotLRmapCompare()</code>: for a result with the <code>"expression"</code> scale, how
 the expression-only calls (mean ligand x mean receptor, no spatial
 information) split into spatially supported, co-located cell types
@@ -280,6 +298,17 @@ without pair support, and cell types that never co-locate.</p></li>
 <span>  save_plot <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  default_save_name <span class="op">=</span> <span class="st">"plotLRmapOverview"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">plotLRmapLeak</span><span class="op">(</span></span>
+<span>  <span class="va">gobject</span>,</span>
+<span>  <span class="va">cccResult</span>,</span>
+<span>  cell_order <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show_plot <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  return_plot <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  save_plot <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  save_param <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  default_save_name <span class="op">=</span> <span class="st">"plotLRmapLeak"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">plotLRmapPair</span><span class="op">(</span></span>

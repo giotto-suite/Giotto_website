@@ -91,7 +91,7 @@ cite the original paper (see References)."><meta name="robots" content="noindex"
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -295,6 +295,7 @@ cite the original paper</strong> (see References).</p>
 <span>  label_tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  n_icm <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"hmrf"</span>,</span>
+<span>  return_gobject <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -316,14 +317,16 @@ cite the original paper</strong> (see References).</p>
 
 
 <dt id="arg-feats-to-use">feats_to_use<a class="anchor" aria-label="anchor" href="#arg-feats-to-use"></a></dt>
-<dd><p>features: a character vector (e.g. spatial genes from
-<code><a href="binSpect.html">binSpect()</a></code>) or the name of a logical feature metadata column such as
-<code>"hvf"</code>; ignored with <code>dim_reduction_to_use</code> or <code>spat_enr_name</code></p></dd>
+<dd><p>genes to fit instead of a dimension reduction: a
+character vector (e.g. spatial genes from <code><a href="binSpect.html">binSpect()</a></code>) or the name of a
+logical feature metadata column such as <code>"hvf"</code>. Give one input:
+<code>dim_reduction_to_use</code>, <code>spat_enr_name</code> or <code>feats_to_use</code>.</p></dd>
 
 
 <dt id="arg-dim-reduction-to-use">dim_reduction_to_use<a class="anchor" aria-label="anchor" href="#arg-dim-reduction-to-use"></a></dt>
 <dd><p>reduction method of a stored dimension
-reduction to use instead of expression (e.g. <code>"nmf"</code> or <code>"pca"</code>)</p></dd>
+reduction to fit (e.g. <code>"nmf"</code>); <code>NULL</code> uses the stored <code>"pca"</code> when no
+other input is given</p></dd>
 
 
 <dt id="arg-dim-reduction-name">dim_reduction_name<a class="anchor" aria-label="anchor" href="#arg-dim-reduction-name"></a></dt>
@@ -367,6 +370,11 @@ dimension reduction such as NMF, <code>"feature"</code> with <code>spat_enr_name
 <dd><p>prefix of the results</p></dd>
 
 
+<dt id="arg-return-gobject">return_gobject<a class="anchor" aria-label="anchor" href="#arg-return-gobject"></a></dt>
+<dd><p>logical. Add the results to the object and return
+it (default); otherwise return the results.</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>be verbose</p></dd>
 
@@ -375,7 +383,10 @@ dimension reduction such as NMF, <code>"feature"</code> with <code>spat_enr_name
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The giotto object with the domains and probabilities. The
 spatial enrichment of each setting keeps its diagnostics in <code>misc</code>
-(see <code><a href="hmrfSummary.html">hmrfSummary()</a></code>).</p>
+(see <code><a href="hmrfSummary.html">hmrfSummary()</a></code>). With <code>return_gobject = FALSE</code>, a list with one
+<code>data.table</code> (<code>cell_ID</code>, <code>cluster</code>) per setting, named
+<code>&lt;name&gt;_k&lt;k&gt;_b&lt;beta&gt;</code>, as returned by <code><a href="clusterData.html">clusterData()</a></code> with <code><a href="hmrfParam.html">hmrfParam()</a></code>
+(attributes <code>prob</code>, <code>likelihood</code>, <code>iterations</code> and more).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

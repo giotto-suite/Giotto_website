@@ -7,12 +7,19 @@ with `method = "lrmap"`:
 - `plotLRmapOverview()`: called ligand-receptor pairs per sender and
   receiver cell type at each scale.
 
+- `plotLRmapLeak()`: the leak coefficients that were removed before the
+  test (the share of a touching neighbour's expression found in the
+  receiver), per receiver and sender cell type; the counterpart of
+  [`plotICFLeak()`](https://giottosuite.com/dev/reference/plotICF_edgeicg.md).
+  Pairs of cell types with little contact carry a pooled value and are
+  marked.
+
 - `plotLRmapPair()`: one pair on the tissue. `view = "tissue"` colours
   every receiver cell by its local score (receptor x ligand it is
   exposed to from sender cells at the scale); `view = "zoom"` shows a
   window with the ligand in sender cells (circles, orange) and the
-  receptor in receiver cells (squares, blue). Expression before leak
-  removal.
+  receptor in receiver cells (squares, blue). Expression after the leak
+  removal of the fit, the values the test was made on.
 
 - `plotLRmapCompare()`: for a result with the `"expression"` scale, how
   the expression-only calls (mean ligand x mean receptor, no spatial
@@ -35,6 +42,17 @@ plotLRmapOverview(
   save_plot = NULL,
   save_param = list(),
   default_save_name = "plotLRmapOverview"
+)
+
+plotLRmapLeak(
+  gobject,
+  cccResult,
+  cell_order = NULL,
+  show_plot = NULL,
+  return_plot = NULL,
+  save_plot = NULL,
+  save_param = list(),
+  default_save_name = "plotLRmapLeak"
 )
 
 plotLRmapPair(

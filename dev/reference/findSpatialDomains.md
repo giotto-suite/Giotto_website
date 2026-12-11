@@ -46,7 +46,9 @@ findSpatialDomains(
   resolution = 0.8,
   k_neighbors = 30L,
   seed = 1234L,
+  param = NULL,
   name = "spatial_domain",
+  return_gobject = TRUE,
   ...
 )
 ```
@@ -74,8 +76,8 @@ findSpatialDomains(
 
   `"hmrf"`: the stored dimension reduction to fit, e.g. `"nmf"` and the
   name given to
-  [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md); more
-  arguments of
+  [`runNMF()`](https://giottosuite.com/dev/reference/runNMF.md); with no
+  input given, the stored `"pca"`; more arguments of
   [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md), e.g.
   `dimensions_to_use`, go through `...`
 
@@ -109,9 +111,32 @@ findSpatialDomains(
 
   Leiden seed (`"banksy"`)
 
+- param:
+
+  optional engine of the spatial domain family
+  ([GiottoClass::spatialDomainParam](https://giotto-suite.github.io/GiottoClass/reference/spatialDomainParam-class.html)),
+  from any package:
+  [`hmrfParam()`](https://giottosuite.com/dev/reference/hmrfParam.md) or
+  [`GiottoConnect::bayesspaceParam()`](https://giotto-suite.github.io/GiottoConnect/reference/bayesspaceParam.html).
+  When given, `method`, `k`, `beta`, `lambda`, `resolution`,
+  `k_neighbors` and `seed` are not used: the Param holds the settings.
+  The input is `dim_reduction_to_use` / `dim_reduction_name`,
+  `spat_enr_name` or `feats_to_use`, and `...` goes to the engine's
+  [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+  method. Clustering without the spatial context (k-means, Leiden) runs
+  through
+  [`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+  or
+  [`doLeidenCluster()`](https://giottosuite.com/dev/reference/doLeidenCluster.md).
+
 - name:
 
   name of the cell metadata column with the domains
+
+- return_gobject:
+
+  logical. Add the domains to the cell metadata and return the object
+  (default); otherwise return the domains.
 
 - ...:
 
@@ -125,7 +150,8 @@ findSpatialDomains(
 
 ## Value
 
-The giotto object with the domains in cell metadata `name`.
+The giotto object with the domains in cell metadata `name`, or with
+`return_gobject = FALSE` a `data.table` with `cell_ID` and `cluster`.
 
 ## References
 

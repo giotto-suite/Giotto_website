@@ -15,7 +15,8 @@ calculateClusterTree(
   feats = NULL,
   cor = c("pearson", "spearman"),
   distance = "ward.D",
-  view = NULL
+  view = NULL,
+  scale_feats = FALSE
 )
 ```
 
@@ -61,6 +62,19 @@ calculateClusterTree(
   from the cells that survive it: the per-cluster means are taken over
   those cells only, and a cluster with none left is not a leaf.
 
+- scale_feats:
+
+  logical. \`TRUE\` z-scores each feature over the cells (its mean and
+  standard deviation across all clustered cells) before the per-cluster
+  means are correlated: the cluster means of feature-scaled values, as
+  \`expression_values = "scaled"\` from \`normalizeGiotto(scale_feats =
+  TRUE, scale_cells = FALSE)\` would give, but computed from the
+  per-cluster sums and sums of squares of the chosen values. Nothing
+  dense is built, so it also works for disk-backed expression, which
+  \`normalizeGiotto()\` does not scale. Without it, the features with
+  the highest expression dominate the correlation. Features constant
+  over the cells are dropped. See details.
+
 ## Value
 
 a \`giottoTree\`: an \`hclust\` whose leaf labels are the cluster
@@ -98,6 +112,13 @@ explicitly.
 \`as.data.frame()\` / \`data.table::as.data.table()\` on a
 \`giottoTree\` give one row per split; see
 \[as.data.frame.giottoTree()\].
+
+With \`scale_feats = TRUE\`, each feature counts equally in the
+correlation rather than in proportion to its expression. On a fetal
+liver Xenium section (37 Leiden clusters, 10 lineages curated from
+markers), the scaled tree with \`distance = "average"\` cut at 10 groups
+agreed with the curated lineages with an adjusted Rand index of 0.88,
+against 0.41-0.61 for the unscaled tree with any linkage.
 
 Cluster labels are ordered naturally before the correlation is taken.
 This matters more than it looks: ward linkage breaks near-ties by index,

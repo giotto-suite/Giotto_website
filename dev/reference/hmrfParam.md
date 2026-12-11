@@ -19,7 +19,7 @@ References).
 hmrfParam(
   k = 10L,
   beta = 2,
-  zscore = c("cell", "feature", "none"),
+  zscore = NULL,
   nstart = 200L,
   seed = 100L,
   subsample = 20000L,
@@ -33,6 +33,22 @@ hmrfParam(
 
 # S4 method for class 'allMatrix,hmrfParam'
 clusterData(x, param, ..., network, blocks = NULL, init = NULL)
+
+# S4 method for class 'giotto,hmrfParam'
+clusterData(
+  x,
+  param,
+  spat_unit = NULL,
+  feat_type = NULL,
+  expression_values = "scaled",
+  feats_to_use = NULL,
+  dim_reduction_to_use = NULL,
+  dim_reduction_name = NULL,
+  dimensions_to_use = NULL,
+  spat_enr_name = NULL,
+  spatial_network_name = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -47,11 +63,14 @@ clusterData(x, param, ..., network, blocks = NULL, init = NULL)
 
 - zscore:
 
-  `"cell"` (default, as smfishHmrf in Giotto): z-score each cell across
-  the features after the input values; `"feature"`: z-score each feature
-  across the cells, for a few features on different scales such as
-  module scores (needs spatialHMRF \>= 0.1.1); `"none"`: use the values
-  as given
+  `NULL` (default): chosen from the input when it is read from a giotto
+  object (see
+  [`runHMRF()`](https://giottosuite.com/dev/reference/runHMRF.md)), and
+  `"cell"` on a plain matrix; `"cell"` (as smfishHmrf in Giotto):
+  z-score each cell across the features after the input values;
+  `"feature"`: z-score each feature across the cells, for a few features
+  on different scales such as module scores (needs spatialHMRF \>=
+  0.1.1); `"none"`: use the values as given
 
 - nstart:
 
@@ -120,6 +139,26 @@ clusterData(x, param, ..., network, blocks = NULL, init = NULL)
   features x k) and \`damp\` (length k), e.g. to reuse one start for
   several \`beta\`
 
+- spat_unit, feat_type:
+
+  spatial unit and feature type (giotto method)
+
+- expression_values, feats_to_use:
+
+  expression input (giotto method)
+
+- dim_reduction_to_use, dim_reduction_name, dimensions_to_use:
+
+  a stored dimension reduction as input (giotto method)
+
+- spat_enr_name:
+
+  a stored spatial enrichment as input (giotto method)
+
+- spatial_network_name:
+
+  spatial network to use (giotto method)
+
 ## Value
 
 An `hmrfParam` object.
@@ -133,6 +172,12 @@ install it with \`remotes::install_github("drieslab/spatialHMRF")\`.
 \`cell_ID\` and \`cluster\` (integer). Its attributes: \`prob\` (cells x
 k posterior probabilities), \`mu\`, \`sigma\`, \`likelihood\`,
 \`iterations\`, \`init\` and \`blocks\`.
+
+On a \`giotto\` object, \`clusterData()\` reads one input (a reduction,
+an enrichment or features) and the spatial network, fits the Param as
+given (including its \`zscore\`) and returns the table of \`cell_ID\`
+and \`cluster\`. \[findSpatialDomains()\] uses it for \`param =
+hmrfParam(...)\`.
 
 ## References
 

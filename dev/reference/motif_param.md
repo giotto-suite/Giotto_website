@@ -24,7 +24,7 @@ motifParam(
   ...
 )
 
-# S4 method for class 'igraph,autoMotifParam'
+# S4 method for class 'ANY,autoMotifParam'
 analyzeData(x, param, ...)
 
 # S4 method for class 'igraph,smotifParam'
@@ -69,11 +69,14 @@ analyzeData(
 
 - set_seed, seed_number:
 
-  seed control.
+  seed control. \`set_seed = TRUE\` (default): the permutations use
+  \`seed_number\`, so a run is reproducible; \`FALSE\`: a new seed every
+  run.
 
 - ...:
 
-  further engine-specific arguments.
+  further engine settings, passed to the engine when it runs (smotif:
+  e.g. \`cond_temp\`, \`cond_chains\`, \`threads\`).
 
 - x:
 

@@ -50,6 +50,7 @@ runHMRF(
   label_tol = 1e-04,
   n_icm = 10L,
   name = "hmrf",
+  return_gobject = TRUE,
   verbose = NULL
 )
 ```
@@ -70,15 +71,16 @@ runHMRF(
 
 - feats_to_use:
 
-  features: a character vector (e.g. spatial genes from
+  genes to fit instead of a dimension reduction: a character vector
+  (e.g. spatial genes from
   [`binSpect()`](https://giottosuite.com/dev/reference/binSpect.md)) or
-  the name of a logical feature metadata column such as `"hvf"`; ignored
-  with `dim_reduction_to_use` or `spat_enr_name`
+  the name of a logical feature metadata column such as `"hvf"`. Give
+  one input: `dim_reduction_to_use`, `spat_enr_name` or `feats_to_use`.
 
 - dim_reduction_to_use:
 
-  reduction method of a stored dimension reduction to use instead of
-  expression (e.g. `"nmf"` or `"pca"`)
+  reduction method of a stored dimension reduction to fit (e.g.
+  `"nmf"`); `NULL` uses the stored `"pca"` when no other input is given
 
 - dim_reduction_name:
 
@@ -123,6 +125,11 @@ runHMRF(
 
   prefix of the results
 
+- return_gobject:
+
+  logical. Add the results to the object and return it (default);
+  otherwise return the results.
+
 - verbose:
 
   be verbose
@@ -132,6 +139,11 @@ runHMRF(
 The giotto object with the domains and probabilities. The spatial
 enrichment of each setting keeps its diagnostics in `misc` (see
 [`hmrfSummary()`](https://giottosuite.com/dev/reference/hmrfSummary.md)).
+With `return_gobject = FALSE`, a list with one `data.table` (`cell_ID`,
+`cluster`) per setting, named `<name>_k<k>_b<beta>`, as returned by
+[`clusterData()`](https://giottosuite.com/dev/reference/clusterData.md)
+with [`hmrfParam()`](https://giottosuite.com/dev/reference/hmrfParam.md)
+(attributes `prob`, `likelihood`, `iterations` and more).
 
 ## Details
 

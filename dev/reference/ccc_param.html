@@ -7,7 +7,9 @@ receiver cell type and ligand-receptor pair, how much ligand from sender
 cells surrounds receiver cells that express the receptor, at three scales:
 touching cells (contact), short-range neighbours (paracrine) and the
 regional neighbourhood (niche). Significance comes from toroidal shifts
-of the sender layer. The default test asks whether ligand-high senders sit
+of the sender layer, with empirical p-values (tests the shifts rarely
+reach get more shifts, up to max_shifts, and then a fitted tail). The
+default test asks whether ligand-high senders sit
 nearer receptor-high receivers than the two cell types do on average, so
 a call is specific to the pair rather than to the cell-type layout.
 Transcripts leaked between touching cells are estimated and removed first."><meta property="og:description" content="Parameter objects for ligand-receptor co-location through analyzeData().
@@ -18,7 +20,9 @@ receiver cell type and ligand-receptor pair, how much ligand from sender
 cells surrounds receiver cells that express the receptor, at three scales:
 touching cells (contact), short-range neighbours (paracrine) and the
 regional neighbourhood (niche). Significance comes from toroidal shifts
-of the sender layer. The default test asks whether ligand-high senders sit
+of the sender layer, with empirical p-values (tests the shifts rarely
+reach get more shifts, up to max_shifts, and then a fitted tail). The
+default test asks whether ligand-high senders sit
 nearer receptor-high receivers than the two cell types do on average, so
 a call is specific to the pair rather than to the cell-type layout.
 Transcripts leaked between touching cells are estimated and removed first."><meta name="robots" content="noindex"><!-- Global site tag (gtag.js) - Google Analytics --><script async src="https://www.googletagmanager.com/gtag/js?id=G-2V1K0KPLJC"></script><script>
@@ -83,7 +87,7 @@ Transcripts leaked between touching cells are estimated and removed first."><met
 
     <a class="navbar-brand me-2" href="../index.html">Giotto</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.10</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">4.3.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -253,7 +257,9 @@ receiver cell type and ligand-receptor pair, how much ligand from sender
 cells surrounds receiver cells that express the receptor, at three scales:
 touching cells (<code>contact</code>), short-range neighbours (<code>paracrine</code>) and the
 regional neighbourhood (<code>niche</code>). Significance comes from toroidal shifts
-of the sender layer. The default test asks whether ligand-high senders sit
+of the sender layer, with empirical p-values (tests the shifts rarely
+reach get more shifts, up to <code>max_shifts</code>, and then a fitted tail). The
+default test asks whether ligand-high senders sit
 nearer receptor-high receivers than the two cell types do on average, so
 a call is specific to the pair rather than to the cell-type layout.
 Transcripts leaked between touching cells are estimated and removed first.</p>
@@ -278,7 +284,7 @@ Transcripts leaked between touching cells are estimated and removed first.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>a cccParam-inheriting object</p>
+    <p>a <a href="https://giotto-suite.github.io/GiottoClass/reference/cccParam-class.html" class="external-link">GiottoClass::cccParam</a>-inheriting object</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -294,8 +300,17 @@ scales.</p></dd>
 <dt><code>leak</code></dt>
 <dd><p><code>TRUE</code> (default): estimate the leak between touching cells
 on all features with <code>lrmap::lrmap_leak()</code> and remove it; <code>FALSE</code>: no
-leak removal; or leak coefficients (an <code>lrmap_leak()</code> table or an
-edgeicg fit).</p></dd>
+leak removal; or leak coefficients: the result of
+<code><a href="findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> (<code>method = "edgeicg"</code>) on the same
+cells and cell types, so both analyses remove the same leak, an
+<code>lrmap_leak()</code> table or an edgeicg fit. The coefficients removed are
+kept in the fit (<code><a href="plotLRmap.html">plotLRmapLeak()</a></code>).</p></dd>
+
+<dt><code>use_polygons</code></dt>
+<dd><p>logical (default <code>TRUE</code>). Take the touching cells
+of the leak model from the cell polygons when the spatial unit has
+them, as <code><a href="findInteractionChangedFeats.html">findInteractionChangedFeats()</a></code> does; otherwise (and without
+polygons) from the <code>k</code> nearest cells.</p></dd>
 
 <dt><code>leak_pool</code></dt>
 <dd><p>how pairs of cell types with little contact get their
@@ -310,12 +325,17 @@ the co-location of the two cell types). All are kept as columns.</p></dd>
 
 <dt><code>threads</code></dt>
 <dd><p>threads for the Rust kernels of <span class="pkg">lrmaprs</span> when
-installed (default 1).</p></dd>
+installed (default: <code><a href="https://giotto-suite.github.io/GiottoUtils/reference/determine_cores.html" class="external-link">GiottoUtils::determine_cores()</a></code>, the session's
+cores).</p></dd>
 
 <dt>other</dt>
 <dd><p>passed to <code>lrmap::lrmap()</code>, e.g. <code>k</code>, <code>sigma_p</code>, <code>sigma_n</code>
-(scale definitions), <code>B</code>, <code>min_shift</code>, <code>min_det</code>, <code>min_cells</code>,
-<code>same_type</code>, <code>seed</code>.</p></dd>
+(scale definitions), <code>B</code>, <code>max_shifts</code> (shifts every test gets, and
+the most a test near the smallest possible p can get; 200 and
+1000), <code>tail</code>, <code>min_blocks</code>
+(a paracrine or niche scale is skipped, with a warning, on a section
+too small for a valid shift null), <code>min_shift</code>, <code>min_det</code>,
+<code>min_cells</code>, <code>same_type</code>, <code>seed</code>.</p></dd>
 
 
 </dl></div>

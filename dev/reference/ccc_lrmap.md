@@ -13,9 +13,9 @@ which is suggested rather than imported: install it with
 
 ``` r
 # S4 method for class 'ANY,lrmapCccParam'
-analyzeData(x, param, ..., coords, cell_type, lib, lr)
+analyzeData(x, param, ..., coords, cell_type, lib, lr, spill_edges = NULL)
 
-# S4 method for class 'giotto,cccParam'
+# S4 method for class 'giotto,lrmapCccParam'
 analyzeData(
   x,
   param,
@@ -62,6 +62,12 @@ analyzeData(
 
   ligand-receptor table: columns `ligand`, `receptor` and optionally
   `ligand_subunits`, `receptor_subunits` (genes joined by `_`).
+
+- spill_edges:
+
+  optional touching-cell edges (`recv`, `send`, `w`) with `recv` /
+  `send` indexing `colnames(x)`, for the leak model (estimate and
+  removal). Default: the `k` nearest cells.
 
 - spat_unit, feat_type:
 

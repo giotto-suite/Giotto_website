@@ -19,9 +19,10 @@ spatialAutoCor(
   covariate = "libsize",
   spat_unit = NULL,
   feat_type = NULL,
-  expression_values = "normalized",
+  expression_values = NULL,
   spatial_network_name = "Delaunay_network",
   feats = NULL,
+  param = NULL,
   return_gobject = TRUE,
   ...
 )
@@ -64,7 +65,8 @@ spatialAutoCor(
 
 - expression_values:
 
-  expression values to use
+  expression values to use. \`NULL\` (default) uses \`"normalized"\` for
+  \`method\`, and the engine's own default for \`param\`.
 
 - spatial_network_name:
 
@@ -76,18 +78,29 @@ spatialAutoCor(
   feature's statistic does not depend on the others, but the p-value
   adjustment counts only the features tested.
 
+- param:
+
+  optional engine of the spatial autocorrelation family
+  (\[GiottoClass::spatAutoCorParam-class\]), from any package, for
+  example \`GiottoConnect::nnsvgParam()\`. When given, \`method\`,
+  \`null\` and \`covariate\` are not used and \`...\` goes to the
+  engine.
+
 - return_gobject:
 
   logical. Add the results to the feature metadata (\`\<method\>.z\`,
   \`\<method\>.p\`, \`\<method\>.padj\`, plus \`binSpect.pval\` for
   binSpect) and return the \`giotto\` object; otherwise return the
-  table.
+  table. For an engine from \`param\`, the prefix is its class name
+  without \`Param\` (\`nnsvg.p\`), and \`.z\` only when the engine
+  reports \`z\`.
 
 - ...:
 
   further settings passed to \[spatAutoCorParam()\]: \`weighted\`,
   \`adjust_method\`, \`n_groups\`, and for binSpect \`bin_method\` and
-  \`percentage_rank\`.
+  \`percentage_rank\`. With \`param\`, settings for the engine's input
+  (for nnSVG \`spat_loc_name\`, \`covariates\`).
 
 ## Value
 
@@ -95,7 +108,8 @@ the \`giotto\` object, or with \`return_gobject = FALSE\` a
 \`data.table\` with one row per feature ordered by decreasing \`z\`:
 \`feats\`, \`statistic\`, \`expected\`, \`variance\`, \`z\`,
 \`p.value\`, \`adj.p.value\` (binSpect adds \`n_on\` and
-\`odds_ratio\`).
+\`odds_ratio\`). An engine from \`param\` returns at least \`feats\`,
+\`statistic\`, \`p.value\` and \`adj.p.value\`, plus its own columns.
 
 ## See also
 
@@ -108,4 +122,9 @@ for a custom spatial weight matrix
 g <- GiottoData::loadGiottoMini("visium")
 res <- spatialAutoCor(g, method = "moran", return_gobject = FALSE)
 g <- spatialAutoCor(g, method = "joincount", null = "covariate")
+if (FALSE) { # \dontrun{
+# an engine from another package of the same family, such as
+# nnsvgParam() from GiottoConnect (library(GiottoConnect) first)
+g <- spatialAutoCor(g, param = nnsvgParam(), feats = head(featIDs(g), 50))
+} # }
 ```
