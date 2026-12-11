@@ -6,7 +6,7 @@ Uses
 
 Tutorials built on a Giotto Suite extension package.
 
-GiottoDisk 14
+GiottoDisk 15
 
 GiottoLens 0
 
@@ -18,13 +18,13 @@ Spatial sequencing transcriptomics 19
 
 Spatial proteomics 1
 
-Spatial multi-omics 3
+Spatial multi-omics 4
 
 Single-cell RNA-seq 3
 
 Dataset size
 
-full 41
+full 42
 
 mini 3
 
@@ -34,7 +34,7 @@ Xenium 2
 
 Atera 2
 
-CosMx 4
+CosMx 5
 
 MERFISH/MERSCOPE 5
 
@@ -80,11 +80,11 @@ Atera WTA, CosMx WTx, Visium.
 
 500–5,000 4
 
-5,000+ 31
+5,000+ 32
 
 Species
 
-human 22
+human 23
 
 mouse 20
 
@@ -94,7 +94,7 @@ Tissue
 
 brain 11
 
-breast 3
+breast 4
 
 colon 9
 
@@ -118,15 +118,15 @@ testis 3
 
 Condition
 
-cancer 18
+cancer 19
 
 normal 23
 
 Modality
 
-RNA 43
+RNA 44
 
-protein 4
+protein 5
 
 ATAC 1
 
@@ -137,7 +137,7 @@ multi-cell spots and bins.
 
 subcellular 7
 
-single cell 23
+single cell 24
 
 spot 15
 
@@ -273,6 +273,9 @@ genesspot](https://giottosuite.com/dev/articles/spatial_citeseq_human_skin.md)
 [Spatial multi-omics Multi-omics spatial RNA-ATAC seq Mouse Embryo
 Spatial ATAC-RNA-seq · mouse · embryo · normal RNAATAC5,000+
 genesspot](https://giottosuite.com/dev/articles/multiomics_rna_atac_me13.md)
+[Spatial multi-omics CosMx Multiomic: Human Breast Cancer CosMx · human
+· breast · cancer GiottoDiskRNAprotein5,000+ genessingle
+cell](https://giottosuite.com/dev/articles/cosmx_breast_multiomic_giottodisk.md)
 [Single-cell RNA-seq 10X Single Cell RNA Sequencing Chromium · human ·
 prostate · cancer RNA5,000+ genessingle
 cell](https://giottosuite.com/dev/articles/singlecell_prostate_standard.md)
